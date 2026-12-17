@@ -1,0 +1,16 @@
+{
+ "name": "mahmoud-dutch-platform",
+ "private": true,
+ "type": "module",
+ "scripts": {
+  "build": "node tools/build.mjs",
+  "lesson": "node tools/lesson.mjs"
+ },
+ "devDependencies": {
+  "@fontsource-variable/alexandria": "^5.3.1",
+  "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
+  "esbuild": "^0.28.2",
+  "fflate": "^0.8.4",
+  "firebase": "^13.5.1"
+ }
+}

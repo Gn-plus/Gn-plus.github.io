@@ -1,7 +1,7 @@
 /* The office: students, instructors, groups, attendance, files, money. */
 import {
   h, mount, button, doer, field, chips, pick, form, sheet, ask, tag, empty, kv, icon, toast, copy, link, nm, ltr, wa, showPhone, phoneOf, first,
-  W, mins, money, bytes, iso, at, DAY, longDay, shortDay, monthName, ago, errText, limit, $,
+  W, mins, money, bytes, iso, dayFrom, at, longDay, shortDay, monthName, ago, errText, limit, $,
 } from './ui.js';
 import {
   DAYS, LANG, tile, tiles, when, clock, lessonsOn, rate, strip, attendance, activity, lastDays, ranked, best, mistakes, badge, kindOf, folders, ext, zoom, passwordForm,
@@ -46,7 +46,7 @@ export async function office({ api, me, openFile, redraw }) {
   const audience = f => f.audience === 'staff' ? 'الانستراكتورز بس' : f.audience === 'all' ? 'كل الطلبة' : f.groups.map(G).filter(Boolean).map(g => g.name).join('، ') || 'مش مفتوح لحد';
   const back = (r, t) => h('a.back', { href: '#' + r }, icon('back'), t);
   const days14 = ids => { const set = new Set(ids); return lastDays(14).map(d => [d, sum(S.days.filter(x => x.day === d && set.has(x.person_id)), x => x.minutes)]); };
-  const missed = () => S.groups.filter(g => g.open && g.members.length).flatMap(g => lessonsOn(g, [iso(Date.now() - 7 * DAY), iso(g.created_at)].sort()[1], iso(Date.now() - DAY)).filter(l => !S.sessions.some(s => s.group_id === g.id && s.day === l.day)).map(l => ({ g, ...l }))).sort((a, b) => b.day.localeCompare(a.day));
+  const missed = () => S.groups.filter(g => g.open && g.members.length).flatMap(g => lessonsOn(g, [dayFrom(-7), iso(g.created_at)].sort()[1], dayFrom(-1)).filter(l => !S.sessions.some(s => s.group_id === g.id && s.day === l.day)).map(l => ({ g, ...l }))).sort((a, b) => b.day.localeCompare(a.day));
 
   /* ================================================================ home */
   function home() {

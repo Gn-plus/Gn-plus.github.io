@@ -8,7 +8,7 @@ import { office } from './office.js';
 import { desk } from './people.js';
 import { lesson } from './lesson.js';
 import { logo, tile, viewable } from './shared.js';
-import { $, h, mount, field, form, button, doer, link, wa, first, toast, errText, limit, phoneOf, showPhone } from './ui.js';
+import { $, h, mount, field, form, button, doer, link, wa, first, toast, errText, limit, phoneOf, showPhone, sheet } from './ui.js';
 
 const app = $('#app'), conf = window.GN_CONFIG, want = new URLSearchParams(location.search).get('demo');
 const ROLES = [['admin', 'شاشة الإدارة'], ['instructor', 'الانستراكتور'], ['student', 'الطالب']];
@@ -124,7 +124,13 @@ async function openFile(f) {
   /* the tab has to open during the tap itself, or the phone blocks it */
   const tab = viewable(f) ? window.open('', '_blank') : null;
   if (tab) { tab.opener = null; tab.document.title = f.title; tab.document.body.textContent = '…'; } else toast('بحضّر الملف…');
-  try { const u = await limit(api.url(f)); tab ? tab.location.replace(u) : location.assign(u); saw(); }
+  try {
+    const u = await limit(api.url(f));
+    if (tab) tab.location.replace(u);
+    else if (viewable(f)) sheet(f.title, link(u, 'btn pri wide', 'افتح الملف')).classList.add('small');      // the phone kept the tab shut: a real tap always works
+    else location.assign(u);
+    saw();
+  }
   catch (e) { tab?.close(); toast(errText(e), true); }
 }
 

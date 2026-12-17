@@ -1,11 +1,11 @@
 /* The same functions as api.js with made-up people. Nothing leaves the page. */
-import { DAY, iso, at, phoneOf } from './ui.js';
+import { DAY, iso, dayFrom, phoneOf } from './ui.js';
 import { lessonsOn } from './shared.js';
 
 let seed = 11;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, int = (a, b) => a + Math.floor(rnd() * (b - a + 1)), pick = a => a[int(0, a.length - 1)];
 const uid = () => Array.from({ length: 32 }, () => (rnd() * 16 | 0).toString(16)).join('').replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/, '$1-$2-$3-$4-$5');
-const day = n => iso(Date.now() - n * DAY);
+const day = n => dayFrom(-n);
 const wait = v => new Promise(r => setTimeout(() => r(v === undefined ? undefined : structuredClone(v)), 120));
 
 const person = (kind, name, i, more) => ({ id: uid(), kind, status: 'active', name, phone: '2010000' + String(10000 + i), email: '', level: '', rate: 0, note: '', since: day(int(20, 160)), created_at: new Date(Date.now() - 2e9).toISOString(), login: true, ...more });

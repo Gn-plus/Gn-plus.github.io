@@ -46,8 +46,9 @@ export const mins = n => n < 1 ? 'أقل من دقيقة' : n < 60 ? count(n, '�
 export const money = n => `${(Math.round(n * 100) / 100).toLocaleString('en-US')} جنيه`;
 export const bytes = n => n > 1e6 ? `${(n / 1048576).toFixed(1)} ميجا` : `${Math.max(1, Math.round(n / 1024))} كيلو`;
 export const DAY = 864e5;
-export const iso = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA');
+export const iso = (t = Date.now()) => { const d = new Date(t), two = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
 export const at = day => new Date(day + 'T12:00:00');               // a calendar day, away from midnight
+export const dayFrom = n => iso(+at(iso()) + n * DAY);                // counted from noon, so summer time cannot skip a day
 const ar = o => d => (typeof d === 'string' && d.length === 10 ? at(d) : new Date(d)).toLocaleDateString('ar-EG-u-nu-latn', o);
 export const longDay = ar({ weekday: 'long', day: 'numeric', month: 'long' }), shortDay = ar({ day: 'numeric', month: 'short' }), monthName = ar({ month: 'long', year: 'numeric' });
 export function ago(t, never = 'لسه') {

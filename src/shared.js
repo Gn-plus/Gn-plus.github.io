@@ -1,5 +1,5 @@
 /* Pieces used by the office, the instructors and the students alike. */
-import { h, draw, icon, at, iso, DAY, longDay, mins, mount, nm, bytes, link, W, pick, field, form, doer, button, toast } from './ui.js';
+import { h, draw, icon, at, iso, dayFrom, DAY, longDay, mins, mount, nm, bytes, link, W, pick, field, form, doer, button, toast } from './ui.js';
 import LOGO from './logo.svg';
 
 export const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -35,12 +35,12 @@ export function lessonsOn(g, from, to) {
 }
 export function nextLesson(g) {
   const now = iso() + new Date().toTimeString().slice(0, 5);
-  return lessonsOn(g, iso(), iso(Date.now() + 8 * DAY)).find(l => {
+  return lessonsOn(g, iso(), dayFrom(8)).find(l => {
     const [H, M] = l.t.split(':').map(Number), end = H * 60 + M + l.m;
     return l.day + (end >= 1440 ? '23:59' : String(end / 60 | 0).padStart(2, '0') + ':' + String(end % 60).padStart(2, '0')) >= now;
   });
 }
-export const dayWord = day => day === iso() ? 'النهارده' : day === iso(Date.now() + DAY) ? 'بكرا' : longDay(day);
+export const dayWord = day => day === iso() ? 'النهارده' : day === dayFrom(1) ? 'بكرا' : longDay(day);
 
 /* ---- marks ---- */
 export const MARK = { p: 'حضر', l: 'اتأخر', a: 'غاب' };
@@ -53,7 +53,7 @@ export const strip = list => h('ol.strip', null, list.map(([day, m]) => h('li', 
 
 /* take attendance: the office and the instructors use the same sheet */
 export function attendance({ group, members, sessions, day, save, back }) {
-  const on = field('اليوم', { type: 'date', value: day, required: true, max: iso(Date.now() + DAY) });
+  const on = field('اليوم', { type: 'date', value: day, required: true, max: dayFrom(1) });
   const known = d => sessions.find(s => s.day === d);
   const planned = d => group.slots?.find(s => s.d === at(d).getDay())?.m || 120;
   const len = field('المدة بالدقايق', { type: 'number', min: 10, max: 720, step: 5, inputMode: 'numeric', required: true });
@@ -96,7 +96,7 @@ export function activity(values, unit = mins) {                       // [[day, 
     all > 0 && h('details.tbl', null, h('summary', null, 'اعرضها جدول'), h('table', null, h('tr', null, h('th', null, 'اليوم'), h('th', null, 'المذاكرة')),
       [...values].reverse().filter(v => v[1]).map(v => h('tr', null, h('td', null, longDay(v[0])), h('td', null, unit(v[1])))))));
 }
-export const lastDays = n => Array.from({ length: n }, (_, i) => iso(Date.now() - (n - 1 - i) * DAY));
+export const lastDays = n => Array.from({ length: n }, (_, i) => dayFrom(i + 1 - n));
 export const ranked = list => h('ol.bars', null, list.map(([k, v]) => h('li', null, h('span', null, nm(k)), h('i', { vars: { v: v / list[0][1] }, 'aria-hidden': 'true' }), h('b', null, v))));
 export const best = q => (q || []).filter(x => x.n).sort((a, b) => b.s / b.n - a.s / a.n || b.n - a.n)[0];
 export function mistakes(study) {

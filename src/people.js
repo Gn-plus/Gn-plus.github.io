@@ -1,6 +1,6 @@
 /* What instructors and students see. All of it comes from home() in the database,
    which only ever returns their own groups and files. */
-import { h, mount, field, kv, tag, icon, nm, first, W, mins, iso, DAY, longDay, monthName, ago, limit, empty, link } from './ui.js';
+import { h, mount, field, kv, tag, icon, nm, first, W, mins, iso, dayFrom, DAY, longDay, monthName, ago, limit, empty, link } from './ui.js';
 import { LANG, tile, tiles, when, clock, lessonsOn, nextLesson, dayWord, MARK, rate, strip, attendance, best, mistakes, ranked, shelf, zoom, passwordForm } from './shared.js';
 
 export async function desk({ api, openFile, redraw }) {
@@ -45,7 +45,7 @@ export async function desk({ api, openFile, redraw }) {
   const isDone = (g, day) => g.sessions.some(s => s.day === day);
   function teacherHome() {
     const today = H.groups.flatMap(g => lessonsOn(g, now, now).map(l => ({ g, ...l }))).sort((a, b) => a.t.localeCompare(b.t));
-    const gaps = H.groups.filter(g => g.members.length && g.sessions.length).flatMap(g => lessonsOn(g, iso(Date.now() - 7 * DAY), iso(Date.now() - DAY)).filter(l => !isDone(g, l.day) && l.day > g.sessions.at(-1).day).map(l => ({ g, ...l }))).sort((a, b) => b.day.localeCompare(a.day));
+    const gaps = H.groups.filter(g => g.members.length && g.sessions.length).flatMap(g => lessonsOn(g, dayFrom(-7), dayFrom(-1)).filter(l => !isDone(g, l.day) && l.day > g.sessions.at(-1).day).map(l => ({ g, ...l }))).sort((a, b) => b.day.localeCompare(a.day));
     const month = H.taught.filter(s => s.day.startsWith(now.slice(0, 7))), next = !today.length && coming()[0];
     return [hello(),
       !H.groups.length ? empty('لسه مفيش مجموعات باسمك. أول ما الإدارة تديك مجموعة هتظهر هنا.') : [

@@ -1,33 +1,44 @@
-# Mahmoud's Dutch lessons platform
+# GN+ platform
 
-GitHub Pages site (https://mahmoudsparrow1.github.io) + Firebase (Auth, Firestore, free Spark plan).
-Netlify and Cloudflare's free domains are blocked or unreliable in Egypt, where the students are. Do not move there.
-Everything a person reads is in Egyptian Arabic, right to left. Talk to Mahmoud the same way.
+Academy platform for GN+ (Dutch and German courses, Egypt). Static site on GitHub Pages, data on Supabase.
+Owner: Mahmoud (not a developer; speaks Egyptian Arabic; works from his phone). Do the steps for him.
 
-- `/` students: sign up, wait for approval, open lessons. `/admin/` the teacher's dashboard. `/setup/` Firebase steps. `?demo` on the first two shows fake data.
-- `src/` is the source; `assets/`, the three `index.html` files and `firestore.rules` are built. Never edit the built files.
-- Build: `npm install && node tools/build.mjs`. Commit the result and push to `main`; Pages publishes it in about a minute.
+## How it fits together
+- `index.html`, `assets/`, `config.js`: what visitors load. Built from `src/`; commit the result.
+- `config.js`: Supabase URL and publishable key. Both are public by design. `null` = not connected, shows the demo.
+- `db/schema.sql`: the whole database for a fresh project. `db/accounts.js`: Edge Function `accounts`, deployed **without** JWT verification.
+- `src/main.js` start, sign-in, routes · `office.js` admin · `people.js` instructors and students · `lesson.js` + `viewer.js` HTML lessons · `sheet.js` Excel/CSV import · `api.js` the only file that talks to Supabase · `demo.js` same functions, made-up people · `shared.js`, `ui.js` building blocks.
+- `gn-a1-a2/`: the first GN+ lesson, published in the open before the platform existed.
 
-## Put a lesson online
-The repository is public, so a lesson page must never be committed as plain HTML.
+## Who sees what
+- Only the office touches tables (one RLS policy per table, `app.is_admin()`). Instructors and students get data only through `home()`, `save_session()`, `load_study()`, `save_study()`, `track()`. Storage reads go through `app.sees_path()`.
+- Instructors never receive phone numbers, notes or money. Students see no balance. These are decisions, not gaps.
+- People sign in with mobile number + password. Behind it is `<number>@gnplus.invalid`, an address that can never receive mail, so there is no e-mail reset: the office sends a one-time link (`#go-<code>`, 14 days, only its hash is stored).
 
-    node tools/lesson.mjs add <file.html> --id thema-6 --title "Thema 6: De kleren" --level A1 --sub "الهدوم والساعة"
+## Never
+- Never commit student data, invite links, the service key, or a locked lesson: this repository is public.
+- Never ask the owner for a password.
 
-Commit `lessons/` and push. Mahmoud then sees it under «الدروس» > «جاهز للنشر» and publishes it himself.
-The same command with the same id makes a new version. He can also upload a file from the dashboard without us.
+## Work on it
+```
+npm install && npm run build          # src/ -> assets/, index.html
+node test/db.test.mjs                 # every role against every table and function, real Postgres engine
+node test/server.mjs 8124 &           # stand-in for Supabase on this machine, serves the site too
+node test/accounts.test.mjs           # needs a fresh server
+python3 test/e2e.py                   # the whole journey in a browser
+```
+The database is live: change it with a migration through the Supabase connector and put the same change in `db/schema.sql`. Run the tests first. After a change to a role or a policy, also try it on the real project as a student.
+Pushing to `main` publishes the site within a minute or two.
 
-- `gn-a1-a2`: run `node tools/prepare-gn.mjs original.html out.plain.html` first. It adds the two lines that report results.
-- New lessons can report too: `window.MM?.report({quiz:[17,20], miss:['النفي'], pct:.6, items:[{k:'t',label:'مواضيع',v:3,of:16}]})`.
-- Each lesson gets its own private localStorage, saved per student in the cloud.
+## Lessons
+Any self-contained HTML file can be uploaded on the files page. It runs in a frame with its own copy of `localStorage`, saved per student. A lesson can report results:
+```js
+window.MM?.report({ quiz: [17, 20], miss: ['النفي'], pct: 0.4, items: [{ k: 'words', label: 'كلمات حفظها', v: 30, of: 50 }] })
+```
+Every field is optional. `miss` is a list of topics answered wrong (Arabic, short); `pct` is 0 to 1. Lessons run with the rights of whoever opens them, so only the office can upload.
 
-## Security
-- `config.js` holds the Firebase web config. It is public by design. After changing it, build again.
-- `firestore.rules` does the guarding. After changing `src/firestore.rules.tpl`, raise `rulesVersion` in `site.json`, build, run the tests, and ask Mahmoud to paste the new rules (step 4 in `/setup/`). The dashboard warns him until he does.
-- The activation code is the private key that opens the lesson keys. It is not in this repository; only its hash is, in `site.json`. It was given to Mahmoud in chat and lives in Firestore at `config/admin`. Never commit it and never ask for his passwords.
-- Anything a student types is shown through `h()` in `src/ui.js`, which makes text nodes only. Keep it that way.
-
-## Tests
-    node test/rules.test.mjs [activation code]
-    node test/server.mjs 8123 &  python3 test/e2e.py <activation code> /tmp/shots
-
-`test/rules.mjs` is our own small interpreter of the rules language, not Google's emulator.
+## Look and words
+- Cobalt on white glaze, taken from the academy's own lesson file: the blue Delft band, tile grout (3px `--voeg`) between items of a list, Delft tiles for groups. Fonts El Messiri and Readex Pro. Nothing else decorative.
+- Egyptian Arabic, short and plain. Avoid wording that assumes a man ("عليه", "ابعتله"): say "باقي", "ابعت لينك".
+- Write `GN+` followed by U+200E inside Arabic text, or the plus jumps to the wrong side. `nm()` does it for titles.
+- Phone first. Check 320px. Titles may be Dutch: wrap them in `nm()`.

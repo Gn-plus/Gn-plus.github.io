@@ -1,10 +1,12 @@
 <div dir="rtl">
 
-# منصة دروس الهولندي، مينير محمود
+# منصة GN+
 
-- الطلبة: https://mahmoudsparrow1.github.io
-- الداشبورد: https://mahmoudsparrow1.github.io/admin/
+منصة الأكاديمية: بيانات الطلبة والانستراكتورز، المجموعات والمواعيد، الحضور، الفلوس، والملفات.
 
-الدروس هنا متشفرة، وبتفتح بس للطلبة اللي مينير محمود وافق عليهم.
+- **الموقع:** https://mahmoudsparrow1.github.io
+- **تجربة ببيانات وهمية:** [الإدارة](https://mahmoudsparrow1.github.io/?demo=admin) · [انستراكتور](https://mahmoudsparrow1.github.io/?demo=instructor) · [طالب](https://mahmoudsparrow1.github.io/?demo=student)
+
+الريبو ده فيه كود الموقع بس، وهو مفتوح لأي حد. بيانات الطلبة والملفات والباسوردات محفوظة في قاعدة البيانات على Supabase، ومفيش حاجة منها هنا. متحطش هنا أي بيانات أو مفاتيح سرية.
 
 </div>

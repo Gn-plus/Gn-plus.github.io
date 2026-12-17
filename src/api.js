@@ -1,0 +1,82 @@
+/* The only file that talks to Supabase. demo.js offers the same functions with made-up people. */
+import { createClient } from '@supabase/supabase-js';
+import { phoneOf } from './ui.js';
+import { viewable } from './shared.js';
+
+const must = ({ data, error }) => { if (error) throw error; return data; };
+const person = p => { if (p && 'user_id' in p) { p.login = !!p.user_id; delete p.user_id; } return p; };
+
+export function real({ url, key }) {
+  const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'gn:auth' } });
+  const bucket = () => sb.storage.from('files');
+  const rpc = async (fn, args) => must(await sb.rpc(fn, args));
+  const token = async () => (await sb.auth.getSession()).data.session?.access_token;
+
+  return {
+    demo: false,
+    on: cb => sb.auth.onAuthStateChange((ev, s) => setTimeout(() => cb(s?.user?.id ?? null, ev))),
+    async signIn(phone, password) { must(await sb.auth.signInWithPassword({ email: `${phoneOf(phone)}@gnplus.invalid`, password })); },
+    signOut: () => sb.auth.signOut({ scope: 'local' }),
+    /* asks for the current one first: a phone left open should not be enough to take an account over */
+    async newPassword(now, next) {
+      const { data } = await sb.auth.getSession();
+      must(await sb.auth.signInWithPassword({ email: data.session.user.email, password: now }));
+      must(await sb.auth.updateUser({ password: next }));
+    },
+    async account(what, body) {
+      const t = await token();
+      const r = await fetch(`${url}/functions/v1/accounts`, { method: 'POST', headers: { apikey: key, 'content-type': 'application/json', ...(t ? { authorization: `Bearer ${t}` } : {}) }, body: JSON.stringify({ do: what, ...body }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw Object.assign(new Error(d.error || 'server'), { error: d.error });
+      return d;
+    },
+
+    who: () => rpc('whoami'),
+    home: () => rpc('home'),
+    all: () => rpc('admin_all'),
+    approve: (request, as_kind, grp) => rpc('approve', { request, as_kind, grp: grp || null }),
+    invite: id => rpc('make_invite', { person: id }),
+    saveSession: (g, d, n, about, marks) => rpc('save_session', { g, d, mins: n, about, marks }),
+
+    /* the office works on the tables themselves */
+    async put(table, { id, ...row }) {
+      const q = id ? sb.from(table).update(row).eq('id', id) : sb.from(table).insert(row);
+      return person(must(await q.select().single()));
+    },
+    async many(table, rows, keys) {
+      if (!rows.length) return [];
+      const q = keys ? sb.from(table).upsert(rows, { onConflict: keys, ignoreDuplicates: true }) : sb.from(table).insert(rows);
+      return must(await q.select()).map(person);
+    },
+    async del(table, match) { let q = sb.from(table).delete(); for (const [k, v] of Object.entries(match)) q = Array.isArray(v) ? q.in(k, v) : q.eq(k, v); must(await q.select()); },
+
+    /* files */
+    async upload(file, path, progress) {
+      const t = await token();
+      await new Promise((yes, no) => {
+        const x = new XMLHttpRequest();
+        x.open('POST', `${url}/storage/v1/object/files/${path}`);
+        x.setRequestHeader('authorization', `Bearer ${t}`); x.setRequestHeader('apikey', key);
+        x.setRequestHeader('content-type', file.type || 'application/octet-stream'); x.setRequestHeader('cache-control', 'max-age=3600');
+        x.upload.onprogress = e => e.lengthComputable && progress?.(e.loaded / e.total);
+        x.onload = () => x.status < 300 ? yes() : no(Object.assign(new Error(x.responseText.slice(0, 200)), { code: x.status === 413 || /maximum allowed size/.test(x.responseText) ? 'too-big' : x.status }));
+        x.onerror = () => no(new TypeError('network'));
+        x.send(file);
+      });
+    },
+    async unstore(paths) { if (paths.length) must(await bucket().remove(paths)); },
+    async url(f) {
+      const { data, error } = await bucket().createSignedUrl(f.path, 3600, viewable(f) ? {} : { download: f.name || true });
+      if (error) throw Object.assign(new Error('file'), { code: 'missing' });
+      return data.signedUrl;
+    },
+    async text(f) {
+      const { data, error } = await bucket().download(f.path);
+      if (error) throw Object.assign(new Error('file'), { code: 'missing' });
+      return data.text();
+    },
+    loadStudy: f => rpc('load_study', { f }),
+    saveStudy: (f, work, at) => rpc('save_study', { f, work, at }),
+    track: (f, t) => rpc('track', { f, opened: !!t.open, mins: t.min || 0, done: t.pct ?? null, points: t.items || null, quiz: t.quiz?.length ? t.quiz : null, wrong: t.miss || null }),
+  };
+}

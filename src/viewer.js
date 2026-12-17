@@ -19,7 +19,7 @@ export function show(host, { title, html, state = {}, note, onClose, onTouch, on
   const frame = h('iframe', { title, allow: 'microphone; autoplay; clipboard-write; fullscreen' });
   const box = h('div.viewer', null,
     h('header', null,
-      h('button.btn.quiet', { type: 'button', onclick: () => onClose() }, icon('back'), 'الدروس'),
+      h('button.btn.quiet', { type: 'button', onclick: () => onClose() }, icon('back'), 'رجوع'),
       h('b', null, nm(title)), status),
     frame);
   host.replaceChildren(box);

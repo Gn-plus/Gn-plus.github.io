@@ -15,6 +15,15 @@ Owner: Mahmoud (not a developer; speaks Egyptian Arabic; works from his phone). 
 - Instructors never receive phone numbers, notes or money. Students see no balance. These are decisions, not gaps.
 - People sign in with mobile number + password. Behind it is `<number>@gnplus.invalid`, an address that can never receive mail, so there is no e-mail reset: the office sends a one-time link (`#go-<code>`, 14 days, only its hash is stored).
 
+## Launch (not done while `config.js` says `null`)
+1. Supabase connector: a free project in Frankfurt (`eu-central-1`); confirm the cost is $0 before creating it.
+2. Apply `db/schema.sql`, deploy `db/accounts.js` as `accounts` without JWT verification, run the security advisors.
+3. Put the URL and the publishable key in `config.js`, `npm run build`, push.
+4. Check on the real project what the stand-in cannot prove: that Auth accepts `@gnplus.invalid` addresses through the admin API, that the function finds its secret key, and that an instructor and a student get nothing beyond `home()`.
+5. First office account: insert the person (`kind = 'admin'`) and an invite with the sha256 of a random 32-hex code; give the owner `https://mahmoudsparrow1.github.io/#go-<code>` in chat only.
+6. Ask him to open it on Wi-Fi and on mobile data: some Egyptian networks block hosting domains (`*.netlify.app` is blocked; nothing is known about `*.supabase.co`).
+7. When it works, take down the open copies of the GN+ lesson (`gn-a1-a2/` here and his Netlify site) as promised.
+
 ## Never
 - Never commit student data, invite links, the service key, or a locked lesson: this repository is public.
 - Never ask the owner for a password.

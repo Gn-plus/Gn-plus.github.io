@@ -27,10 +27,18 @@ export async function office({ api, me, openFile, redraw }) {
   const groupsOf = id => S.groups.filter(g => g.members.includes(id));
   const teaching = id => S.groups.filter(g => g.instructor_id === id && g.open);
   const sessionsOf = g => S.sessions.filter(s => s.group_id === g).sort((a, b) => b.day.localeCompare(a.day));
-  const marksOf = id => S.sessions.filter(s => s.att[id]).sort((a, b) => a.day.localeCompare(b.day));
+  /* marks and balances per person, worked out once for every page that is shown */
+  let sums = null;
+  const per = () => sums ??= (() => {
+    const marks = new Map(), cash = new Map(), of = (m, id, make) => m.get(id) || m.set(id, make()).get(id);
+    for (const s of [...S.sessions].sort((a, b) => a.day.localeCompare(b.day))) for (const id in s.att) of(marks, id, () => []).push(s);
+    for (const l of S.ledger) if (l.type !== 'payout') of(cash, l.person_id, () => [0])[0] += l.type === 'due' ? +l.amount : -l.amount;
+    return { marks, cash };
+  })();
+  const marksOf = id => per().marks.get(id) || [];
   const sum = (list, f) => list.reduce((a, x) => a + +f(x), 0);
   const entries = id => S.ledger.filter(l => l.person_id === id).sort((a, b) => b.day.localeCompare(a.day));
-  const owes = id => sum(entries(id).filter(l => l.type === 'due'), l => l.amount) - sum(entries(id).filter(l => l.type === 'payment'), l => l.amount);
+  const owes = id => Math.round((per().cash.get(id)?.[0] || 0) * 100) / 100;
   const pay = (id, month = '') => { const ss = S.sessions.filter(s => s.instructor_id === id && s.day.startsWith(month)); return { n: ss.length, minutes: sum(ss, s => s.minutes), total: sum(ss, s => s.minutes / 60 * s.rate), paid: sum(S.ledger.filter(l => l.person_id === id && l.type === 'payout' && l.day.startsWith(month)), l => l.amount) }; };
   const left = id => { const x = pay(id); return Math.round((x.total - x.paid) * 100) / 100; };
   const put = (list, row) => { const i = list.findIndex(x => x.id === row.id); i < 0 ? list.push(row) : list[i] = { ...list[i], ...row }; return list.find(x => x.id === row.id); };
@@ -416,7 +424,7 @@ export async function office({ api, me, openFile, redraw }) {
   const UNDER = { student: 'students', import: 'students', instructor: 'instructors', group: 'groups', mark: 'groups', file: 'files', requests: '', gaps: '', home: '' };
   return {
     nav: () => [['', 'الرئيسية', S.requests.length], ['students', 'الطلبة'], ['instructors', 'الانستراكتورز'], ['groups', 'المجموعات'], ['files', 'الملفات'], ['money', 'الفلوس'], ['settings', 'الإعدادات']],
-    page(route) { const [p, ...a] = route.split('/'); return { tab: UNDER[p] ?? p, body: (Object.hasOwn(PAGES, p) ? PAGES[p] : gone)(...a) }; },
+    page(route) { sums = null; const [p, ...a] = route.split('/'); return { tab: UNDER[p] ?? p, body: (Object.hasOwn(PAGES, p) ? PAGES[p] : gone)(...a) }; },
     reload: load, file: F,
   };
 }

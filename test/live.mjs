@@ -1,0 +1,101 @@
+/* Tries a real Supabase project from the outside, the way the office, an instructor, a student and
+   a stranger would, and clears everything it made. Only made-up people are used.
+     GN_CODE=<sign-in code of a spare office account> node test/live.mjs [url key]
+   Without url and key it reads config.js. The spare account itself stays: remove it afterwards. */
+import { createClient } from '@supabase/supabase-js';
+import { readFileSync } from 'node:fs';
+
+const conf = readFileSync(new URL('../config.js', import.meta.url), 'utf8');
+const URL_ = process.argv[2] || /url:\s*['"]([^'"]+)/.exec(conf)?.[1], KEY = process.argv[3] || /key:\s*['"]([^'"]+)/.exec(conf)?.[1], CODE = process.env.GN_CODE;
+if (!URL_ || !KEY || !CODE) { console.error('needs a url, a key and GN_CODE'); process.exit(2); }
+
+let n = 0, bad = 0;
+const ok = (what, yes, more) => { n++; if (!yes) { bad++; console.log('FAIL', what, more === undefined ? '' : JSON.stringify(more).slice(0, 400)); } };
+const client = () => createClient(URL_, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+const accounts = async (body, token) => { const r = await fetch(`${URL_}/functions/v1/accounts`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) }); return { http: r.status, ...await r.json().catch(() => ({})) }; };
+const enter = async (phone, password) => { const c = client(), { data, error } = await c.auth.signInWithPassword({ email: `${phone}@gnplus.invalid`, password }); return { c, error, token: data?.session?.access_token, role: error ? null : (await c.rpc('whoami')).data?.role }; };
+const secret = () => 'T' + crypto.randomUUID(), num = i => `2010000007${String(i).padStart(2, '0')}`;
+const TABLES = ['people', 'groups', 'members', 'sessions', 'ledger', 'files', 'file_groups', 'study', 'study_days', 'requests', 'invites'];
+
+/* ---- the office ---- */
+ok('a made-up link is refused', (await accounts({ do: 'hello', code: 'f'.repeat(32) })).error === 'link', await accounts({ do: 'hello', code: 'f'.repeat(32) }));
+const who = await accounts({ do: 'hello', code: CODE }); ok('the spare office link works', !!who.name, who);
+const pass = secret(), got = await accounts({ do: 'claim', code: CODE, password: pass }); ok('it turns into an account', !!got.phone, got);
+const A = await enter(got.phone, pass); ok('signing in with a number and a password works', A.role === 'admin', A.error);
+if (A.role !== 'admin') { console.log(`${n - bad} of ${n}: stopped here`); process.exit(1); }
+const admin = A.c, must = ({ data, error }) => { if (error) throw error; return data; };
+const before = must(await admin.rpc('admin_all')), count = s => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v.length]));
+
+const made = { people: [], groups: [], files: [], paths: [] };
+const person = async (kind, name, i, more) => { const p = must(await admin.from('people').insert({ kind, name, phone: num(i), ...more }).select().single()); made.people.push(p.id); return p; };
+const put = async (title, kind, type, body, audience, groups) => {
+  const path = `${crypto.randomUUID()}.${type.split('/')[1].slice(0, 4)}`, r = await fetch(`${URL_}/storage/v1/object/files/${path}`, { method: 'POST', headers: { apikey: KEY, authorization: `Bearer ${A.token}`, 'content-type': type, 'cache-control': 'max-age=3600' }, body });
+  if (!r.ok) throw new Error('upload ' + r.status + ' ' + (await r.text()).slice(0, 200)); made.paths.push(path);
+  const f = must(await admin.from('files').insert({ kind, title, path, name: title, mime: type, size: body.length, audience }).select().single()); made.files.push(f.id);
+  if (groups) must(await admin.from('file_groups').insert(groups.map(group_id => ({ file_id: f.id, group_id }))).select()); return f;
+};
+async function clear() {
+  for (const id of made.people) await accounts({ do: 'remove', person: id }, A.token);
+  if (made.paths.length) await admin.storage.from('files').remove(made.paths);
+  if (made.files.length) await admin.from('files').delete().in('id', made.files);
+  if (made.groups.length) await admin.from('groups').delete().in('id', made.groups);
+  if (made.people.length) await admin.from('people').delete().in('id', made.people);
+}
+
+try {
+  const T = await person('instructor', 'فحص انستراكتور', 1, { rate: 200, note: 'سر المكتب' }), S1 = await person('student', 'فحص طالب أول', 2, { note: 'سر المكتب' }), S2 = await person('student', 'فحص طالب تاني', 3);
+  ok('numbers are tidied by the database', must(await admin.from('people').update({ phone: '٠١٠ ٠٠٠٠ ٠٧٠٢' }).eq('id', S1.id).select().single()).phone === num(2));
+  ok('one number, one person', (await admin.from('people').insert({ name: 'فحص مكرر', phone: num(2) }).select()).error?.code === '23505');
+  const group = async (name, who) => { const g = must(await admin.from('groups').insert({ name, instructor_id: who, slots: [{ d: 1, t: '19:00', m: 90 }], link: 'https://zoom.us/j/1' }).select().single()); made.groups.push(g.id); return g; };
+  const G1 = await group('فحص ١', T.id), G2 = await group('فحص ٢', null);
+  must(await admin.from('members').upsert([{ group_id: G1.id, person_id: S1.id }, { group_id: G2.id, person_id: S2.id }], { onConflict: 'group_id,person_id', ignoreDuplicates: true }).select());
+  must(await admin.from('ledger').insert({ person_id: S1.id, type: 'due', amount: 1500 }).select());
+  const page = '<!doctype html><title>فحص</title><h1>مرحبا</h1>', F1 = await put('فحص درس', 'html', 'text/html', page, 'groups', [G1.id]), F2 = await put('فحص لمجموعة تانية', 'file', 'application/pdf', '%PDF-1.4 x', 'groups', [G2.id]), F3 = await put('فحص للانستراكتورز', 'file', 'text/plain', 'plan', 'staff');
+
+  const join = async (p, again) => { const code = must(await admin.rpc('make_invite', { person: p.id })), password = secret(); const h = await accounts({ do: 'hello', code }); ok(`${p.kind}: the link knows the name`, h.name === p.name && h.again === !!again, h); const r = await accounts({ do: 'claim', code, password }); ok(`${p.kind}: the link gives an account`, r.phone === p.phone, r); ok(`${p.kind}: and works once`, (await accounts({ do: 'claim', code, password: secret() })).error === 'link'); return { ...await enter(p.phone, password), password }; };
+  const I = await join(T), S = await join(S1);
+  ok('instructor signs in', I.role === 'instructor', I.error); ok('student signs in', S.role === 'student', S.error);
+
+  /* ---- nobody but the office touches a table ---- */
+  const anon = { c: client(), name: 'stranger' };
+  for (const [name, c] of [['student', S.c], ['instructor', I.c], ['stranger', anon.c]]) {
+    for (const t of TABLES) { const r = await c.from(t).select('*').limit(5); ok(`${name} reads nothing from ${t}`, !!r.error || r.data.length === 0, r.data); }
+    ok(`${name} cannot add a person`, !!(await c.from('people').insert({ name: 'فحص دخيل', kind: 'admin' }).select()).error);
+    ok(`${name} cannot become the office`, !(await c.from('people').update({ kind: 'admin' }).eq('id', S1.id).select()).data?.length && must(await admin.from('people').select('kind').eq('id', S1.id).single()).kind === 'student');
+    for (const [fn, a] of [['admin_all', {}], ['approve', { request: S1.id, as_kind: 'student' }], ['make_invite', { person: S1.id }], ['loose_login', { number: num(2) }]]) ok(`${name} cannot run ${fn}`, !!(await c.rpc(fn, a)).error);
+    ok(`${name} cannot upload`, !!(await c.storage.from('files').upload(`x-${crypto.randomUUID()}.txt`, new Blob(['x']))).error);
+    await c.storage.from('files').remove(made.paths); ok(`${name} cannot delete files`, (await admin.storage.from('files').download(F1.path)).data?.size > 0);
+    for (const b of [{ do: 'remove', person: S2.id }, { do: 'phone', person: S2.id }]) ok(`${name} cannot ${b.do} a login`, (await accounts(b, name === 'student' ? S.token : name === 'instructor' ? I.token : undefined)).error === 'not-allowed');
+  }
+  ok('a stranger has no home', !!(await anon.c.rpc('home')).error); ok('the wake-up question is open to all', (await anon.c.rpc('ping')).data === 'ok');
+
+  /* ---- what a student gets ---- */
+  const open = async (c, f) => { const { data, error } = await c.storage.from('files').download(f.path); return error ? null : data.text(); }, sign = async (c, f) => { const { data } = await c.storage.from('files').createSignedUrl(f.path, 60); return data && (await fetch(data.signedUrl)).status; };
+  const hs = must(await S.c.rpc('home')), hst = JSON.stringify(hs);
+  ok('student: own group and lesson only', hs.groups.length === 1 && hs.groups[0].id === G1.id && hs.groups[0].instructor === T.name && made.files.filter(f => hst.includes(f)).join() === F1.id, hs); ok('student: no numbers, notes or money', !/سر المكتب|20100000|"rate"|"phone"|1500/.test(hst));
+  ok('student: opens the lesson', await open(S.c, F1) === page); ok('student: gets a link to it', await sign(S.c, F1) === 200); for (const f of [F2, F3]) ok('student: not somebody else’s file', await open(S.c, f) === null && !await sign(S.c, f));
+  ok('student: the store lists nothing else', (await S.c.storage.from('files').list()).data.every(x => x.name === F1.path || !made.paths.includes(x.name)));
+  ok('student: work is kept', !(await S.c.rpc('save_study', { f: F1.id, work: '{"a":"ب"}', at: 5 })).error && (await S.c.rpc('load_study', { f: F1.id })).data?.data === '{"a":"ب"}');
+  const track = a => S.c.rpc('track', { f: F1.id, opened: false, mins: 0, done: null, points: null, quiz: null, wrong: null, ...a }); ok('student: results are kept', !(await track({ opened: true, mins: 3 })).error && !(await track({ done: .4, quiz: [{ s: 7, n: 9, t: 1 }], wrong: { 'النفي': 2 } })).error);
+  const st = must(await admin.from('study').select('*').eq('person_id', S1.id)); ok('the office sees them', st.length === 1 && st[0].opens === 1 && st[0].minutes === 3 && +st[0].pct === .4 && st[0].quizzes.length === 1 && st[0].misses['النفي'] === 2, st);
+  ok('student: no work in other files', !!(await S.c.rpc('save_study', { f: F2.id, work: 'x', at: 1 })).error); ok('student: no attendance', !!(await S.c.rpc('save_session', { g: G1.id, d: new Date().toISOString().slice(0, 10), mins: 60, about: '', marks: {} })).error);
+
+  /* ---- what an instructor gets ---- */
+  const day = new Date().toISOString().slice(0, 10), hi = must(await I.c.rpc('home')), hit = JSON.stringify(hi);
+  ok('instructor: own group with names', hi.groups.length === 1 && hi.groups[0].members.map(m => m.name).join() === S1.name, hi.groups); ok('instructor: no numbers, notes or money', !/سر المكتب|20100000|"rate"|"phone"|1500/.test(hit)); ok('instructor: sees the result', hi.study.some(s => s.person_id === S1.id && s.quizzes[0].s === 7));
+  ok('instructor: files of the group and of the staff', await open(I.c, F1) === page && await open(I.c, F3) === 'plan' && await open(I.c, F2) === null);
+  const s1 = (await I.c.rpc('save_session', { g: G1.id, d: day, mins: 90, about: 'فحص', marks: { [S1.id]: 'p' } })); ok('instructor: takes attendance', s1.data?.minutes === 90 && !('rate' in s1.data), s1); ok('instructor: not in another group', !!(await I.c.rpc('save_session', { g: G2.id, d: day, mins: 90, about: '', marks: {} })).error); ok('the pay is worked out', +must(await admin.from('sessions').select('rate').eq('group_id', G1.id).single()).rate === 200);
+
+  /* ---- signing up, forgetting, stopping ---- */
+  const p4 = secret(), j = await accounts({ do: 'join', kind: 'student', name: 'فحص تسجيل', phone: '0' + num(4).slice(2), password: p4, level: 'A1', note: '' }); ok('anybody can ask for an account', j.ok, j);
+  const W = await enter(num(4), p4); ok('and waits', W.role === 'waiting' && !!(await W.c.rpc('home')).error, W.error); const rq = must(await admin.rpc('admin_all')).requests.find(r => r.phone === num(4)), id4 = must(await admin.rpc('approve', { request: rq.id, as_kind: 'student', grp: G1.id })); made.people.push(id4); ok('until the office agrees', (await W.c.rpc('whoami')).data.role === 'student' && must(await W.c.rpc('home')).groups.length === 1);
+  const around = await client().auth.signUp({ email: `${num(5)}@gnplus.invalid`, password: secret() }); if (around.data?.session) { const c = client(); await c.auth.setSession(around.data.session); ok('a login made around us opens nothing', (await c.rpc('whoami')).data.role === null && !!(await c.rpc('home')).error); }
+  const p5 = secret(), j5 = await accounts({ do: 'join', name: 'فحص رفض', phone: num(5), password: p5 }); ok('the number is still free for its owner', j5.ok && (await enter(num(5), p5)).role === 'waiting', j5); const r5 = must(await admin.rpc('admin_all')).requests.find(r => r.phone === num(5)); ok('refusing removes the login too', (await accounts({ do: 'remove', request: r5.id }, A.token)).ok && !!(await enter(num(5), p5)).error);
+  const again = await join(S1, true); ok('a forgotten password is replaced', again.role === 'student' && !!(await enter(S1.phone, S.password)).error);
+  must(await admin.from('people').update({ phone: num(6) }).eq('id', S1.id).select()); ok('a new number becomes the login', (await accounts({ do: 'phone', person: S1.id }, A.token)).ok && (await enter(num(6), again.password)).role === 'student');
+  const stay = await enter(num(6), again.password); must(await admin.from('people').update({ status: 'paused' }).eq('id', S1.id).select()); ok('a stopped student is out at once', (await stay.c.rpc('whoami')).data.role === 'stopped' && !!(await stay.c.rpc('home')).error && await open(stay.c, F1) === null);
+} catch (e) { ok('the check itself ran to the end', false, { message: e.message, code: e.code }); }
+
+await clear();
+const after = must(await admin.rpc('admin_all')); ok('nothing is left behind', JSON.stringify(count(after)) === JSON.stringify(count(before)), [count(before), count(after)]); ok('no test login is left either', !!(await enter(num(1), 'x')).error && !(await admin.storage.from('files').list()).data.some(x => made.paths.includes(x.name)));
+console.log(`${n - bad} of ${n} live checks passed`); process.exit(bad ? 1 : 0);

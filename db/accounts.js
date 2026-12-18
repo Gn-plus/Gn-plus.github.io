@@ -131,6 +131,6 @@ if (globalThis.Deno) {
   const env = k => Deno.env.get(k);
   Deno.serve(handler({
     url: env('SUPABASE_URL'),
-    secret: env('SUPABASE_SERVICE_ROLE_KEY') || JSON.parse(env('SUPABASE_SECRET_KEYS') || '{}').default,
+    secret: JSON.parse(env('SUPABASE_SECRET_KEYS') || '{}').default || env('SUPABASE_SERVICE_ROLE_KEY'),
   }));
 }

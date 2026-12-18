@@ -90,6 +90,7 @@ async function storage(req, res, url, c, raw, body) {
     if (req.method === 'GET') return claims(url.searchParams.get('token')).url === n ? out(n, url.searchParams.get('download')) : err(400, 'bad token');
     return await visible(n) ? send(res, 200, { signedURL: `/object/sign/files/${n}?token=${jwt({ url: n, exp: Date.now() / 1000 + 60 })}` }) : err(400, 'Object not found');
   }
+  if (p === 'list/files') return send(res, 200, (await run(c, t => t.query("select name from storage.objects where bucket_id='files'"))).rows);
   const n = p.replace(/^(authenticated\/)?files\//, '');
   if (req.method === 'GET') return await visible(n) ? out(n, null) : err(400, 'Object not found');
   if (req.method === 'DELETE') { const gone = (await run(c, t => t.query("delete from storage.objects where bucket_id='files' and name = any($1) returning name", [body.prefixes]))).rows; gone.forEach(x => blobs.delete(x.name)); return send(res, 200, gone); }

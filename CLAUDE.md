@@ -16,10 +16,11 @@ Owner: Mahmoud (not a developer; speaks Egyptian Arabic; works from his phone). 
 - People sign in with mobile number + password. Behind it is `<number>@gnplus.invalid`, an address that can never receive mail, so there is no e-mail reset: the office sends a one-time link (`#go-<code>`, 14 days, only its hash is stored).
 
 ## Launch (not done while `config.js` says `null`)
-1. Supabase connector: a free project in Frankfurt (`eu-central-1`); confirm the cost is $0 before creating it.
-2. Apply `db/schema.sql`, deploy `db/accounts.js` as `accounts` without JWT verification, run the security advisors.
+1. Done: free project `gn-plus` (`lygloqbpqlwxtdopxlwq`, Frankfurt) in the owner's organisation. His other project `CallCenteracademy` is not ours: leave it alone.
+2. Apply `db/schema.sql` (the connector asks the owner to confirm in the chat, so he has to be there; `test/digest.sql` gives the same lines here and there when it went in whole), deploy `db/accounts.js` as `accounts` without JWT verification, run the security advisors.
 3. Put the URL and the publishable key in `config.js`, `npm run build`, push.
 4. Check on the real project what the stand-in cannot prove: that Auth accepts `@gnplus.invalid` addresses through the admin API, that the function finds its secret key, and that an instructor and a student get nothing beyond `home()`.
+   `GN_CODE=<code of a spare office account> node test/live.mjs` does all of that when the project's host is on the allowed domains of the session.
 5. First office account: insert the person (`kind = 'admin'`) and an invite with the sha256 of a random 32-hex code; give the owner `https://mahmoudsparrow1.github.io/#go-<code>` in chat only.
 6. Ask him to open it on Wi-Fi and on mobile data: some Egyptian networks block hosting domains (`*.netlify.app` is blocked; nothing is known about `*.supabase.co`).
 7. When it works, take down the open copies of the GN+ lesson (`gn-a1-a2/` here and his Netlify site) as promised.
@@ -35,6 +36,7 @@ node test/db.test.mjs                 # every role against every table and funct
 node test/server.mjs 8124 &           # stand-in for Supabase on this machine, serves the site too
 node test/accounts.test.mjs           # needs a fresh server
 python3 test/e2e.py                   # the whole journey in a browser
+GN_CODE=… node test/live.mjs          # the real project, as office, instructor, student and stranger; cleans up after itself
 ```
 The database is live: change it with a migration through the Supabase connector and put the same change in `db/schema.sql`. Run the tests first. After a change to a role or a policy, also try it on the real project as a student.
 Pushing to `main` publishes the site within a minute or two.

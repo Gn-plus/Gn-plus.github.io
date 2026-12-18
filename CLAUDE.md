@@ -38,12 +38,14 @@ Who may open it: `courses.audience` is `all`, `groups` (with `course_groups` and
 
 ## State
 Live since 18 Dec 2026 on the free project `gn-plus` (`lygloqbpqlwxtdopxlwq`, Frankfurt). His other project `CallCenteracademy` is not ours: leave it alone.
-Courses, the new front door and the bulk upload came later that day. `test/digest.sql` gives the same 260 lines here and there. The advisor's warnings about security-definer functions are by design; `invites` has no policy on purpose.
-`test/rehearsal.sql`, run on the real database, passed 26 of 26: every role, every function, the storage rules.
+Courses, the new front door and the bulk upload came later that day; kinds of accounts, the calendar and the control page (`003`) the same afternoon. `test/digest.sql` gives the same 396 lines here and there. The advisor's warnings about security-definer functions are by design; `invites`, `pushes` and `rung` have no policy on purpose.
+A real upload by the owner worked on the live site (18 Dec).
 Still open:
-- Not yet tried on the real project: making logins through the `accounts` function, a real upload, and the same checks over the web. `GN_CODE=<code of a spare office account> node test/live.mjs` does all of it, but needs the project's host on the session's allowed domains.
-- Does `*.supabase.co` open on Egyptian Wi-Fi and mobile data? (`*.netlify.app` does not.)
-- Once it works, take down the open copies of the GN+ lesson (`gn-a1-a2/` here and his Netlify site), as promised.
+- `test/rehearsal.sql` with the new parts passed 41 of 41 here; on the real database it has not run yet: the connector asks the owner to confirm it, so do it while he is there.
+- Reminders: the code is in, the clock is not. Apply `db/reminders.sql`, deploy `db/ring.js` as `ring`, then put `push: true` in `config.js`. Until then the pages say nothing about reminders.
+- Not yet tried on the real project: a student signing up and coming in, and the same checks over the web. `GN_CODE=<code of a spare office account> node test/live.mjs` does all of it, but needs the project's host on the session's allowed domains.
+- Does `*.supabase.co` open on Egyptian Wi-Fi and mobile data? It does for the owner. (`*.netlify.app` does not.)
+- Once a student has opened the lesson inside the platform, take down the open copies of the GN+ lesson (`gn-a1-a2/` here and his Netlify site), as promised.
 
 ## Never
 - Never commit student data, invite links, the service key, or a locked lesson: this repository is public.

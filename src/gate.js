@@ -39,7 +39,7 @@ export function door({ app, api, office, bar, enter, leave, clearHash, name }) {
 
   function signIn() {
     const tel = phoneField(), pass = passField('الباسورد');
-    paint({ menu: 'in' }, h('h1', null, 'أهلًا بيك في GN+\u200e'), h('p.lead', null, 'ادخل برقم موبايلك والباسورد.'),
+    paint({ menu: 'in' }, h('h1', null, 'أهلًا وسهلًا في GN+\u200e'), h('p.lead', null, 'ادخل برقم موبايلك والباسورد.'),
       form('دخول', () => api.signIn(tel.value, pass.input.value), tel, pass),
       h('details.help', null, h('summary', null, 'نسيت الباسورد؟'), h('p', null, 'الإدارة تبعتلك لينك تختار منه باسورد جديد.'), link(say('أهلًا، نسيت الباسورد بتاع منصة GN+\u200e. ممكن لينك جديد؟'), 'btn sm', icon('chat'), 'اطلب اللينك على واتساب')));
   }

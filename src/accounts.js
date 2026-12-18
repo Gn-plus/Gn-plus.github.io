@@ -30,8 +30,8 @@ export function accounts(X) {
       try {
         const a = link(wa(p.phone, letter(p, await make(p))), 'btn pri wide', icon('chat'), `ابعت لـ ${first(p.name)} على واتساب`);
         a.addEventListener('click', () => setTimeout(() => { if (i === n) { sent++; next(); } }, 400));
-        if (d.isConnected && i === n) mount(box, head, a, button('text', 'عدّيه', next));
-      } catch (e) { if (d.isConnected && i === n) mount(box, head, h('p.err', { role: 'alert' }, icon('alert'), h('span', null, errText(e))), h('div.row', null, button('pri', 'جرّب تاني', show), button('', 'عدّيه', next))); }
+        if (d.isConnected && i === n) mount(box, head, a, button('text', 'اللي بعده', next));
+      } catch (e) { if (d.isConnected && i === n) mount(box, head, h('p.err', { role: 'alert' }, icon('alert'), h('span', null, errText(e))), h('div.row', null, button('pri', 'جرّب تاني', show), button('', 'اللي بعده', next))); }
     }
     show();
   }
@@ -45,7 +45,7 @@ export function accounts(X) {
       k && h('p.note', null, fits(r) ? ['الرقم ده عندك باسم ', h('b', null, k.name), '، وهيتربط ببياناته.'] : `الرقم ده عندك باسم ${k.name} كـ${KIND[k.kind]}. لو ده حد تاني، عدّل الرقم القديم الأول.`), !k && gs,
       h('div.row', null, doer('pri', 'اقبل', async () => {
         const id = await api.approve(r.id, r.kind, gs && !k ? gs.value : null); await X.reload(); redraw();
-        const d = sheet('اتقبل', h('p', null, `حساب ${r.name} اتفتح.`), h('div.row', null, link(wa(r.phone, `أهلًا يا ${first(r.name)}، حسابك على منصة GN+\u200e اتفعّل. ادخل من هنا: ${ROOT}`), 'btn pri', icon('chat'), 'بلّغه على واتساب'), button('', 'افتح صفحته', () => { d.close(); go(`${r.kind}/${id}`); }))); d.classList.add('small');
+        const d = sheet('اتقبل', h('p', null, `حساب ${r.name} اتفتح.`), h('div.row', null, link(wa(r.phone, `أهلًا يا ${first(r.name)}، حسابك على منصة GN+\u200e اتفعّل. ادخل من هنا: ${ROOT}`), 'btn pri', icon('chat'), 'ابعت رسالة على واتساب'), button('', 'افتح الصفحة', () => { d.close(); go(`${r.kind}/${id}`); }))); d.classList.add('small');
       }, { disabled: !fits(r) }), button('', 'ارفض', async () => {
         if (await ask(`ترفض ${r.name}؟`, 'الطلب والحساب هيتمسحوا.', 'ارفض', true)) try { await api.account('remove', { request: r.id }); drop(S().requests, x => x.id === r.id); toast('اترفض'); redraw(); } catch (e) { toast(errText(e), true); }
       }), link(wa(r.phone, `أهلًا يا ${first(r.name)}، `), 'btn quiet', icon('chat'), 'واتساب')));
@@ -65,7 +65,7 @@ export function accounts(X) {
       reqs.length > 0 && h('section', null, h('div.head', null, h('h2', null, 'طلبات مستنية موافقتك'), safe.length > 1 && doer('sm', `اقبل الـ ${safe.length} اللي أرقامهم عندي`, () => approveKnown(safe))), h('ul.list', null, reqs.map(request))),
       ready.length > 0 && h('section', null, h('div.head', null, h('h2', null, 'ابعت لينك الدخول'), list.length > 0 && button('pri sm', [icon('chat'), list.length === 1 ? 'ابعته' : `ابعت لـ ${list.length} ورا بعض`], () => sendAll(list))), h('p.under', null, 'كل واحد بيوصله لينك باسمه يختار منه الباسورد.'),
         (open.length > 0 || ready.some(p => p.kind !== 'student')) && h('div.filter', { role: 'group', 'aria-label': 'فلتر' }, chip('', 'الكل'), ready.some(p => p.kind !== 'student') && chip('crew', 'الانستراكتورز'), open.map(g => chip(g.id, g.name))),
-        h('ul.list', null, list.map(p => h('li.file', null, avatar(p.name), h('a.grow', { href: `#${p.kind === 'student' ? 'student' : 'instructor'}/${p.id}` }, h('b', null, p.name), h('small', null, KIND[p.kind], p.invited ? `، آخر لينك ${ago(p.invited)}` : '، لسه مبعتلوش لينك')), doer(p.invited ? 'sm' : 'pri sm', p.invited ? 'لينك جديد' : 'ابعت', () => sendLink(p)))))),
+        h('ul.list', null, list.map(p => h('li.file', null, avatar(p.name), h('a.grow', { href: `#${p.kind === 'student' ? 'student' : 'instructor'}/${p.id}` }, h('b', null, p.name), h('small', null, KIND[p.kind], p.invited ? `، آخر لينك ${ago(p.invited)}` : '، لسه من غير لينك')), doer(p.invited ? 'sm' : 'pri sm', p.invited ? 'لينك جديد' : 'ابعت', () => sendLink(p)))))),
       h('section.panel', null, h('h2', null, 'أو خليهم يسجلوا بنفسهم'), h('p', null, 'ابعت الرسالة دي في جروب الواتساب. كل واحد يكتب بياناته ويختار باسورد، وطلبه يظهرلك هنا عشان توافق.'),
         h('div.row', null, link(`https://wa.me/?text=${encodeURIComponent(JOIN)}`, 'btn pri', icon('chat'), 'ابعتها على واتساب'), button('', 'انسخ رسالة الطلبة', () => copy(JOIN, 'الرسالة اتنسخت')), button('', 'انسخ لينك الانستراكتورز', () => copy(`${ROOT}#new-instructor`, 'اللينك اتنسخ')))),
       mute.length > 0 && h('section', null, h('h2', null, 'ناقصهم رقم موبايل'), h('ul.list', null, mute.map(p => h('li.file', null, avatar(p.name), h('span.grow', null, h('b', null, p.name), h('small', null, KIND[p.kind])), button('sm', 'ضيف الرقم', () => X.editPerson(p.kind, p)))))),

@@ -184,7 +184,7 @@ export async function office({ api, me, openFile, redraw }) {
         h('div', null, h('section.panel', null, h('h2', null, 'الفلوس'), h('p.big', null, o > 0 ? `باقي ${money(o)}` : o < 0 ? `مدفوع زيادة ${money(-o)}` : entries(id).length ? 'خالص' : 'لسه مفيش حساب'),
           h('div.row', null, button('pri', 'سجّل دفعة', () => addMoney(p, 'payment', o > 0 ? o : '')), button('', 'مبلغ مطلوب', () => addMoney(p, 'due'))), book(p)), account(p))),
       st.length > 0 && h('section.panel', null, h('h2', null, 'المذاكرة'), activity(days14([id])),
-        st.filter(s => F(s.file_id)).map(s => { const b = best(s.quizzes); return h('div.sec', null, h('h3', null, nm(F(s.file_id).title)), h('p', null, [(s.finished || s.pct >= 1) && 'خلصه', s.minutes > 0 && `مذاكرة ${mins(s.minutes)}`, `اتفتح ${W.time(s.opens || 1)}`, `آخر مرة ${ago(s.last_at)}`].filter(Boolean).join('، '), '.'),
+        st.filter(s => F(s.file_id)).map(s => { const b = best(s.quizzes); return h('div.sec', null, h('h3', null, nm(F(s.file_id).title)), h('p', null, [(s.finished || s.pct >= 1) && 'مكتمل', s.minutes > 0 && `مذاكرة ${mins(s.minutes)}`, `اتفتح ${W.time(s.opens || 1)}`, `آخر مرة ${ago(s.last_at)}`].filter(Boolean).join('، '), '.'),
           (s.items || []).map(i => h('div.line', null, h('span.grow', null, i.label), h('b', null, i.of ? `${i.v} من ${i.of}` : i.v))), b && h('div.line', null, h('span.grow', null, `أحسن كويز من ${W.quiz(s.quizzes.length)}`), h('b', null, `${b.s} من ${b.n}`))); }),
         wrong.length > 0 && h('div.sec', null, h('h3', null, 'أكتر الأخطاء'), ranked(wrong)))];
   }

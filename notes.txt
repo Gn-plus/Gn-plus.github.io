@@ -1,0 +1,31 @@
+Android 15, Chrome     versionName=124.0.6367.219
+the site: 200 application/vnd.android.package-archive 802503
+the same file as signed/
+Performing Streamed Install
+Success
+    Signatures: [E9:F2:06:47:66:46:65:D8:77:6C:97:31:6E:E3:26:F6:14:6F:81:7F:16:89:A6:FE:CD:A9:F7:D8:93:4B:3C:5E]
+    Domain verification state:
+      gn-plus.github.io: verified
+Starting: Intent { cmp=com.gnplus.academy/com.google.androidbrowserhelper.trusted.LauncherActivity }
+Status: ok
+Activity: com.gnplus.academy/com.google.androidbrowserhelper.trusted.LauncherActivity
+2-first | u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity | address bar: 0 | 
+Status: ok
+3-again | u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity | address bar: 0 | text="GN+‎" text="GN+" text="الدخول أو حساب جديد" text="دخول" text="حساب جديد" text="أهلًا وسهلًا في GN+‎" 
+4-link | u0 com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabActivity | address bar: 0 | text="GN+‎" text="GN+" text="الدخول أو حساب جديد" text="دخول" text="حساب جديد" text="اعمل حسابك" 
+Status: ok
+5-offline | u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity | address bar: 0 | 
+6-back | u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity | address bar: 0 | text="GN+‎" text="GN+" text="الدخول أو حساب جديد" text="دخول" text="حساب جديد" text="أهلًا وسهلًا في GN+‎" 
+7-drawer | u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity | address bar: 0 | text="Calendar" text="Camera" text="Chrome" text="Clock" text="Contacts" text="Drive" 
+7b-has-it | u0 com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity | address bar: 1 | text="GN+‎" text="GN+" text="تطبيق GN+‎" text="كورساتك ومواعيدك من أيقونة على موبايلك. مجاني، ومن غير متجر." text="GN+‎" text="هولندي وألماني" 
+7c-still | u0 com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity | address bar: 1 | text="gn-plus.github.io/#app" 
+Success
+8-page | u0 com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity | address bar: 1 | text="GN+‎" text="GN+" text="تطبيق GN+‎" text="كورساتك ومواعيدك من أيقونة على موبايلك. مجاني، ومن غير متجر." text="GN+‎" text="هولندي وألماني" 
+9-page | u0 com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity | address bar: 1 | text="gn-plus.github.io/?x=1#app" 
+   no 'ثبّت التطبيق' on 9-page
+encrypted only: Location: https://gn-plus.github.io/ | strict-transport-security: max-age=31556952
+the stage here: content-type: text/plain; charset=utf-8 | there: content-type: text/html; charset=utf-8
+12b-demo | u0 com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity | address bar: 1 | text="أهلًا يا سارة | GN+‎" text="نسخة تجربة" text="نسخة تجربة، كل البيانات وهمية." text="شاشة الإدارة" text="الانستراكتور" text="الطالب" 
+12c-lesson | u0 com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity | address bar: 1 | text="gn-plus.github.io/?demo=student#open/c693b20e-01bf-fe8a-d3a1-37044b8c03dd" 
+12d-lesson | u0 com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity | address bar: 1 | text="gn-plus.github.io/?demo=student#open/c693b20e-01bf-fe8a-d3a1-37044b8c03dd" 
+13-old-address | u0 com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity | address bar: 1 | text="GN+‎" text="GN+" text="الدخول أو حساب جديد" text="دخول" text="حساب جديد" text="اعمل حسابك" 

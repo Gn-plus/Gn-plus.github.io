@@ -171,10 +171,13 @@ const one = async (q, a) => (await db.query(q, a)).rows[0], home = async w => (a
 const ac = Object.fromEntries((await db.query('select id, slug from academies')).rows.map(r => [r.slug, r.id]));
 check('five kinds to begin with, plain ones first', (await db.query("select string_agg(slug, ',' order by pos) t from academies")).rows[0].t === 'student,gn,tulp,duin,molen'); check('everybody begins as a plain student', (await one('select count(*)::int c from people where academy_id <> $1', [ac.student])).c === 0);
 
-/* the front door */
+/* the front door; to begin with only the two kinds of the house */
+await yes(null, 'see no other academy as long as the office did not switch them on', 'select door(null, true) d', [], r => r[0].d.academies.map(a => a.slug).join() === 'student,gn' && !/tulp|duin|molen/i.test(JSON.stringify(r[0].d)));
+await yes(null, 'not reach one by its link either, only those of the house', "select door('tulp', true) d, door('gn') g", [], r => !/tulp/i.test(JSON.stringify(r[0].d)) && r[0].g.academies.length === 2); await db.query(`update settings set data = '{"academies": true}'`);
 await db.query("update academies set listed=false where slug='duin'"); await db.query("update academies set logo='data:image/png;base64,iVBORw0KGgo=' where slug='tulp'");
 const d1 = (await yes(null, 'read the front door', 'select door() d', [], r => r[0].d.academies.map(a => a.slug).join() === 'student,gn,tulp,molen'))[0].d; check('without pictures unless asked', !JSON.stringify(d1).includes('base64') && !JSON.stringify(d1).includes('pay'));
 await yes(null, 'follow a link to an academy that is not listed', "select door('duin', true) d", [], r => r[0].d.academies.some(a => a.slug === 'duin') && r[0].d.academies.find(a => a.slug === 'tulp').logo.startsWith('data:image/png')); await db.query("update academies set listed=true where slug='duin'");
+await db.query("update settings set data = '{}'");
 for (const bad of ['data:image/svg+xml;base64,PHN2Zz4=', 'https://x.nl/a.png', 'data:image/png;base64,"><script>']) await no('boss', 'use as a logo ' + bad.slice(0, 20), 'update academies set logo=$1 where slug=$2', [bad, 'gn']);
 await no('boss', 'remove the plain kind', "delete from academies where slug='student'"); await no('boss', 'an academy called instructor', "insert into academies(slug,name) values ('instructor','x')");
 

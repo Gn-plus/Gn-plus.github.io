@@ -98,7 +98,7 @@ export function door({ app, api, office, bar, enter, leave, clearHash, who, away
   function choose({ academies, join: open }) {
     offered = true; const one = (to, sign, t, sub) => h('a.kindcard', { href: '#new-' + to }, sign, h('span', null, h('b', null, t), sub && h('small', null, sub))), plain = academies.find(a => a.plain), home = academies.find(a => a.slug === 'gn'), others = academies.filter(a => a !== plain && a !== home);
     paint({ menu: 'new', low: true }, h('h1', null, 'اعمل حسابك'), h('p.lead', null, 'اختار نوع حسابك.'),
-      open.student && h('div.kinds', null, plain && one(plain.slug, h('span.sign', null, icon('user')), 'طالب عادي', 'مش تبع أكاديمية'), home && one(home.slug, crest(home), 'طالب GN+\u200e')),
+      open.student && h('div.kinds', null, plain && one(plain.slug, h('span.sign', null, icon('user')), 'طالب عادي', others.length > 0 && 'مش تبع أكاديمية'), home && one(home.slug, crest(home), 'طالب GN+\u200e')),
       open.student && others.length > 0 && [h('h2.kindhead', null, 'طالب في أكاديمية'), h('div.kinds.many', null, others.map(a => one(a.slug, crest(a), a.name)))],
       open.instructor && h('div.kinds', null, one('instructor', h('span.sign.lesson', null, icon('teacher')), 'انستراكتور', 'بتدرّس معانا')));
   }

@@ -19,7 +19,7 @@ export function library(X) {
   const unitName = f => C(f.course_id)?.units.find(u => u.id === f.unit)?.t;
 
   /* who may see it: everybody, some kinds of students, some groups, or the instructors only */
-  const whom = (x, label = 'مين يشوفه', hint) => chips(label, [{ id: 'all', name: 'كل الطلبة' }, ...S().academies.map(a => ({ id: 'a:' + a.id, name: nm(pupilsOf(a)) })), ...openGroups(x?.groups).map(g => ({ id: g.id, name: nm(g.name) })), { id: 'staff', name: 'الانستراكتورز بس' }], x ? (x.audience === 'groups' ? [...(x.academies || []).map(a => 'a:' + a), ...x.groups] : [x.audience]) : ['all'], { solo: ['all', 'staff'], hint });
+  const whom = (x, label = 'مين يشوفه', hint) => chips(label, [{ id: 'all', name: 'كل الطلبة' }, ...X.kinds(...(x?.academies || [])).map(a => ({ id: 'a:' + a.id, name: nm(pupilsOf(a)) })), ...openGroups(x?.groups).map(g => ({ id: g.id, name: nm(g.name) })), { id: 'staff', name: 'الانستراكتورز بس' }], x ? (x.audience === 'groups' ? [...(x.academies || []).map(a => 'a:' + a), ...x.groups] : [x.audience]) : ['all'], { solo: ['all', 'staff'], hint });
   const reach = (c, none) => { const v = c.value, a = v.filter(x => x.startsWith('a:')).map(x => x.slice(2)); if (!v.length && !none) no('اختار مين يشوفه.'); return v[0] === 'all' || v[0] === 'staff' ? { audience: v[0], groups: [], academies: [] } : { audience: 'groups', groups: v.filter(x => !x.startsWith('a:')), academies: a }; };
   async function tie(table, key, id, groups, had = []) {
     if (groups.length === had.length && groups.every(g => had.includes(g))) return;

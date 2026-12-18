@@ -316,6 +316,7 @@ a.item,.list>.file>a{color:inherit;text-decoration:none}
 /* the kinds of accounts */
 .kindset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin-top:12px;background:var(--voeg);border:3px solid var(--voeg);border-radius:var(--R);overflow:hidden}
 .kind{display:flex;flex-direction:column;align-items:flex-start;padding:12px;background:var(--wit)}
+.kind:last-child:nth-child(odd){grid-column:1/-1}
 .kind-top{display:flex;align-items:flex-start;justify-content:space-between;align-self:stretch;min-height:50px;margin-bottom:8px}
 .kind-top .icon{width:40px;height:40px;margin:-4px 0 0 -6px}
 .kind .crest{max-width:calc(100% - 40px)}
@@ -714,7 +715,7 @@ dialog{border:0;padding:0;color:inherit}
  .md .ev{display:block;flex:none;padding:1px 5px;font-size:.8rem;white-space:nowrap;text-overflow:ellipsis}
  .md>small{display:block;text-align:start;color:var(--mist)}
  .md .dots{display:none}
- .kindset{grid-template-columns:repeat(auto-fill,minmax(196px,1fr))}
+ .kindset{grid-template-columns:repeat(auto-fit,minmax(196px,1fr))} .kind:last-child:nth-child(odd){grid-column:auto}
  .person .lv,.person .att{display:block;width:130px}
  .person .lv{width:90px}
  .person .end{width:150px;text-align:end}

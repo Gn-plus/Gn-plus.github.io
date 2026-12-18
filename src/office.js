@@ -60,7 +60,10 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
   const coursesOf = id => S.courses.filter(c => c.shown && c.audience !== 'staff' && (c.audience === 'all' || c.academies.includes(P(id).academy_id) || c.groups.some(g => G(g)?.members.includes(id)) || runs(single(c, id)))).sort(byLevel);
   const progressIn = (c, id) => { const fs = S.files.filter(f => f.course_id === c.id && f.shown && f.audience !== 'staff'), st = new Map(S.study.filter(s => s.person_id === id).map(s => [s.file_id, s])); return [fs.filter(f => { const s = st.get(f.id); return s && (s.finished || s.pct >= 1); }).length, fs.length]; };
 
-  const X = { api, me, redraw, go, openFile, back, gone, put, drop, sum, az, P, G, A, reload: () => load(), editPerson: (...a) => editPerson(...a), editGroup: (...a) => editGroup(...a), get S() { return S; } };
+  /* the kinds of accounts there are to choose from: the two of the house, and the other academies if the office switched them on. What is chosen already stays */
+  const kinds = (...keep) => S.academies.filter(a => a.plain || a.slug === 'gn' || flag('academies') || keep.includes(a.id));
+
+  const X = { api, me, redraw, go, openFile, back, gone, put, drop, sum, az, P, G, A, reload: () => load(), editPerson: (...a) => editPerson(...a), editGroup: (...a) => editGroup(...a), kinds, flag: k => flag(k), get S() { return S; } };
   const lib = library(X), acc = accounts(X);
   const cal = calendar({ api, me, redraw, go, can: { mark: true, move: true }, data: () => ({ events: S.events, groups: S.groups, academies: S.academies }),
     saveGroup: async (g, moves) => put(S.groups, await api.put('groups', { id: g.id, moves })),
@@ -103,7 +106,7 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
   const HIDE = 'gn:setup'; let hidden = false; try { hidden = !!localStorage.getItem(HIDE); } catch {}
   function setup() {
     const steps = [[S.files.length, 'ارفع شغلك', 'فولدر كامل أو ملف ملف، وبيترتب في كورسات ووحدات', 'library'], [crew().length, 'ضيف الانستراكتورز', 'اسم ورقم وسعر الساعة', 'instructors'], [S.groups.length, 'اعمل المجموعات', 'مواعيد وانستراكتور والكورسات المفتوحة ليها', 'groups'], [S.events.length, 'حط مواعيدك في التقويم', 'واحد واحد، أو من جوجل كالندر مرة واحدة', 'calendar'],
-      [pupils().length, 'ضيف الطلبة', 'واحد واحد أو شيت Excel كامل', 'import'], [S.people.some(p => p.login && p.id !== me.id), 'ابعت لينكات التسجيل', 'كل أكاديمية لها لينك بشعارها', 'accounts']];
+      [pupils().length, 'ضيف الطلبة', 'واحد واحد أو شيت Excel كامل', 'import'], [S.people.some(p => p.login && p.id !== me.id), 'ابعت لينكات التسجيل', 'كل نوع حساب له لينك بشعاره', 'accounts']];
     const n = steps.filter(s => s[0]).length; if (hidden || n === steps.length) return null;
     return h('section.panel.setup', null, h('div.head', null, h('h2', null, n ? 'كمّل تجهيز المنصة' : `جهّز المنصة في ${steps.length} خطوات`), h('span.much', null, `${n} من ${steps.length}`)), meter(n, steps.length, 'تجهيز المنصة'),
       h('ol', null, steps.map(([ok, t, sub, r], i) => h('li', { cls: ok ? 'done' : '' }, h('a', { href: '#' + r }, h('span.step', { 'aria-hidden': 'true' }, ok ? icon('check') : i + 1), h('span.grow', null, h('b', null, t), h('small', null, ok ? 'تمام' : sub)), icon('next'))))),
@@ -135,7 +138,7 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
     const search = field('دوّر', { type: 'search', sign: 'search', value: find, placeholder: 'اسم أو رقم', oninput: e => { find = e.target.value; fill(); } });
     const show = field('اعرض', { tag: 'select', options: [['', 'الكل'], ...S.groups.filter(g => g.open).sort(az).map(g => [g.id, g.name]), ['none', 'من غير مجموعة'], ['off', 'من غير حساب دخول'], ['quiet', 'مدخلوش من أسبوعين'], ['debt', 'عليهم فلوس'], ['stopped', 'موقوفين أو سابوا']], value: on, onchange: e => go(to(a?.slug, e.target.value)) });
     return [h('div.head', null, h('h1', null, 'الطلبة'), button('pri', [icon('plus'), 'ضيف طالب'], () => editPerson('student', null, G(on) ? [on] : [], a?.id)), !all.length && h('a.btn', { href: '#import' }, icon('sheet'), 'استورد من Excel')),
-      !all.length ? empty('لسه مفيش طلبة. ابعت لينك التسجيل لكل أكاديمية من «الحسابات»، أو ضيفهم هنا، أو استورد الشيت بتاعك مرة واحدة.') : [
+      !all.length ? empty('لسه مفيش طلبة. ابعت لينك التسجيل من «الحسابات»، أو ضيفهم هنا، أو استورد الشيت بتاعك مرة واحدة.') : [
         h('nav.filter', { 'aria-label': 'نوع الحساب' }, chip('', 'الكل', all.filter(p => p.status !== 'left').length), S.academies.map(x => [x, all.filter(p => p.academy_id === x.id && p.status !== 'left').length]).filter(([x, n]) => n || x === a).map(([x, n]) => chip(x.slug, x.plain ? 'عاديين' : nm(x.name), n))),
         h('div.two.seek', null, search, show), h('div.row.tools', null, (ticked || here.length > 1) && button('sm', ticked ? 'خلصت' : 'حدد كذا طالب', () => { ticked = ticked ? null : new Set(); redraw(); }), ticked && button('sm', ticked.size === here.length ? 'شيل التحديد' : 'حدد الكل', () => { ticked = new Set(ticked.size === here.length ? [] : here.map(p => p.id)); redraw(); }), !ticked && h('a.btn.sm', { href: '#import' }, icon('sheet'), 'استورد من Excel')), list, ticked && bar]];
   }
@@ -281,7 +284,7 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
   }
   function editGroup(g, like) {
     const name = field('اسم المجموعة', { value: g?.name ?? '', required: true, maxLength: 60, placeholder: 'هولندي مسائي' }), lang = field('اللغة', { tag: 'select', options: Object.entries(LANG), value: g?.lang ?? like?.lang ?? 'nl' }), level = field('المستوى', { tag: 'select', options: LEVELS.map(x => [x, x]), value: g?.level ?? like?.level ?? 'A1' });
-    const of = field('تبع', { tag: 'select', options: S.academies.map(a => [a.id, a.plain ? 'خاص، مش تبع أكاديمية' : belongs(a)]), value: g?.academy_id ?? S.academies.find(a => a.slug === 'gn')?.id ?? S.academies[0].id });
+    const of = field('تبع', { tag: 'select', options: kinds(g?.academy_id).map(a => [a.id, a.plain ? flag('academies') ? 'خاص، مش تبع أكاديمية' : 'خاص' : belongs(a)]), value: g?.academy_id ?? S.academies.find(a => a.slug === 'gn')?.id ?? S.academies[0].id });
     const who = field('الانستراكتور', { tag: 'select', options: [['', 'لسه'], ...canTeach().map(p => [p.id, p.name])], value: g?.instructor_id ?? '' }), url = field('لينك Zoom', { type: 'url', dir: 'ltr', value: g?.link ?? '', placeholder: 'https://zoom.us/j/…' }), note = field('ملاحظة للانستراكتور', { value: g?.note ?? '', maxLength: 500 });
     const box = h('div.slots'), rows = [], shelf = S.courses.filter(c => c.audience === 'groups').sort(byLevel), had = g ? shelf.filter(c => c.groups.includes(g.id)).map(c => c.id) : [];
     const fit = () => shelf.filter(c => c.lang === lang.value && c.level === level.value).map(c => c.id), cs = shelf.length > 0 && chips('الكورسات المفتوحة للمجموعة', shelf.map(c => ({ id: c.id, name: c.title })), g ? had : fit()); let chosen = !!g;
@@ -340,14 +343,14 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
     paste.input.addEventListener('input', () => { const t = paste.input.value; if (t.trim()) { raw = tidy(csv(t)); review(); } });
     function review() {
       if (!raw?.length) { toast('الملف فاضي.', true); return; }
-      const g = guess(raw), opts = [['', 'مش موجود'], ...g.titles.map((t, i) => [i, t])], keys = kind.value === 'student' ? [['name', 'الاسم'], ['phone', 'الموبايل'], ['level', 'المستوى'], ['type', 'الأكاديمية'], ['group', 'المجموعة'], ['note', 'ملاحظات']] : [['name', 'الاسم'], ['phone', 'الموبايل'], ['level', 'بيدرّس إيه'], ['rate', 'سعر الساعة'], ['note', 'ملاحظات']];
+      const g = guess(raw), opts = [['', 'مش موجود'], ...g.titles.map((t, i) => [i, t])], keys = kind.value === 'student' ? [['name', 'الاسم'], ['phone', 'الموبايل'], ['level', 'المستوى'], ...(flag('academies') ? [['type', 'الأكاديمية']] : []), ['group', 'المجموعة'], ['note', 'ملاحظات']] : [['name', 'الاسم'], ['phone', 'الموبايل'], ['level', 'بيدرّس إيه'], ['rate', 'سعر الساعة'], ['note', 'ملاحظات']];
       const sel = Object.fromEntries(keys.map(([k, t]) => [k, field(t, { tag: 'select', options: opts, value: g.map[k] ?? '', onchange: () => paint() })]));
       const type = kind.value === 'student' && acc.which(null, 'نوع الحسابات'); if (type) type.input.addEventListener('change', () => paint());
       const typeOf = v => { const t = v.trim().toLowerCase(); return t && S.academies.find(a => [a.slug, a.name.toLowerCase(), ...a.codes.split(' ')].includes(t))?.id || type.value; };
       const into = kind.value === 'student' && S.groups.some(x => x.open) && field('حط الكل في مجموعة', { tag: 'select', options: [['', 'لأ'], ...S.groups.filter(x => x.open).sort(az).map(x => [x.id, x.name])] });
       const info = h('div'), shown = h('div.scroll'); let plan;
       function paint() {
-        const col = k => sel[k].value === '' ? null : +sel[k].value, cell = (r, k) => col(k) === null ? '' : r[col(k)] || '', seen = new Set(); plan = { fresh: [], old: [], bad: 0, groups: new Map() };
+        const col = k => (sel[k]?.value ?? '') === '' ? null : +sel[k].value, cell = (r, k) => col(k) === null ? '' : r[col(k)] || '', seen = new Set(); plan = { fresh: [], old: [], bad: 0, groups: new Map() };
         for (const r of g.body) {
           const name = cell(r, 'name').replace(/\s+/g, ' ').slice(0, 80), n = phoneOf(cell(r, 'phone')), phone = /^\d{8,15}$/.test(n) ? n : null;
           if (name.length < 2 || (phone && seen.has(phone))) { plan.bad++; continue; }
@@ -396,7 +399,7 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
       h('div.duo', null, h('div', null,
         h('section.panel', null, h('h2', null, 'الطالب بيشوف إيه'), sw('s_lessons', 'المواعيد ولينك الحصة', 'ومعاها تذكير قبل الحصة بنص ساعة'), sw('s_attendance', 'الحضور والغياب'), sw('s_results', 'نتايج الكويز والأخطاء'), sw('s_balance', 'باقي الحساب', 'المبلغ الباقي بيظهر في أول صفحة')),
         h('section.panel', null, h('h2', null, 'الانستراكتور بيشوف إيه'), sw('i_results', 'مذاكرة الطلبة ونتايجهم'), sw('i_phones', 'أرقام الطلبة', 'ومعاها زرار واتساب'), sw('i_pay', 'الحساب', 'شغل الشهر والمستحق')),
-        h('section.panel', null, h('h2', null, 'التسجيل'), sw('join_student', 'الطلبة يسجلوا بنفسهم', 'وكل طلب بيستنى موافقتك'), sw('join_instructor', 'الانستراكتورز يسجلوا بنفسهم'), sw('auto', 'اقبل اللي رقمه عندي لوحده', 'من غير ما يستنى موافقتك. خلي بالك: أي حد عارف الرقم يقدر يسجل بيه قبل صاحبه'), h('p', null, h('a', { href: '#accounts' }, 'أنواع الحسابات ولينكات التسجيل')))),
+        h('section.panel', null, h('h2', null, 'التسجيل'), sw('join_student', 'الطلبة يسجلوا بنفسهم', 'وكل طلب بيستنى موافقتك'), sw('join_instructor', 'الانستراكتورز يسجلوا بنفسهم'), sw('academies', 'طلاب الأكاديميات', 'لو مقفول، الأكاديميات بتختفي من التسجيل ومن اختياراتك، ولينكاتها بتتقفل. التقويم بتاعك بيفضل زي ما هو'), sw('auto', 'اقبل اللي رقمه عندي لوحده', 'من غير ما يستنى موافقتك. خلي بالك: أي حد عارف الرقم يقدر يسجل بيه قبل صاحبه'), h('p', null, h('a', { href: '#accounts' }, 'أنواع الحسابات ولينكات التسجيل')))),
         h('div', null,
         h('section.panel', null, h('h2', null, 'صفحة الدخول'), form('احفظ', async () => { const n = phoneOf(tel.value); if (tel.value && !/^\d{8,15}$/.test(n)) throw { error: 'phone' }; await keep({ office_name: by.value, office_phone: n, hello: hello.value }); toast('اتحفظ'); }, by, tel, hello), button('text', [icon('eye'), 'شوف صفحة التسجيل'], () => go('door'))),
         h('section.panel', null, h('h2', null, 'الإدارة'), h('p', null, 'اللي يقدروا يشوفوا ويعدلوا كل حاجة. التقويم بتاع كل واحد بيفضل ليه لوحده.'), h('ul.plain', null, admins.map(p => h('li.line', null, h('span.grow', null, p.name, h('small', null, p.login ? 'الحساب شغال' : 'لسه من غير حساب')), p.id === me.id ? tag('انت') : doer('sm', 'لينك دخول', () => acc.sendLink(p))))), button('', [icon('plus'), 'ضيف حد للإدارة'], () => {

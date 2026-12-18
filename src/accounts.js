@@ -60,7 +60,7 @@ export function accounts(X) {
 
   /* ---- the kinds of accounts ---- */
   const pupils = a => S().people.filter(p => p.kind === 'student' && p.status !== 'left' && p.academy_id === a.id);
-  const which = (value, label = 'نوع الحساب') => field(label, { tag: 'select', options: S().academies.map(a => [a.id, oneOf(a)]), value: value ?? S().academies.find(a => a.plain)?.id });
+  const which = (value, label = 'نوع الحساب') => field(label, { tag: 'select', options: X.kinds(value).map(a => [a.id, oneOf(a)]), value: value ?? S().academies.find(a => a.plain)?.id });
   function joinLink(a) {
     const text = joinAs(a), url = `${ROOT}#new-${a ? a.slug : 'instructor'}`;
     const d = send(a ? `لينك تسجيل ${a.plain ? 'الطلاب العاديين' : 'طلاب ' + a.name}` : 'لينك تسجيل الانستراكتورز', text, !a ? 'الطلب بيظهرلك هنا عشان توافق.' : a.plain ? 'اللي يفتحه بيلاقي خانات التسجيل على طول. الطلب بيظهرلك هنا عشان توافق.' : `اللي يفتحه بيلاقي شعار ${a.name} وخانات التسجيل. الطلب بيظهرلك هنا عشان توافق.`,
@@ -68,9 +68,10 @@ export function accounts(X) {
   }
   function kinds() {
     const card = (sign, t, n, a) => h('li.kind', null, h('div.kind-top', null, sign, a && h('button.icon', { type: 'button', 'aria-label': `عدّل ${t}`, onclick: () => editAcademy(a) }, icon('edit'))), h('b', null, nm(t)), h('small', null, n, a && !a.listed && '، مش ظاهر في التسجيل'), button('sm', [icon('link'), 'لينك التسجيل'], () => joinLink(a)));
-    return h('section', null, h('div.head', null, h('h2', null, 'أنواع الحسابات'), button('sm', [icon('plus'), 'ضيف أكاديمية'], () => editAcademy())),
-      h('p.under', null, 'كل نوع له لينك تسجيل. طالب الأكاديمية بيلاقي شعارها وهو بيسجل، وبعدها فوق في المنصة.'),
-      h('ul.kindset', null, S().academies.map(a => { const n = pupils(a).length; return card(crest(a) || h('span.sign', null, icon('user')), oneOf(a), h('a', { href: `#students/${a.slug}~` }, n ? W.student(n) : 'لسه مفيش'), a); }),
+    const more = X.flag('academies');
+    return h('section', null, h('div.head', null, h('h2', null, 'أنواع الحسابات'), more && button('sm', [icon('plus'), 'ضيف أكاديمية'], () => editAcademy())),
+      h('p.under', null, 'كل نوع له لينك تسجيل. ', more ? 'طالب الأكاديمية بيلاقي شعارها وهو بيسجل، وبعدها فوق في المنصة.' : ['الأكاديميات مخفية، وبترجع من ', h('a', { href: '#settings' }, 'التحكم'), '.']),
+      h('ul.kindset', null, X.kinds().map(a => { const n = pupils(a).length; return card(crest(a) || h('span.sign', null, icon('user')), oneOf(a), h('a', { href: `#students/${a.slug}~` }, n ? W.student(n) : 'لسه مفيش'), a); }),
         card(h('span.sign.lesson', null, icon('teacher')), 'انستراكتور', h('a', { href: '#instructors' }, S().people.some(p => p.kind === 'instructor') ? W.teacher(S().people.filter(p => p.kind === 'instructor' && p.status !== 'left').length) : 'لسه مفيش'), null)),
       h('div.row', null, link(`https://wa.me/?text=${encodeURIComponent(JOIN)}`, 'btn sm', icon('chat'), 'ابعت لينك واحد للكل'), button('sm', 'انسخ رسالته', () => copy(JOIN, 'الرسالة اتنسخت')), h('span.note', null, 'وكل واحد يختار نوعه بنفسه.')));
   }

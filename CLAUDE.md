@@ -26,6 +26,7 @@ Owner: Mahmoud (not a developer; speaks Egyptian Arabic; works from his phone). 
 
 ## Kinds of accounts
 `academies` holds every kind of student: one row is `plain` (an ordinary student, cannot be removed), `gn` is the house itself, the others are academies the owner teaches for, each with a logo, a colour, codes for calendar titles and his own hourly pay. A student has exactly one (`people.academy_id`), a group too. Sign-up: `#new` (list), `#new-<slug>` (form under that logo, also when not `listed`), `#new-instructor`.
+The switch `academies` ("طلاب الأكاديميات" on the page "التحكم") is off unless the owner turns it on. Off, all but `plain` and `gn` are hidden: from the sign-up, links included (`door()`), and from the choices of the office (`X.kinds()`). Students who are in one stay in it, and the calendar keeps them, because that is the owner's own work. He had them hidden on 18 Dec 2026: do not bring them back by yourself.
 The names and logos of real academies are in the live database only. In this repository and in the demo they are made up (Tulp, Duin, Molen): keep it so.
 `settings.data` holds the switches of the page "التحكم"; what a switch says when nobody touched it is in `app.flag()` and in `ON` (`office.js`). What is switched off is not sent at all.
 
@@ -50,7 +51,7 @@ Who may open it: `courses.audience` is `all`, `groups` (with `course_groups` and
 
 ## State
 Live since 18 Dec 2026 on the free project `gn-plus` (`lygloqbpqlwxtdopxlwq`, Frankfurt). His other project `CallCenteracademy` is not ours: leave it alone.
-Courses, the new front door and the bulk upload came later that day; kinds of accounts, the calendar and the control page (`003`) the same afternoon; fingerprints and the forgotten password (`004`) in the evening. `test/digest.sql` gives the same 412 lines here and there. The advisor's warnings about security-definer functions are by design; `invites`, `pushes`, `rung` and `fingers` have no policy on purpose.
+Courses, the new front door and the bulk upload came later that day; kinds of accounts, the calendar and the control page (`003`) the same afternoon; fingerprints and the forgotten password (`004`) and the switch that hides the academies (`005`) in the evening. `test/digest.sql` gives the same 412 lines here and there. The advisor's warnings about security-definer functions are by design; `invites`, `pushes`, `rung` and `fingers` have no policy on purpose.
 A real upload by the owner worked on the live site (18 Dec).
 Still open:
 - `test/rehearsal.sql` with the new parts passed 45 of 45 here; on the real database it has not run yet: the connector asks the owner to confirm it, so do it while he is there.

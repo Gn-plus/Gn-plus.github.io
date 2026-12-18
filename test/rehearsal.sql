@@ -38,7 +38,7 @@ begin
   insert into public.news (text, audience, academies) values ('Rehearsal news', 'groups', array[a]);
   insert into public.news (text, audience) values ('Rehearsal staff news', 'staff');
   update public.groups set moves = jsonb_build_array(jsonb_build_object('day', app.today() + 7, 't', '19:00', 'to', null)) where id = g;
-  update public.settings set data = '{"s_attendance": false, "s_balance": true, "i_pay": true, "hello": "Rehearsal hello"}';
+  update public.settings set data = '{"academies": true, "s_attendance": false, "s_balance": true, "i_pay": true, "hello": "Rehearsal hello"}';
   insert into public.events (person_id, title, day, t, m, rule, alarm) values ((select id from public.people where user_id = ua), 'Rehearsal private', app.today(), '11:00', 120, '{"f":"w","n":1,"d":[0,6]}', 30) returning id into e1;
   insert into public.ledger (person_id, type, amount) values (s, 'due', 1500);
   j := public.admin_all();

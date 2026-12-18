@@ -72,7 +72,7 @@ const events = [
 ];
 const news = [{ id: uid(), text: 'الأسبوع الجاي مراجعة على Thema 1 و2، والامتحان يوم الخميس.', audience: 'all', groups: [], academies: [], until: dayFrom(6), created_at: new Date(Date.now() - DAY).toISOString() }, { id: uid(), text: 'اتفقنا: ملف المكالمات يخلص قبل حصة السبت.', audience: 'groups', groups: [groups[2].id], academies: [TULP.id], until: null, created_at: new Date(Date.now() - 4 * DAY).toISOString() }];
 const requests = [{ id: uid(), kind: 'student', academy_id: TULP.id, name: 'مصطفى حمدي', phone: '201000020001', level: 'A1', note: 'عايز ميعاد بالليل', created_at: new Date(Date.now() - 5e6).toISOString() }, { id: uid(), kind: 'instructor', academy_id: PLAIN.id, name: 'هبة يسري', phone: '201000020002', level: 'هولندي A1-B2', note: '', created_at: new Date(Date.now() - DAY).toISOString() }];
-const S = { people: [office, ...teachers, ...pupils], groups, sessions, ledger, courses, files, requests, study, days, academies, events, news, settings: {}, push: false };
+const S = { people: [office, ...teachers, ...pupils], groups, sessions, ledger, courses, files, requests, study, days, academies, events, news, settings: { academies: true }, push: false };
 
 /* something to look at and to hear */
 function sample(f) {
@@ -123,7 +123,7 @@ export function demo(role) {
     async signIn() { await wait(); set(true); }, async signOut() { set(false); }, newPassword: () => wait(),
     async account(what, b) { await wait(); const p = S.people.find(x => x.id === b.person); if (what === 'remove') { if (p) p.login = false; if (b.request) S.requests.splice(S.requests.findIndex(r => r.id === b.request), 1); } if (what === 'set' && p) { p.login = true; p.invited = null; } return what === 'hello' ? { name: 'سارة عادل', phone: '201000010010' } : { ok: true, phone: '201000010010' }; },
     who: () => wait({ role: me.kind, id: me.id, name: me.name, academy: me.kind === 'student' ? cardOf(me.academy_id) : null }), peek: id => wait(homeOf(S.people.find(p => p.id === id))),
-    door: want => wait({ academies: S.academies.filter(a => a.listed || a.slug === want).map(a => cardOf(a.id)), join: { student: flag('join_student'), instructor: flag('join_instructor') }, office: { name: S.settings.office_name, phone: S.settings.office_phone, hello: S.settings.hello } }), home: () => wait(homeOf(me)), all: () => wait(S),
+    door: want => wait({ academies: S.academies.filter(a => (a.listed || a.slug === want) && (a.plain || a === GN || flag('academies'))).map(a => cardOf(a.id)), join: { student: flag('join_student'), instructor: flag('join_instructor') }, office: { name: S.settings.office_name, phone: S.settings.office_phone, hello: S.settings.hello } }), home: () => wait(homeOf(me)), all: () => wait(S),
     async approve(id, kind, grp) { await wait(); const i = S.requests.findIndex(r => r.id === id), r = S.requests.splice(i, 1)[0], p = person(kind, r.name, 0, { phone: r.phone, level: r.level, note: r.note, since: iso(), academy_id: r.academy_id, seen_at: null }); S.people.push(p); if (grp) S.groups.find(g => g.id === grp).members.push(p.id); return p.id; },
     async invite(id) { await wait(); S.people.find(p => p.id === id).invited = new Date().toISOString(); return '0123456789abcdef0123456789abcdef'; },
     async patch(table, ids, row) { await wait(); return T[table].filter(x => ids.includes(x.id)).map(x => rest(table, Object.assign(x, row))); },

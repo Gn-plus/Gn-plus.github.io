@@ -26,6 +26,9 @@ adb uninstall $APP
 # the other way in: installing from Chrome itself. It offers that after half a minute and a tap
 adb shell am start -a android.intent.action.VIEW -d 'https://gn-plus.github.io/?x=1#app' com.android.chrome > /dev/null; sleep 12; shot 8-page; adb shell input tap 540 1000; sleep 33; adb shell input tap 540 1000; sleep 5; shot 9-page
 tap 'ثبّت التطبيق' 9-page && { sleep 6; shot 10-offer; tap 'Install' 10-offer || tap 'Add' 10-offer; sleep 30; shot 11-after; adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell input swipe 540 1900 540 500 250; sleep 4; shot 12-drawer; adb shell pm list packages | grep -i webapk; }
+# a lesson, which is played at another address than the platform (made-up people, nothing is kept)
+echo "encrypted only: $(curl -sI http://gn-plus.github.io/ | grep -i '^location' | tr -d '\r') | $(curl -sI $SITE/ | grep -i '^strict-transport' | tr -d '\r')"; echo "the stage here: $(curl -sI $SITE/src/stage.txt | grep -i '^content-type' | tr -d '\r') | there: $(curl -sI https://mahmoudsparrow1.github.io/stage/ | grep -i '^content-type' | tr -d '\r')"
+adb shell am start -a android.intent.action.VIEW -d "$SITE/?demo=student" com.android.chrome > /dev/null; sleep 16; shot 12b-demo; tap 'كمّل' 12b-demo && { sleep 14; shot 12c-lesson; adb shell input swipe 540 1500 540 900 250; sleep 2; shot 12d-lesson; }
 # the old address sends people on
 adb shell am start -a android.intent.action.VIEW -d 'https://mahmoudsparrow1.github.io/?y=1#new' com.android.chrome > /dev/null; sleep 14; shot 13-old-address
 adb logcat -d | grep -E 'ActivityTaskManager: (START|Displayed)|OriginVerif|TWALauncher|TWAProvider|FATAL|Caused by|WebApk' | cut -c1-260 | tail -80 > seen/log.txt

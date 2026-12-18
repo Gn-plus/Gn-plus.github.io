@@ -6,7 +6,7 @@ import { natural } from './ui.js';
 
 const MIME = { html: 'text/html', htm: 'text/html', pdf: 'application/pdf', mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', ogg: 'audio/ogg', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', txt: 'text/plain', csv: 'text/csv',
   doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' };
-const JUNK = /(^|\/)(\.|__MACOSX(\/|$)|Thumbs\.db$|desktop\.ini$)/i;
+const JUNK = /(^|\/)(\.|~\$|__MACOSX(\/|$)|Thumbs\.db$|desktop\.ini$)/i;
 
 /* ---- which unit? ---- */
 const WORD = { thema: 'Thema', theme: 'Thema', tema: 'Thema', 'تيما': 'Thema', 'ثيما': 'Thema', unit: 'Unit', les: 'Les', lesson: 'Lesson', lektion: 'Lektion', kapitel: 'Kapitel', hoofdstuk: 'Hoofdstuk', chapter: 'Chapter', week: 'Week', 'وحدة': 'الوحدة', 'درس': 'الدرس', 'اسبوع': 'الأسبوع', 'أسبوع': 'الأسبوع' };
@@ -23,18 +23,19 @@ function readable(name) {                                             // older z
 }
 const open = async zip => { const b = new Uint8Array(await zip.arrayBuffer()); return new Promise((yes, no) => unzip(b, (e, z) => e ? no(Object.assign(e, { code: 'zip' })) : yes(Object.entries(z).map(([path, data]) => ({ path: readable(path), data })).filter(x => !x.path.endsWith('/'))))); };
 export async function gather(list) {
-  const all = [];
-  for (const x of list) {
+  const all = [];                                                      // `set` keeps a zip apart from what was chosen next to it
+  for (const [set, x] of [...list].entries()) {
     const file = x.file || x, path = x.path || file.webkitRelativePath || file.name;
     if (JUNK.test(path) || !file.size) continue;
-    if (ext(file.name) !== 'zip') { all.push({ path, file: file.type && !/html?$/.test(ext(file.name)) ? file : typed(file, file.name) }); continue; }
-    const folder = path.split('/').slice(0, -1).join('/');
-    for (const e of await open(file)) if (!JUNK.test(e.path) && e.data.length) { const name = e.path.split('/').at(-1); all.push({ path: (folder && folder + '/') + e.path, file: typed(e.data, name) }); }
+    if (ext(file.name) !== 'zip') { all.push({ set: -1, path, file: file.type && !/html?$/.test(ext(file.name)) ? file : typed(file, file.name) }); continue; }
+    for (const e of await open(file)) if (!JUNK.test(e.path) && e.data.length) all.push({ set, path: e.path, file: typed(e.data, e.path.split('/').at(-1)) });
   }
-  /* one folder around everything says nothing, unless it is a unit itself */
-  const dirs = all.map(x => x.path.split('/').slice(0, -1)), root = dirs[0]?.[0], skip = root && dirs.every(d => d[0] === root) && !unitIn(root) ? 1 : 0;
-  const out = all.map((x, i) => ({ file: x.file, dir: dirs[i][skip] || '' })).sort((a, b) => natural(a.dir, b.dir) || natural(a.file.name, b.file.name));
-  out.root = skip ? root.replace(/_+/g, ' ').trim().slice(0, 80) : ''; return out;
+  const roots = new Set(), out = all.map(x => {
+    /* one folder around everything says nothing about the unit; otherwise the first folder that sounds like one, or else the outermost */
+    const dirs = y => y.path.split('/').slice(0, -1), d = dirs(x), root = d[0] && !unitIn(d[0]) && all.every(y => y.set !== x.set || dirs(y)[0] === d[0]) ? d.shift() : '';
+    roots.add(root); return { file: x.file, dir: d.find(unitIn) || d[0] || '' };
+  }).sort((a, b) => natural(a.dir, b.dir) || natural(a.file.name, b.file.name));
+  out.root = roots.size === 1 ? [...roots][0].replace(/_+/g, ' ').trim().slice(0, 80) : ''; return out;
 }
 /* files dropped from a computer, folders included */
 export async function dropped(data) {

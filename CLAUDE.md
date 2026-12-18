@@ -26,8 +26,9 @@ Who may open it: `courses.audience` is `all`, `groups` (with `course_groups`) or
 ## State
 Live since 18 Dec 2026 on the free project `gn-plus` (`lygloqbpqlwxtdopxlwq`, Frankfurt). His other project `CallCenteracademy` is not ours: leave it alone.
 Courses, the new front door and the bulk upload came later that day. `test/digest.sql` gives the same 260 lines here and there. The advisor's warnings about security-definer functions are by design; `invites` has no policy on purpose.
+`test/rehearsal.sql`, run on the real database, passed 26 of 26: every role, every function, the storage rules.
 Still open:
-- Not yet tried on the real project: making logins through the `accounts` function, uploads, and the role checks over the web. `GN_CODE=<code of a spare office account> node test/live.mjs` does all of it, but needs the project's host on the session's allowed domains.
+- Not yet tried on the real project: making logins through the `accounts` function, a real upload, and the same checks over the web. `GN_CODE=<code of a spare office account> node test/live.mjs` does all of it, but needs the project's host on the session's allowed domains.
 - Does `*.supabase.co` open on Egyptian Wi-Fi and mobile data? (`*.netlify.app` does not.)
 - Once it works, take down the open copies of the GN+ lesson (`gn-a1-a2/` here and his Netlify site), as promised.
 
@@ -42,6 +43,7 @@ node test/db.test.mjs                 # every role against every table and funct
 node test/server.mjs 8124 &           # stand-in for Supabase on this machine, serves the site too
 node test/accounts.test.mjs           # needs a fresh server
 python3 test/e2e.py                   # the whole journey in a browser
+# test/rehearsal.sql                  # on the real database through the connector: made-up people in every role, and it undoes itself (the "error" is the outcome)
 GN_CODE=… node test/live.mjs          # the real project, as office, instructor, student and stranger; cleans up after itself
 ```
 The database is live: change it with a migration through the Supabase connector (a file in `db/changes/`), only ever adding, and put the same change in `db/schema.sql`. Database first, then the site: pages that are open keep using the old functions. Run the tests first. After a change to a role or a policy, also try it on the real project as a student.

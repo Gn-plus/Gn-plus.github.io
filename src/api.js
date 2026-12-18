@@ -59,7 +59,7 @@ export function real({ url, key }) {
     },
 
     /* files */
-    async upload(file, path, progress) {
+    async upload(file, path, progress, stop) {
       const t = await token();
       await new Promise((yes, no) => {
         const x = new XMLHttpRequest();
@@ -68,7 +68,8 @@ export function real({ url, key }) {
         x.setRequestHeader('content-type', file.type || 'application/octet-stream'); x.setRequestHeader('cache-control', 'max-age=3600');
         x.upload.onprogress = e => e.lengthComputable && progress?.(e.loaded / e.total);
         x.onload = () => x.status < 300 ? yes() : no(Object.assign(new Error(x.responseText.slice(0, 200)), { code: x.status === 413 || /maximum allowed size/.test(x.responseText) ? 'too-big' : x.status }));
-        x.onerror = () => no(new TypeError('network'));
+        x.onerror = () => no(new TypeError('network')); x.onabort = () => no({ error: 'say', say: 'اتوقف.' });
+        if (stop?.aborted) return x.onabort(); stop?.addEventListener('abort', () => x.abort());
         x.send(file);
       });
     },

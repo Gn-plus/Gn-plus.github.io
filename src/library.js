@@ -112,9 +112,9 @@ export function library(X) {
         h('details.unit', { open: folded[key] ?? true, ontoggle: e => { folded[key] = e.target.open; } }, h('summary', null, h('h2', null, nm(u.t)), h('span.much', null, files.length ? W.file(files.length) : 'فاضية')), body)), at);
     };
     return zone(h('div.drop', null, back('library', 'المكتبة'),
-      h('div.hero', null, tile(c.level), h('div.grow', null, h('h1', null, nm(c.title)), h('p.under', null, [LANG[c.lang], c.units.length && W.unit(c.units.length), W.file(all.length)].filter(Boolean).join('، ')), h('p.under', null, 'مفتوح لـ: ', openTo(c)), !c.shown && h('p', null, tag('مخفي عن الكل', 'wait')))),
+      h('div.hero', null, tile(c.level), h('div.grow', null, h('h1', null, nm(c.title)), h('p.under', null, [LANG[c.lang], c.units.length && W.unit(c.units.length), W.file(all.length)].filter(Boolean).join('، ')), (c.audience !== 'groups' || c.groups.some(G)) && h('p.under', null, 'مفتوح لـ: ', openTo(c)), !c.shown && h('p', null, tag('مخفي عن الكل', 'wait')))),
       c.about && h('p.under', null, say(c.about)),
-      c.shown && c.audience === 'groups' && !c.groups.some(G) && h('div.notice', null, icon('lock'), h('p.grow', null, 'الكورس لسه مقفول، ومفيش طالب شايفه.'), button('pri sm', 'افتحه لمجموعة', () => editCourse(c))),
+      c.shown && c.audience === 'groups' && !c.groups.some(G) && h('div.notice', null, icon('lock'), h('p.grow', null, 'الكورس لسه مقفول، ومفيش طالب شايفه.'), openGroups().length ? button('pri sm', 'افتحه لمجموعة', () => editCourse(c)) : button('pri sm', 'اعمل مجموعة ليه', () => X.editGroup(null, c))),
       h('div.row', null, picker('pri', 'ارفع ملفات', { course: id }), folderPicker({ course: id }), button('', [icon('plus'), 'وحدة'], () => editUnit(c)), button('', [icon('link'), 'لينك'], () => editLink({ course: id })),
         all.length > 0 && button('', tidy ? 'خلصت الترتيب' : 'رتّب وانقل', () => { tidy = tidy ? null : { course: id, on: new Set() }; redraw(); }),
         h('button.btn.square', { type: 'button', 'aria-label': 'خيارات الكورس', onclick: () => actions(c.title, [['edit', 'عدّل الكورس ومين يفتحه', () => editCourse(c)], ['eye', c.shown ? 'اخفيه عن الكل' : 'اظهره', () => toggleCourse(c)], ['trash', 'امسح الكورس', () => dropCourse(c), 'bad']]) }, icon('more'))),
@@ -194,17 +194,17 @@ export function library(X) {
       const take = rows.filter(r => r.on.checked && r.state !== 'ok'); mount(total, take.length ? `هيترفع ${W.file(take.length)}، ${bytes(sum(take, r => r.file.size))}` : 'مفيش ملفات متعلّم عليها', sum(S().files, f => f.size) + sum(take, r => r.file.size) > ROOM && h('span.warn', null, '. ده أكتر من المساحة الباقية')); who.hidden = !!t.course.value; only.hidden = !t.course.value;
     };
     t.addEventListener('turn', face); rows.forEach(r => r.on.addEventListener('change', face)); face();
-    let working = false, count = 0; const stay = e => { e.preventDefault(); };
-    const d = sheet(items.length === 1 ? 'ارفع ملف' : `ارفع ${W.file(items.length)}`, form('ارفع', async () => {
+    let working = false, count = 0, halt; const stay = e => { e.preventDefault(); }, sure = h('div.halt', { hidden: true }, h('p', null, 'توقف الرفع؟ اللي اترفع هيفضل محفوظ.'), h('div.row', null, button('pri sm', 'كمّل رفع', () => { sure.hidden = true; }), button('sm', 'وقّف', () => halt.abort())));
+    const f = form('ارفع', async () => {
       const take = rows.filter(r => r.on.checked && r.state !== 'ok'); if (!take.length) no('علّم على ملف واحد على الأقل.');
       const open = t.course.value ? { audience: staff.checked ? 'staff' : 'all', groups: [] } : reach(who), dest = await t.settle(take.map(r => r.unit)), next = {};
       for (const r of take) { r.to = dest.of(r.unit); next[r.to] ??= lastPos(dest.course?.id, r.to); r.pos = ++next[r.to]; r.state = 'wait'; r.el.classList.remove('failed'); }
-      working = true; d.classList.add('busy'); addEventListener('beforeunload', stay); let awake; navigator.wakeLock?.request('screen').then(l => { awake = l; }).catch(() => {});
+      working = true; halt = new AbortController(); d.classList.add('busy'); addEventListener('beforeunload', stay); let awake; navigator.wakeLock?.request('screen').then(l => { awake = l; }).catch(() => {});
       const tell = () => mount(total, `اترفع ${take.filter(r => r.state === 'ok').length} من ${take.length}`, meter(sum(take, r => r.state === 'ok' ? r.file.size : (r.part || 0) * r.file.size), sum(take, r => r.file.size), 'تقدم الرفع')); tell();
-      const queue = [...take], one = async r => {
+      const lost = [], queue = [...take], one = async r => {
         const e = ext(r.file.name), html = /^html?$/.test(e), path = `${crypto.randomUUID()}${e ? '.' + e : ''}`; r.state = 'going'; r.el.classList.add('going');
         try {
-          await api.upload(r.file, path, p => { r.part = p; r.bar.style.setProperty('--v', p); tell(); });
+          await api.upload(r.file, path, p => { r.part = p; r.bar.style.setProperty('--v', p); tell(); }, halt.signal).catch(x => { lost.push(path); throw x; });
           let f; try { f = await api.put('files', { kind: html ? 'html' : 'file', title: r.name.value.trim() || r.title, path, name: r.file.name, mime: r.file.type, size: r.file.size, audience: open.audience, course_id: dest.course?.id ?? null, unit: r.to, pos: r.pos }); if (open.groups.length) await tie('file_groups', 'file_id', f.id, open.groups); }
           catch (x) { if (f) await api.del('files', { id: f.id }).catch(() => {}); await api.unstore([path]).catch(() => {}); throw x; }        // half a file is no file
           S().files.push({ ...f, groups: open.groups });
@@ -212,12 +212,17 @@ export function library(X) {
         } catch (x) { console.error(x); r.state = 'failed'; r.part = 0; r.el.classList.remove('going'); r.el.classList.add('failed'); mount(r.say, h('span.warn', null, errText(x))); }
         tell();
       };
-      await Promise.all(Array.from({ length: 3 }, async () => { for (let r; (r = queue.shift());) await one(r); }));
-      working = false; d.classList.remove('busy'); removeEventListener('beforeunload', stay); awake?.release().catch(() => {});
+      await Promise.all(Array.from({ length: 3 }, async () => { for (let r; !halt.signal.aborted && (r = queue.shift());) await one(r); }));
+      if (lost.length) setTimeout(() => api.unstore(lost).catch(() => {}), 3000);      // broken off here, but it may have arrived there
+      working = false; sure.hidden = true; d.classList.remove('busy'); removeEventListener('beforeunload', stay); awake?.release().catch(() => {});
+      const end = say => { const n = count, here = d.isConnected; count = 0; d.close(); toast(say, n < take.length); if (here && n && dest.course) go('course/' + dest.course.id); else if (!$('dialog[open]')) redraw(); };
+      if (halt.signal.aborted || !d.isConnected) return end(`اترفع ${count} من ${take.length}`);
       const bad = take.filter(r => r.state === 'failed').length; if (bad) { $('.btn.pri.wide', d).textContent = 'جرّب اللي فشل تاني'; no(`${W.file(bad)} مترفعش. اتأكد من النت وجرّب تاني، اللي اترفع محفوظ.`); }
-      count = 0; d.close(); toast(take.length === 1 ? 'الملف اترفع' : `اترفع ${W.file(take.length)}`); dest.course ? go('course/' + dest.course.id) : go('library');
-    }, t, only, who, rows.some(r => r.file.type === 'text/html') && h('p.note', null, 'دروس HTML بتشتغل جوه المنصة، فارفع بس اللي انت عامله أو واثق في مصدره.'), h('ul.ups', null, rows.map(r => r.el)), total));
-    d.addEventListener('cancel', e => { if (working) e.preventDefault(); });
+      end(take.length === 1 ? 'الملف اترفع' : `اترفع ${W.file(take.length)}`);
+    }, t, only, who, rows.some(r => r.file.type === 'text/html') && h('p.note', null, 'دروس HTML بتشتغل جوه المنصة، فارفع بس اللي انت عامله أو واثق في مصدره.'), h('ul.ups', null, rows.map(r => r.el)));
+    f.append(h('div.foot', null, sure, total, [...f.children].slice(-2)));        // how many, what went wrong and the button stay in sight
+    const d = sheet(items.length === 1 ? 'ارفع ملف' : `ارفع ${W.file(items.length)}`, f);
+    d.classList.add('many'); d.hold = () => { if (working) sure.hidden = false; return working; };
     d.addEventListener('close', () => { if (count && !working) redraw(); });
   }
 

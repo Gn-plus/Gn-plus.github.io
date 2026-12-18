@@ -187,12 +187,13 @@ export function form(submit, work, ...kids) {
 /* ---- dialogs ---- */
 export function sheet(title, ...body) {
   const d = h('dialog.sheet', { 'aria-label': title },
-    h('header', null, h('h2', { tabIndex: -1, autofocus: true }, nm(title)), h('button.icon', { type: 'button', 'aria-label': 'اقفل', onclick: () => d.close() }, icon('x'))),
+    h('header', null, h('h2', { tabIndex: -1, autofocus: true }, nm(title)), h('button.icon', { type: 'button', 'aria-label': 'اقفل', onclick: () => leave() }, icon('x'))),
     h('div.sheet-b', null, body));
-  d.addEventListener('close', () => d.remove());
+  const leave = () => { if (!d.hold?.()) d.close(); };                  // d.hold: a window that is busy may answer first
+  d.addEventListener('close', () => d.remove()); d.addEventListener('cancel', e => { if (d.hold?.()) e.preventDefault(); });
   let down = null;
   d.addEventListener('pointerdown', e => { down = e.target; });
-  d.addEventListener('click', e => { if (e.target === d && down === d) d.close(); });
+  d.addEventListener('click', e => { if (e.target === d && down === d) leave(); });
   document.body.append(d);
   d.showModal();
   return d;

@@ -52,7 +52,7 @@ export async function office({ api, me, openFile, redraw }) {
   const coursesOf = id => S.courses.filter(c => c.shown && (c.audience === 'all' || (c.audience === 'groups' && c.groups.some(g => G(g)?.members.includes(id))))).sort(byLevel);
   const progressIn = (c, id) => { const fs = S.files.filter(f => f.course_id === c.id && f.shown && f.audience !== 'staff'), st = new Map(S.study.filter(s => s.person_id === id).map(s => [s.file_id, s])); return [fs.filter(f => { const s = st.get(f.id); return s && (s.finished || s.pct >= 1); }).length, fs.length]; };
 
-  const X = { api, me, redraw, go, openFile, back, gone, put, drop, sum, az, P, G, reload: () => load(), editPerson: (...a) => editPerson(...a), get S() { return S; } };
+  const X = { api, me, redraw, go, openFile, back, gone, put, drop, sum, az, P, G, reload: () => load(), editPerson: (...a) => editPerson(...a), editGroup: (...a) => editGroup(...a), get S() { return S; } };
   const lib = library(X), acc = accounts(X);
 
   /* ================================================================ home */
@@ -87,8 +87,8 @@ export async function office({ api, me, openFile, redraw }) {
   /* the first days: what is left before everybody can come in */
   const HIDE = 'gn:setup'; let hidden = false; try { hidden = !!localStorage.getItem(HIDE); } catch {}
   function setup() {
-    const steps = [[crew().length, 'ضيف الانستراكتورز', 'اسم ورقم وسعر الساعة', 'instructors'], [S.groups.length, 'اعمل المجموعات', 'مستوى ومواعيد وانستراكتور', 'groups'], [pupils().length, 'ضيف الطلبة', 'واحد واحد أو شيت Excel كامل', 'import'],
-      [S.courses.length && S.files.length, 'ارفع شغلك', 'كورسات جواها وحدات وملفات', 'library'], [S.people.some(p => p.login && p.id !== me.id), 'ابعت لكل واحد لينك دخوله', 'بيختار باسورد ويدخل برقمه', 'accounts']];
+    const steps = [[S.files.length, 'ارفع شغلك', 'فولدر كامل أو ملف ملف، وبيترتب في كورسات ووحدات', 'library'], [crew().length, 'ضيف الانستراكتورز', 'اسم ورقم وسعر الساعة', 'instructors'], [S.groups.length, 'اعمل المجموعات', 'مواعيد وانستراكتور والكورسات المفتوحة ليها', 'groups'],
+      [pupils().length, 'ضيف الطلبة', 'واحد واحد أو شيت Excel كامل', 'import'], [S.people.some(p => p.login && p.id !== me.id), 'ابعت لكل واحد لينك دخوله', 'بيختار باسورد ويدخل برقمه', 'accounts']];
     const n = steps.filter(s => s[0]).length; if (hidden || n === steps.length) return null;
     return h('section.panel.setup', null, h('div.head', null, h('h2', null, n ? 'كمّل تجهيز المنصة' : 'جهّز المنصة في 5 خطوات'), h('span.much', null, `${n} من ${steps.length}`)), meter(n, steps.length, 'تجهيز المنصة'),
       h('ol', null, steps.map(([ok, t, sub, r], i) => h('li', { cls: ok ? 'done' : '' }, h('a', { href: '#' + r }, h('span.step', { 'aria-hidden': 'true' }, ok ? icon('check') : i + 1), h('span.grow', null, h('b', null, t), h('small', null, ok ? 'تمام' : sub)), icon('next'))))),
@@ -233,8 +233,8 @@ export async function office({ api, me, openFile, redraw }) {
       !S.groups.length ? empty('لسه مفيش مجموعات. المجموعة بتجمع الطلبة مع الانستراكتور والمواعيد والملفات.') : tiles(open, sub),
       shut.length > 0 && h('details', null, h('summary', null, `مجموعات خلصت (${shut.length})`), tiles(shut, sub))];
   }
-  function editGroup(g) {
-    const name = field('اسم المجموعة', { value: g?.name ?? '', required: true, maxLength: 60, placeholder: 'هولندي مسائي' }), lang = field('اللغة', { tag: 'select', options: Object.entries(LANG), value: g?.lang ?? 'nl' }), level = field('المستوى', { tag: 'select', options: LEVELS.map(x => [x, x]), value: g?.level ?? 'A1' });
+  function editGroup(g, like) {
+    const name = field('اسم المجموعة', { value: g?.name ?? '', required: true, maxLength: 60, placeholder: 'هولندي مسائي' }), lang = field('اللغة', { tag: 'select', options: Object.entries(LANG), value: g?.lang ?? like?.lang ?? 'nl' }), level = field('المستوى', { tag: 'select', options: LEVELS.map(x => [x, x]), value: g?.level ?? like?.level ?? 'A1' });
     const who = field('الانستراكتور', { tag: 'select', options: [['', 'لسه'], ...canTeach().map(p => [p.id, p.name])], value: g?.instructor_id ?? '' }), url = field('لينك Zoom', { type: 'url', dir: 'ltr', value: g?.link ?? '', placeholder: 'https://zoom.us/j/…' }), note = field('ملاحظة للانستراكتور', { value: g?.note ?? '', maxLength: 500 });
     const box = h('div.slots'), rows = [], shelf = S.courses.filter(c => c.audience === 'groups').sort(byLevel), had = g ? shelf.filter(c => c.groups.includes(g.id)).map(c => c.id) : [];
     const fit = () => shelf.filter(c => c.lang === lang.value && c.level === level.value).map(c => c.id), cs = shelf.length > 0 && chips('الكورسات المفتوحة للمجموعة', shelf.map(c => ({ id: c.id, name: c.title })), g ? had : fit()); let chosen = !!g;

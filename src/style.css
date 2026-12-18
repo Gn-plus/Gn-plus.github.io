@@ -439,7 +439,7 @@ th{font-weight:500;color:var(--mist)}
 .going .bar,.ok .bar{display:block}
 .ok .bar i{background:var(--goed);transform:none}
 .failed .sign{background:var(--fout-l);color:var(--rood)}
-.busy form>:not(.ups,.total,.btn){opacity:.5;pointer-events:none}
+.busy form>:not(.ups,.foot){opacity:.5;pointer-events:none}
 .letter{background:var(--glazuur);border-radius:var(--r);padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.94rem;unicode-bidi:plaintext}
 .acts{margin:-6px -8px}
 .act{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:8px 12px;border-radius:var(--r);font-weight:500;text-align:start}
@@ -447,6 +447,14 @@ th{font-weight:500;color:var(--mist)}
 .act .ic{color:var(--mist)}
 .act.bad,.act.bad .ic{color:var(--rood)}
 .queue>*+*{margin-top:12px}
+
+/* a long list of files: how many and the button stay in sight */
+.many .sheet-b{padding-bottom:0}
+.many .foot{position:sticky;bottom:0;z-index:2;margin:0 -16px;padding:12px 16px calc(16px + env(safe-area-inset-bottom));background:var(--wit);border-top:3px solid var(--voeg)}
+.foot>*+*{margin-top:10px}
+.many .up:last-child{border:0}
+.halt{padding:10px 12px;border-radius:var(--r);background:var(--oranje-l);color:var(--oranje-d);font-weight:500}
+.halt .row{margin-top:8px}
 
 /* dialogs */
 dialog{border:0;padding:0;color:inherit}

@@ -1,7 +1,7 @@
 /* A stand-in for Supabase on this machine: a real Postgres engine (PGlite) with the real
    db/schema.sql and the real db/accounts.js behind the same web addresses. Serves the site too.
      node test/server.mjs [port]
-   POST /_test/reset   GET /_test/sql?q=…   GET /_test/offline?on=1   GET /_test/fail?uploads=1 (the next uploads break off) */
+   POST /_test/reset   GET /_test/sql?q=…   GET /_test/offline?on=1   GET /_test/fail?uploads=1 (the next uploads break off)   GET /_test/slow?ms=500 (uploads take their time) */
 import { createServer } from 'node:http';
 import { createHmac } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -16,7 +16,7 @@ const jwt = c => { const h = b64('{"alg":"HS256","typ":"JWT"}') + '.' + b64(JSON
 const claims = t => { const [h, c, s] = t.split('.'); if (s !== sign(h + '.' + c)) throw Object.assign(new Error('bad token'), { code: 401 }); const x = JSON.parse(Buffer.from(c, 'base64url')); if (x.exp && x.exp < Date.now() / 1000) throw Object.assign(new Error('JWT expired'), { code: 401 }); return x; };
 const ANON = jwt({ role: 'anon' }), SERVICE = jwt({ role: 'service_role' });
 const accounts = handler({ url: BASE, secret: SERVICE });
-let db, blobs, offline = false, broken = 0;
+let db, blobs, offline = false, broken = 0, slow = 0;
 async function reset() { db = new PGlite(); blobs = new Map(); offline = false; await db.exec(read('test/stub.sql')); await db.exec(read('db/schema.sql')); }
 await reset();
 
@@ -113,10 +113,12 @@ createServer(async (req, res) => {
     if (p === '/_test/reset') { await reset(); return send(res, 200, {}); }
     if (p === '/_test/sql') return send(res, 200, (await db.query(url.searchParams.get('q'))).rows);
     if (p === '/_test/fail') { broken = +url.searchParams.get('uploads'); return send(res, 200, {}); }
+    if (p === '/_test/slow') { slow = +url.searchParams.get('ms'); return send(res, 200, {}); }
     if (p === '/_test/offline') { offline = url.searchParams.get('on') === '1'; return send(res, 200, {}); }
     if (p === '/config.js') { res.writeHead(200, { 'content-type': MIME['.js'], 'cache-control': 'no-store' }); return res.end(`window.GN_CONFIG={url:${JSON.stringify(BASE)},key:${JSON.stringify(ANON)}}`); }
     if (/^\/(rest|auth|storage|functions)\//.test(p)) {
       if (offline) return req.socket.destroy();
+      if (slow && req.method === 'POST' && /^\/storage\/v1\/object\/files\//.test(p)) await new Promise(r => setTimeout(r, slow));
       if (broken && req.method === 'POST' && /^\/storage\/v1\/object\/files\//.test(p)) { broken--; return send(res, 500, { statusCode: '500', error: 'InternalError', message: 'broken off' }); }
       if (!req.headers.apikey && !p.startsWith('/storage/v1/object/sign/')) return send(res, 401, { message: 'No API key found in request' });
       if (p === '/functions/v1/accounts') { const r = await accounts(new Request(BASE + req.url, { method: 'POST', headers: req.headers, body: raw })); res.writeHead(r.status, Object.fromEntries(r.headers)); return res.end(await r.text()); }

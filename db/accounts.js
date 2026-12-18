@@ -237,6 +237,6 @@ if (globalThis.Deno) {
   Deno.serve(handler({
     url: env('SUPABASE_URL'),
     secret: JSON.parse(env('SUPABASE_SECRET_KEYS') || '{}').default || env('SUPABASE_SERVICE_ROLE_KEY'),
-    homes: ['https://mahmoudsparrow1.github.io'],
+    homes: ['https://gn-plus.github.io'],
   }));
 }

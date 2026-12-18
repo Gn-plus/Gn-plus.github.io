@@ -69,6 +69,6 @@ export function handler({ url, secret, subject, send = fetch }) {
 if (globalThis.Deno) {
   const env = k => Deno.env.get(k);
   Deno.serve(handler({
-    url: env('SUPABASE_URL'), secret: JSON.parse(env('SUPABASE_SECRET_KEYS') || '{}').default || env('SUPABASE_SERVICE_ROLE_KEY'), subject: 'https://mahmoudsparrow1.github.io',
+    url: env('SUPABASE_URL'), secret: JSON.parse(env('SUPABASE_SECRET_KEYS') || '{}').default || env('SUPABASE_SERVICE_ROLE_KEY'), subject: 'https://gn-plus.github.io',
   }));
 }

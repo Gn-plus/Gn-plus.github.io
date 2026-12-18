@@ -1,6 +1,7 @@
 # GN+ platform
 
 Academy platform for GN+ (Dutch and German courses, Egypt). Static site on GitHub Pages, data on Supabase.
+It lives at https://gn-plus.github.io (repository `Gn-plus/Gn-plus.github.io`) since 18 Dec 2026. Before that it was https://mahmoudsparrow1.github.io: that repository only sends people on, with the rest of their link.
 Owner: Mahmoud (not a developer; speaks Egyptian Arabic; works from his phone). Do the steps for him.
 
 ## How it fits together
@@ -16,7 +17,7 @@ Owner: Mahmoud (not a developer; speaks Egyptian Arabic; works from his phone). 
 - `office.js` admin · `library.js` courses, units, files, bulk upload · `intake.js` zips, folders, titles, which unit · `accounts.js` kinds of accounts, requests and sign-in links. They share the context `X`.
 - `people.js` instructors and students · `lesson.js` + `viewer.js` HTML lessons · `player.js` sound, video, pictures, YouTube, Drive · `sheet.js` Excel/CSV import.
 - `api.js` the only file that talks to Supabase · `demo.js` same functions, made-up people · `shared.js`, `ui.js` building blocks.
-- `gn-a1-a2/`: the first GN+ lesson, published in the open before the platform existed.
+- The first GN+ lesson, published in the open before the platform existed, stays at the old address: `gn-a1-a2/` in `Mahmoudsparrow1/mahmoudsparrow1.github.io`.
 
 ## The app as a file for Android
 `gn-plus.apk` is this site with an icon of its own, full screen in Chrome's engine (a Trusted Web Activity, package `com.gnplus.academy`). Nothing of the platform is inside, so a new version of the platform needs no new file. Students get the link `#app`; the file is for the owner, and for Google Play if he ever wants that. The office finds it on the page "الحسابات".
@@ -57,10 +58,10 @@ Still open:
 - `test/rehearsal.sql` with the new parts passed 45 of 45 here; on the real database it has not run yet: the connector asks the owner to confirm it, so do it while he is there.
 - Reminders: the code is in, the clock is not. Apply `db/reminders.sql`, deploy `db/ring.js` as `ring`, then put `push: true` in `config.js`. Until then the pages say nothing about reminders.
 - The app has been installed by Chromium here (no complaints, offered at once, opens without a connection, takes a newer version). On a pretend phone (Android 15) both ways work: Chrome offers and installs it, and the file opens full screen, takes links to the platform and starts without a connection. Not yet on a real iPhone.
-- A fingerprint on a real phone has not been tried yet (only the browser's pretend reader, and answers made in software). The function itself ran all its checks in the Deno version of the project.
+- Two fingerprints were switched on at the old address; those rows in `fingers` answer nobody any more. The function itself ran all its checks in the Deno version of the project.
 - Not yet tried on the real project: a student signing up and coming in, and the same checks over the web. `GN_CODE=<code of a spare office account> node test/live.mjs` does all of it, but needs the project's host on the session's allowed domains.
 - Does `*.supabase.co` open on Egyptian Wi-Fi and mobile data? It does for the owner. (`*.netlify.app` does not.)
-- Once a student has opened the lesson inside the platform, take down the open copies of the GN+ lesson (`gn-a1-a2/` here and his Netlify site), as promised.
+- Once a student has opened the lesson inside the platform, take down the open copies of the GN+ lesson (`gn-a1-a2/` at the old address and his Netlify site), as promised.
 
 ## Never
 - Never commit student data, invite links, the service key, or a locked lesson: this repository is public.

@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import QR from 'qrcode';
 
 /* where the platform lives: the code for the camera carries this address. What else changes after a move is in CLAUDE.md */
-const SITE = 'https://mahmoudsparrow1.github.io/';
+const SITE = 'https://gn-plus.github.io/';
 
 const at = p => new URL('../' + p, import.meta.url), path = p => at(p).pathname;
 mkdirSync(at('assets/fonts'), { recursive: true });

@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          conf=$(curl -fsS "https://mahmoudsparrow1.github.io/config.js")
+          conf=$(curl -fsS "https://gn-plus.github.io/config.js")
           url=$(grep -o 'https://[a-z0-9]*\.supabase\.co' <<<"$conf" | head -1)
           key=$(grep -oE 'sb_publishable_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9._-]+' <<<"$conf" | head -1)
           if [ -z "$url" ]; then echo "not connected yet"; exit 0; fi

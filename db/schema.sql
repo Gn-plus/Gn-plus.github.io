@@ -61,7 +61,8 @@ create table public.people (
   since date not null default current_date,
   created_at timestamptz not null default now(),
   academy_id uuid not null default '00000000-0000-4000-8000-000000000001' references public.academies (id) on delete set default,
-  seen_at timestamptz                                                -- when this person was last here
+  seen_at timestamptz,                                               -- when this person was last here
+  forgot_at timestamptz                                              -- asked the office for a new password, and has no link yet
 );
 create index on public.people (academy_id);
 
@@ -212,8 +213,19 @@ create table public.requests (                                        -- signed 
 create table public.invites (                                         -- one open sign-in link per person, only its hash is kept
   person_id uuid primary key references public.people (id) on delete cascade,
   hash text not null unique,
-  expires_at timestamptz not null
+  expires_at timestamptz not null,
+  own boolean not null default false                                 -- made by this person's own fingerprint, not by the office
 );
+
+create table public.fingers (                                        -- a phone or computer that answers for its owner after a fingerprint, a face or the code of its lock (a passkey); the half kept here cannot open anything
+  id text primary key check (char_length(id) between 16 and 1400 and id ~ '^[A-Za-z0-9_-]+$'),
+  person_id uuid not null references public.people (id) on delete cascade,
+  key text not null check (char_length(key) between 40 and 3000),
+  alg int not null check (alg in (-7, -257)),
+  answered bigint not null default 0,                                -- when the last question it answered was asked (ms): that one and older ones are not accepted again
+  made_at timestamptz not null default now()
+);
+create index on public.fingers (person_id);
 
 create table public.news (                                            -- a word from the office on everybody's first page
   id uuid primary key default gen_random_uuid(),
@@ -405,11 +417,11 @@ $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['people', 'groups', 'members', 'sessions', 'ledger', 'courses', 'course_groups', 'files', 'file_groups', 'study', 'study_days', 'requests', 'invites', 'academies', 'course_people', 'news', 'settings', 'events', 'pushes', 'rung'] loop
+  foreach t in array array['people', 'groups', 'members', 'sessions', 'ledger', 'courses', 'course_groups', 'files', 'file_groups', 'study', 'study_days', 'requests', 'invites', 'academies', 'course_people', 'news', 'settings', 'events', 'pushes', 'rung', 'fingers'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
     execute format('grant all on public.%I to service_role', t);
-    if t not in ('invites', 'events', 'pushes', 'rung') then
+    if t not in ('invites', 'events', 'pushes', 'rung', 'fingers') then
       execute format('grant select, insert, update, delete on public.%I to authenticated', t);
       execute format('create policy office on public.%I for all to authenticated using ((select app.is_admin())) with check ((select app.is_admin()))', t);
     end if;
@@ -442,7 +454,8 @@ language plpgsql security definer set search_path = '' as $$
 begin
   update public.people set seen_at = now() where user_id = (select auth.uid()) and (seen_at is null or seen_at < now() - interval '10 minutes');
   return coalesce(
-    (select jsonb_build_object('role', case when p.status = 'active' then p.kind else 'stopped' end, 'id', p.id, 'name', p.name, 'academy', case when p.kind = 'student' then app.card(p.academy_id) end)
+    (select jsonb_build_object('role', case when p.status = 'active' then p.kind else 'stopped' end, 'id', p.id, 'name', p.name, 'academy', case when p.kind = 'student' then app.card(p.academy_id) end,
+        'fingers', (select coalesce(jsonb_agg(f.id order by f.made_at), '[]') from public.fingers f where f.person_id = p.id))
        from public.people p where p.user_id = (select auth.uid())),
     (select jsonb_build_object('role', 'waiting', 'name', r.name, 'academy', case when r.kind = 'student' then app.card(r.academy_id) end) from public.requests r where r.user_id = (select auth.uid())),
     jsonb_build_object('role', null));
@@ -464,7 +477,8 @@ begin
   if not app.is_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
   return jsonb_build_object(
     'people', (select coalesce(jsonb_agg((to_jsonb(p) - 'user_id') || jsonb_build_object('login', p.user_id is not null,
-        'invited', (select i.expires_at - interval '14 days' from public.invites i where i.person_id = p.id))), '[]') from public.people p),
+        'invited', (select i.expires_at - interval '14 days' from public.invites i where i.person_id = p.id and not i.own),
+        'fingers', (select count(*) from public.fingers f where f.person_id = p.id))), '[]') from public.people p),
     'groups', (select coalesce(jsonb_agg(to_jsonb(g) || jsonb_build_object('members',
         (select coalesce(jsonb_agg(m.person_id), '[]') from public.members m where m.group_id = g.id))), '[]') from public.groups g),
     -- every session counts for the pay, but the marks of old ones are left out to keep this light
@@ -530,7 +544,8 @@ begin
   end if;
   insert into public.invites (person_id, hash, expires_at)
   values (person, encode(sha256(convert_to(c, 'UTF8')), 'hex'), now() + interval '14 days')
-  on conflict (person_id) do update set hash = excluded.hash, expires_at = excluded.expires_at;
+  on conflict (person_id) do update set hash = excluded.hash, expires_at = excluded.expires_at, own = false;
+  update public.people set forgot_at = null where id = person and forgot_at is not null;
   return c;
 end $$;
 

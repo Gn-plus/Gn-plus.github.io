@@ -23,7 +23,7 @@ const person = (kind, name, i, more) => ({ id: uid(), kind, status: 'active', na
 const office = person('admin', 'محمود الأسواني', 0);
 const teachers = [['ريهام سعيد', 'هولندي A1-B1', 200], ['كريم نبيل', 'هولندي A1-A2', 180], ['سلمى فؤاد', 'ألماني A1-A2', 190]].map(([n, l, r], i) => person('instructor', n, i + 1, { level: l, rate: r, login: i < 2 }));
 const NAMES = 'سارة عادل,أحمد سامي,منة خالد,كريم فتحي,يوسف جمال,نورهان علي,عمر طارق,هدير مصطفى,محمد رضا,آية حسن,مروان شريف,ندى إبراهيم,حسام وليد,ريم أشرف,زياد ماهر,بسنت كمال,عبد الله صبري,دينا هشام,مازن أيمن,شهد ياسر,أمنية ربيع,طه محمود'.split(',');
-const pupils = NAMES.map((n, i) => person('student', n, i + 10, { academy_id: (i < 7 ? GN : i < 10 ? TULP : i < 13 ? DUIN : i < 18 ? GN : i < 20 ? MOLEN : PLAIN).id, level: i < 13 ? 'A1' : 'A2', login: i % 5 !== 4, invited: i % 10 === 4 ? new Date(Date.now() - 2 * DAY).toISOString() : null, status: i === 11 ? 'paused' : 'active' }));
+const pupils = NAMES.map((n, i) => person('student', n, i + 10, { academy_id: (i < 7 ? GN : i < 10 ? TULP : i < 13 ? DUIN : i < 18 ? GN : i < 20 ? MOLEN : PLAIN).id, level: i < 13 ? 'A1' : 'A2', login: i % 5 !== 4, invited: i % 10 === 4 ? new Date(Date.now() - 2 * DAY).toISOString() : null, forgot_at: i === 3 ? new Date(Date.now() - 36e5).toISOString() : null, fingers: i % 3 ? 0 : 1, status: i === 11 ? 'paused' : 'active' }));
 const slot = (d, t, m = 120) => ({ d, t, m }), today = new Date().getDay();
 const group = (name, lang, level, who, slots, list) => ({ id: uid(), name, lang, level, instructor_id: who.id, slots, link: 'https://zoom.us/j/0000000000', note: '', open: true, academy_id: GN.id, moves: [], created_at: new Date(Date.now() - 60 * DAY).toISOString(), members: list.map(p => p.id) });
 const groups = [

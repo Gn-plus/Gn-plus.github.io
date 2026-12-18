@@ -1,7 +1,8 @@
 /* Start here: who is this, and what do they get to see?
    #new, #new-gn, #new-instructor   ask for an account: the list of kinds, or one of them
    #door, #door-gn         the office looks at those pages
-   #go-<code>              pick a password with a link from the office
+   #go-<code>              pick a password with a link from the office, or after a fingerprint
+   #forgot                 the password is gone
    ?demo=admin|instructor|student   the same screens with made-up people */
 import { real } from './api.js';
 import { demo } from './demo.js';
@@ -116,11 +117,12 @@ else {
   const boot = () => {
     const r = hash();
     if (/^go-/.test(r)) return gate.claim(r.slice(3));
+    if (r === 'forgot') { ++run; clearInterval(poll); document.querySelectorAll('dialog[open]').forEach(d => d.close()); return gate.forgot(); }
     if (!uid && /^new(-[a-z0-9-]+)?$/.test(r)) { ++run; return gate.signUp(r.slice(4)); }
     return enter();
   };
   api.on(id => { if (id === uid) return; uid = id; if (!id && open) { open.leave().catch(() => {}); open = null; } view = null; boot(); });
-  addEventListener('hashchange', () => { if (/^go-/.test(hash()) || !uid) boot(); else if (view) route(); });
+  addEventListener('hashchange', () => { if (/^(go-|forgot$)/.test(hash()) || !uid || !view) boot(); else route(); });
   document.addEventListener('visibilitychange', catchUp);
   addEventListener('online', () => open?.flush());
 }

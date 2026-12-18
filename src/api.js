@@ -25,13 +25,12 @@ export function real({ url, key }) {
     demo: false,
     on: cb => sb.auth.onAuthStateChange((ev, s) => setTimeout(() => cb(s?.user?.id ?? null, ev))),
     async signIn(phone, password) { must(await sb.auth.signInWithPassword({ email: `${phoneOf(phone)}@gnplus.invalid`, password })); },
+    async signInWith(token) { must(await sb.auth.verifyOtp({ token_hash: token, type: 'email' })); },      // what a fingerprint brought
     signOut: () => sb.auth.signOut({ scope: 'local' }),
+    /* the same person once more, with the password */
+    async again(password) { const { data } = await sb.auth.getSession(); must(await sb.auth.signInWithPassword({ email: data.session.user.email, password })); },
     /* asks for the current one first: a phone left open should not be enough to take an account over */
-    async newPassword(now, next) {
-      const { data } = await sb.auth.getSession();
-      must(await sb.auth.signInWithPassword({ email: data.session.user.email, password: now }));
-      must(await sb.auth.updateUser({ password: next }));
-    },
+    async newPassword(now, next) { await this.again(now); must(await sb.auth.updateUser({ password: next })); },
     account: (what, body) => fn('accounts', { do: what, ...body }),
 
     /* reminders on this phone */

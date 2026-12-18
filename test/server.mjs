@@ -1,7 +1,7 @@
 /* A stand-in for Supabase on this machine: a real Postgres engine (PGlite) with the real
    db/schema.sql and the real db/accounts.js behind the same web addresses. Serves the site too.
      node test/server.mjs [port]
-   POST /_test/reset   GET /_test/sql?q=…   GET /_test/offline?on=1   GET /_test/fail?uploads=1 (the next uploads break off)   GET /_test/slow?ms=500 (uploads take their time)   GET /_test/rang (what went to phones) */
+   POST /_test/reset   GET /_test/sql?q=…   GET /_test/offline?on=1   GET /_test/fail?uploads=1 (the next uploads break off)   GET /_test/slow?ms=500 (uploads take their time)   GET /_test/rang (what went to phones)   GET /_test/nolink?on=1 (no tokens to sign in with) */
 import { createServer } from 'node:http';
 import { createHmac } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -16,10 +16,10 @@ const b64 = s => Buffer.from(s).toString('base64url'), sign = s => createHmac('s
 const jwt = c => { const h = b64('{"alg":"HS256","typ":"JWT"}') + '.' + b64(JSON.stringify(c)); return h + '.' + sign(h); };
 const claims = t => { const [h, c, s] = t.split('.'); if (s !== sign(h + '.' + c)) throw Object.assign(new Error('bad token'), { code: 401 }); const x = JSON.parse(Buffer.from(c, 'base64url')); if (x.exp && x.exp < Date.now() / 1000) throw Object.assign(new Error('JWT expired'), { code: 401 }); return x; };
 const ANON = jwt({ role: 'anon' }), SERVICE = jwt({ role: 'service_role' });
-const accounts = handler({ url: BASE, secret: SERVICE });
+const accounts = handler({ url: BASE, secret: SERVICE, homes: [`http://localhost:${PORT}`] });      // a fingerprint belongs to a name, not to a number: open the site as localhost to try it
 const rang = [], vault = { bell: 'test-bell', vapid: null };
 const ring = bell({ url: BASE, secret: SERVICE, subject: BASE, send: async (u, o) => { rang.push({ to: u, size: o.body.length }); return new Response('', { status: 201 }); } });
-let db, blobs, offline = false, broken = 0, slow = 0;
+let db, blobs, offline = false, broken = 0, slow = 0, nolink = false; const tokens = new Map();
 async function reset() { db = new PGlite(); blobs = new Map(); offline = false; await db.exec(read('test/stub.sql')); await db.exec(read('db/schema.sql')); }
 await reset();
 
@@ -66,14 +66,19 @@ async function rest(req, url, c, body) {
 }
 
 const userOut = u => ({ id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, user_metadata: u.meta || {}, app_metadata: {}, created_at: u.created_at });
-const session = u => { const exp = (Date.now() / 1000 | 0) + 3600; return { access_token: jwt({ sub: u.id, role: 'authenticated', email: u.email, exp, session_id: u.id }), token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'r.' + u.id, user: userOut(u) }; };
+const began = new Map(), session = (u, how) => { const exp = (Date.now() / 1000 | 0) + 3600; if (how) began.set(u.id, [{ method: how, timestamp: exp - 3600 }]); return { access_token: jwt({ sub: u.id, role: 'authenticated', email: u.email, exp, session_id: u.id, amr: began.get(u.id) || [] }), token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'r.' + u.id, user: userOut(u) }; };
 async function auth(req, url, c, body) {
   const p = url.pathname.slice('/auth/v1/'.length), one = async (q, a) => (await db.query(q, a)).rows[0];
   if (p === 'token') {
-    const u = url.searchParams.get('grant_type') === 'password' ? await one('select * from auth.users where email=$1 and pass=$2', [body.email, body.password]) : await one('select * from auth.users where id=$1', [String(body.refresh_token).slice(2)]);
-    return u ? [200, session(u)] : [400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' }];
+    const word = url.searchParams.get('grant_type') === 'password', u = word ? await one('select * from auth.users where email=$1 and pass=$2', [body.email, body.password]) : await one('select * from auth.users where id=$1', [String(body.refresh_token).slice(2)]);
+    return u ? [200, session(u, word && 'password')] : [400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' }];
   }
   if (p === 'logout') return [204, null];
+  if (p === 'verify') { const id = tokens.get(body.token_hash); tokens.delete(body.token_hash); const u = id && body.type === 'email' && await one('select * from auth.users where id=$1', [id]); return u ? [200, session(u, 'otp')] : [403, { code: 403, error_code: 'otp_expired', msg: 'Email link is invalid or has expired' }]; }
+  if (p === 'admin/generate_link') {
+    if (c.role !== 'service_role') return [403, { msg: 'not admin' }]; const u = await one('select * from auth.users where email=$1', [body.email]); if (!u || nolink) return [404, { code: 404, error_code: 'user_not_found', msg: 'User not found' }];
+    const hashed_token = createHmac('sha256', 'link').update(String(Math.random())).digest('hex').slice(0, 56); tokens.set(hashed_token, u.id); return [200, { ...userOut(u), action_link: '', email_otp: '000000', hashed_token, verification_type: body.type }];
+  }
   if (p === 'user') { const u = c.sub && await one('select * from auth.users where id=$1', [c.sub]); if (!u) return [403, { code: 403, error_code: 'user_not_found', msg: 'User not found' }]; if (req.method === 'PUT' && body.password) await db.query('update auth.users set pass=$1 where id=$2', [body.password, u.id]); return [200, userOut(u)]; }
   if (p.startsWith('admin/users')) {
     if (c.role !== 'service_role') return [403, { msg: 'not admin' }];
@@ -118,6 +123,7 @@ createServer(async (req, res) => {
     if (p === '/_test/sql') return send(res, 200, (await db.query(url.searchParams.get('q'))).rows);
     if (p === '/_test/fail') { broken = +url.searchParams.get('uploads'); return send(res, 200, {}); }
     if (p === '/_test/slow') { slow = +url.searchParams.get('ms'); return send(res, 200, {}); }
+    if (p === '/_test/nolink') { nolink = url.searchParams.get('on') === '1'; return send(res, 200, {}); }
     if (p === '/_test/rang') return send(res, 200, rang.splice(0));
     if (p === '/_test/offline') { offline = url.searchParams.get('on') === '1'; return send(res, 200, {}); }
     if (p === '/config.js') { res.writeHead(200, { 'content-type': MIME['.js'], 'cache-control': 'no-store' }); return res.end(`window.GN_CONFIG={url:${JSON.stringify(BASE)},key:${JSON.stringify(ANON)},push:true}`); }

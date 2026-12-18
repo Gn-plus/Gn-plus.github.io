@@ -12,6 +12,8 @@ begin
   insert into public.people (kind, name, phone, user_id, rate, note) values ('instructor', 'Rehearsal instructor', '99900000002', ui, 200, 'secret-note') returning id into i;
   insert into public.people (kind, name, phone, user_id, note) values ('student', 'Rehearsal student', '99900000003', us, 'secret-note') returning id into s;
   insert into public.people (kind, name, phone) values ('student', 'Rehearsal other', '99900000004') returning id into x;
+  insert into public.fingers (id, person_id, key, alg) values ('rehearsal-finger-1', s, repeat('k', 60), -7);
+  update public.people set forgot_at = now() where id = x;
 
   -- the office
   perform set_config('request.jwt.claims', jsonb_build_object('sub', ua, 'role', 'authenticated')::text, true); execute 'set local role authenticated';
@@ -44,14 +46,16 @@ begin
     'office: everything', (select count(*) from jsonb_array_elements(j -> 'courses') e where (e ->> 'id')::uuid in (c, c2)) = 2 and (select count(*) from jsonb_array_elements(j -> 'files') e where (e ->> 'id')::uuid in (f1, f2, f3, f4)) = 4,
     'office: kinds, news, switches', (select count(*) from jsonb_array_elements(j -> 'academies') e where (e ->> 'id')::uuid = a) = 1 and j -> 'news' @> '[{"text":"Rehearsal news"}]' and j #>> '{settings,s_balance}' = 'true', 'office: own calendar', j -> 'events' @> '[{"title":"Rehearsal private"}]',
     'office: eyes of a student', public.peek(s) #>> '{me,name}' = 'Rehearsal student' and public.peek(s) #>> '{events}' is null,
+    'office: who forgot the password', (select bool_and((e ->> 'forgot_at') is not null = ((e ->> 'id')::uuid = x)) from jsonb_array_elements(j -> 'people') e where (e ->> 'id')::uuid in (i, s, x)), 'office: how many fingerprints, not which', j::text !~ 'rehearsal-finger' and (select (e ->> 'fingers')::int = 1 from jsonb_array_elements(j -> 'people') e where (e ->> 'id')::uuid = s),
     'office: link', public.make_invite(x) ~ '^[0-9a-f]{32}$', 'office: files', (select count(*) from storage.objects where name = any (p)) = 4);
+  o := o || jsonb_build_object('office: a link is the answer', (select forgot_at is null from public.people where id = x));
 
   -- the student
   execute 'reset role'; perform set_config('request.jwt.claims', jsonb_build_object('sub', us, 'role', 'authenticated')::text, true); execute 'set local role authenticated';
   perform public.track(f1, true, 3, .4, '[{"k":"a","v":1}]', '[{"s":7,"n":9,"t":1}]', '{"x":2}'); perform public.track(f1, false, 2, null, null, '[{"s":8,"n":9,"t":2}]', '{"x":1,"y":1}');
   perform public.save_study(f1, '{"a":"b"}', 5); perform public.mark_done(f2, true);
   j := public.home();
-  o := o || jsonb_build_object('student: role', public.whoami() ->> 'role' = 'student', 'student: own group and course', jsonb_array_length(j -> 'groups') = 1 and j #>> '{groups,0,instructor}' = 'Rehearsal instructor' and (select array_agg(e ->> 'title' order by e ->> 'title') from jsonb_array_elements(j -> 'courses') e where (e ->> 'id')::uuid in (c, c2, c3, c4)) = array['Rehearsal course', 'Rehearsal for a kind', 'Rehearsal for one'],
+  o := o || jsonb_build_object('student: role', public.whoami() ->> 'role' = 'student', 'student: her own fingerprints', public.whoami() -> 'fingers' = '["rehearsal-finger-1"]', 'student: own group and course', jsonb_array_length(j -> 'groups') = 1 and j #>> '{groups,0,instructor}' = 'Rehearsal instructor' and (select array_agg(e ->> 'title' order by e ->> 'title') from jsonb_array_elements(j -> 'courses') e where (e ->> 'id')::uuid in (c, c2, c3, c4)) = array['Rehearsal course', 'Rehearsal for a kind', 'Rehearsal for one'],
     'student: the sign of the academy', public.whoami() #>> '{academy,logo}' = 'data:image/png;base64,aGk=' and j #>> '{me,academy,name}' = 'Rehearsal academy' and j::text !~ '54321|"codes"|"pay": *[0-9]',
     'student: news', (select array_agg(e ->> 'text') from jsonb_array_elements(j -> 'news') e where e ->> 'text' like 'Rehearsal%') = array['Rehearsal news'], 'student: switches', (j ->> 'balance')::numeric = 1500 and not (j #>> '{show,attendance}')::boolean and (j #>> '{show,lessons}')::boolean, 'student: a cancelled lesson', j #> '{groups,0,moves,0,to}' = 'null' and j -> 'events' = 'null',
     'student: own files', (select array_agg(e ->> 'title' order by e ->> 'title') from jsonb_array_elements(j -> 'files') e where e ->> 'title' like 'Rehearsal%') = array['Rehearsal lesson', 'Rehearsal sound'],
@@ -79,7 +83,7 @@ begin
     t := case who when us then 'student' when ui then 'instructor' else 'stranger' end;
     o := o || jsonb_build_object(t || ': no tables', (select count(*) from public.people) + (select count(*) from public.ledger) + (select count(*) from public.files) + (select count(*) from public.courses) + (select count(*) from public.study) + (select count(*) from public.requests) + (select count(*) from public.academies) + (select count(*) from public.news) + (select count(*) from public.settings) + (select count(*) from public.course_people) + (select count(*) from public.events where person_id <> i or who <> ui) = 0);
     foreach q in array array['select public.admin_all()', format('select public.arrange_files(array[%L::uuid])', f1), format('select public.make_invite(%L)', s), format('select public.mark_done(%L, true)', f4), format('select public.load_study(%L)', f4), format('select public.save_session(%L, current_date, 60, '''', ''{}'')', g2),
-        'insert into storage.objects (bucket_id, name) values (''files'', gen_random_uuid()::text)', 'insert into public.people (name, kind) values (''Rehearsal thief'', ''admin'')', 'select public.loose_login(''1'')', 'select * from public.invites', format('select public.peek(%L)', i), 'select app.due()', format('select app.home_of(p) from public.people p where p.id = %L', i), 'select * from public.pushes', 'select * from public.rung', format('insert into public.events (person_id, title, day) values (%L, ''x'', current_date)', s)] loop
+        'insert into storage.objects (bucket_id, name) values (''files'', gen_random_uuid()::text)', 'insert into public.people (name, kind) values (''Rehearsal thief'', ''admin'')', 'select public.loose_login(''1'')', 'select * from public.invites', format('select public.peek(%L)', i), 'select app.due()', format('select app.home_of(p) from public.people p where p.id = %L', i), 'select * from public.pushes', 'select * from public.rung', 'select * from public.fingers', format('insert into public.fingers (id, person_id, key, alg) values (''rehearsal-thief-01'', %L, repeat(''k'', 60), -7)', s), format('insert into public.events (person_id, title, day) values (%L, ''x'', current_date)', s)] loop
       begin execute q; o := o || jsonb_build_object(t || ' COULD ' || q, false); exception when insufficient_privilege then null; end;
     end loop;
     update public.people set kind = 'admin' where id = s; update public.files set audience = 'all'; update public.settings set data = '{}'; delete from public.events where id = e1;

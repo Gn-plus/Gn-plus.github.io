@@ -10,6 +10,7 @@ import { rowsOf, tidy, csv, guess } from './sheet.js';
 import { library } from './library.js';
 import { accounts } from './accounts.js';
 import { calendar } from './calendar.js';
+import { fingerNotice, fingerPanel } from './finger.js';
 import { bellPanel } from './remind.js';
 import { onHomeScreen } from './shell.js';
 
@@ -74,6 +75,7 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
     const gaps = missed(), debt = pupils().filter(p => p.status !== 'left' && owes(p.id) > 0), unpaid = crew().filter(p => left(p.id) > 0), off = acc.batch(acc.lack()), active = pupils().filter(p => p.status === 'active'), wrong = mistakes(S.study);
     const todo = [
       S.requests.length && [S.requests.length, 'سجلوا ومستنيين موافقتك', 'accounts'],
+      acc.stuck().length && [acc.stuck().length, 'نسيوا الباسورد ومستنيين لينك', 'accounts'],
       gaps.length && [gaps.length, 'حصص فاتت من غير حضور متسجل', 'gaps'],
       off.length && [off.length, 'لسه من غير حساب دخول', 'accounts'],
       debt.length && [debt.length, `طلبة عليهم فلوس، المجموع ${money(sum(debt, p => owes(p.id)))}`, 'money'],
@@ -85,7 +87,7 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
         g ? done ? h('a.tag.good', { href: `#mark/${g.id}/${now}` }, 'الحضور اتسجل') : h('a.btn.pri.sm', { href: `#mark/${g.id}/${now}` }, 'سجّل الحضور') : o.link && link(o.link, 'btn sm', 'ادخل'));
     };
     return [
-      h('div.hello', null, h('h1', null, `أهلًا يا ${first(me.name)}`), h('p.under', null, longDay(now))),
+      h('div.hello', null, h('h1', null, `أهلًا يا ${first(me.name)}`), h('p.under', null, longDay(now))), fingerNotice(api, me),
       h('div.quick', null, lib.picker('', 'ارفع ملفات'), button('', [icon('people'), 'ضيف طالب'], () => editPerson('student')), button('', [icon('calendar'), 'ميعاد جديد'], () => cal.edit({ day: now })), button('', [icon('horn'), 'نزّل إعلان'], () => writeNews()), button('', [icon('wall'), 'مجموعة جديدة'], () => editGroup()), h('a.btn', { href: '#accounts' }, icon('key'), 'الحسابات')),
       setup(),
       h('div.duo', null,
@@ -200,7 +202,7 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
     const stopped = p.status !== 'active', name = first(p.name);
     const set = (status, msg) => async () => { put(S.people, await api.put('people', { id: p.id, status })); toast(msg); redraw(); };
     return h('section.panel', null, h('h2', null, 'حساب الدخول'),
-      h('p', null, stopped ? 'الحساب موقوف ومش بيفتح حاجة. البيانات كلها محفوظة.' : p.login ? `الحساب شغال، والدخول برقم الموبايل. ${p.seen_at ? `آخر دخول ${ago(p.seen_at)}.` : 'لسه مدخلش.'}` : p.phone ? 'لسه مفيش حساب. ابعت لينك لاختيار الباسورد، أو اكتبه انت.' : 'ضيف رقم موبايل الأول عشان تقدر تبعت لينك الدخول.'),
+      h('p', null, stopped ? 'الحساب موقوف ومش بيفتح حاجة. البيانات كلها محفوظة.' : p.login ? `الحساب شغال، والدخول برقم الموبايل${p.fingers ? ' أو بالبصمة' : ''}. ${p.seen_at ? `آخر دخول ${ago(p.seen_at)}.` : 'لسه مدخلش.'}` : p.phone ? 'لسه مفيش حساب. ابعت لينك لاختيار الباسورد، أو اكتبه انت.' : 'ضيف رقم موبايل الأول عشان تقدر تبعت لينك الدخول.'),
       h('div.row', null,
         !stopped && p.phone && doer(p.login ? '' : 'pri', p.login ? 'لينك لباسورد جديد' : 'ابعت لينك الدخول', () => acc.sendLink(p)),
         !stopped && p.phone && p.id !== me.id && button('', 'اكتب باسورد', () => acc.setPassword(p)),
@@ -400,7 +402,7 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
         h('section.panel', null, h('h2', null, 'الإدارة'), h('p', null, 'اللي يقدروا يشوفوا ويعدلوا كل حاجة. التقويم بتاع كل واحد بيفضل ليه لوحده.'), h('ul.plain', null, admins.map(p => h('li.line', null, h('span.grow', null, p.name, h('small', null, p.login ? 'الحساب شغال' : 'لسه من غير حساب')), p.id === me.id ? tag('انت') : doer('sm', 'لينك دخول', () => acc.sendLink(p))))), button('', [icon('plus'), 'ضيف حد للإدارة'], () => {
           const n = field('الاسم بالكامل', { required: true, minLength: 2 }), ph = field('رقم الموبايل', { type: 'tel', dir: 'ltr', required: true }), d = sheet('حد جديد في الإدارة', h('p', null, 'حساب الإدارة بيشوف ويعدل كل حاجة، ومعاها الفلوس.'), form('ضيفه', async () => { const v = phoneOf(ph.value); if (!/^\d{8,15}$/.test(v)) throw { error: 'phone' }; const x = put(S.people, await api.put('people', { kind: 'admin', name: n.value, phone: v })); d.close(); redraw(); await acc.sendLink(x); }, n, ph)); d.classList.add('small');
         })),
-        bellPanel(api, 'قبل مواعيدك اللي في التقويم.'),
+        bellPanel(api, 'قبل مواعيدك اللي في التقويم.'), fingerPanel(api, me, 'شغّلها على الموبايل والكمبيوتر، لأن حساب الإدارة مفيش حد يبعتله لينك جديد.'),
         h('section.panel', null, h('h2', null, 'الباسورد بتاعك'), passwordForm(api)),
         h('section.panel', null, h('h2', null, 'نسخة من البيانات'), h('p', null, 'نزّلها كل فترة واحتفظ بيها عندك.'), h('div.row', null, button('', [icon('sheet'), 'الطلبة والانستراكتورز (Excel)'], exportPeople), button('', 'كل البيانات', () => save(JSON.stringify(S, null, 1), `gn-plus-${iso()}.json`, 'application/json')))), onHomeScreen()))];
   }
@@ -417,7 +419,7 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
   return {
     me: 'settings',
     nav: () => [{ r: '', t: 'الرئيسية', i: 'home' }, { r: 'calendar', t: 'التقويم', i: 'calendar' }, { r: 'students', t: 'الطلبة', i: 'people' }, { r: 'library', t: 'المكتبة', i: 'book' },
-      { r: 'groups', t: 'المجموعات', i: 'wall', side: true }, { r: 'instructors', t: 'الانستراكتورز', i: 'teacher', side: true }, { r: 'accounts', t: 'الحسابات', i: 'key', n: S.requests.length, side: true }, { r: 'money', t: 'الفلوس', i: 'wallet', side: true }, { r: 'settings', t: 'التحكم', i: 'gear', side: true }],
+      { r: 'groups', t: 'المجموعات', i: 'wall', side: true }, { r: 'instructors', t: 'الانستراكتورز', i: 'teacher', side: true }, { r: 'accounts', t: 'الحسابات', i: 'key', n: S.requests.length + acc.stuck().length, side: true }, { r: 'money', t: 'الفلوس', i: 'wallet', side: true }, { r: 'settings', t: 'التحكم', i: 'gear', side: true }],
     page(route) { sums = null; const [p, ...a] = route.split('/'); return { tab: UNDER[p] ?? p, body: (Object.hasOwn(PAGES, p) ? PAGES[p] : gone)(...a) }; },
     reload: load, file: F, place: lib.place, push: () => S.push,
   };

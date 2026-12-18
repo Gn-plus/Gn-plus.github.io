@@ -10,6 +10,7 @@ Owner: Mahmoud (not a developer; speaks Egyptian Arabic; works from his phone). 
 - `db/ring.js`: Edge Function `ring` (also without JWT verification), sends reminders to phones. `db/reminders.sql`: the clock behind it, only for the live project (pg_cron, pg_net, vault); not part of `schema.sql`. Its keys are made on the server and live in the vault: nobody has to type them.
 - `src/main.js` start and routes · `gate.js` front door (sign in, sign up, links, waiting) · `tableau.js` its painted tiles, day and night · `shell.js` side menu, bottom bar, "more".
 - `calendar.js` the calendar of the office and of instructors · `agenda.js` its arithmetic (the same rule is `app.falls()` in the database) · `ics.js` reads Google's export · `remind.js` + `sw.js` reminders on a phone.
+- `finger.js` the fingerprint (a passkey) on the own device: signing in, and a new password for who forgot it. The server's half is in `db/accounts.js`.
 - `picture.js` makes a logo ready. `crest()` in `shared.js` draws the sign of an academy.
 - `office.js` admin · `library.js` courses, units, files, bulk upload · `intake.js` zips, folders, titles, which unit · `accounts.js` kinds of accounts, requests and sign-in links. They share the context `X`.
 - `people.js` instructors and students · `lesson.js` + `viewer.js` HTML lessons · `player.js` sound, video, pictures, YouTube, Drive · `sheet.js` Excel/CSV import.
@@ -35,14 +36,19 @@ Who may open it: `courses.audience` is `all`, `groups` (with `course_groups` and
 - Instructors get no phone numbers and no money, students no balance, unless the owner switches it on. Notes never leave the office. These are decisions, not gaps.
 - `peek(person)`: the office sees the platform through somebody's eyes (read only, without the calendar).
 - People sign in with mobile number + password. Behind it is `<number>@gnplus.invalid`, an address that can never receive mail, so there is no e-mail reset: the office sends a one-time link (`#go-<code>`, 14 days, only its hash is stored) or picks a password (`accounts`, `set`).
+- Whoever forgot the password (`#forgot`) helps himself with the fingerprint: `accounts` `challenge` asks, the phone signs, `touch` checks and gives a code of ten minutes for `#go-…` (`invites.own`) and a token that signs in directly; when the token fails the page falls back on the code. Without a fingerprint, `forgot` marks the person (`people.forgot_at`) and the office sees it under "محتاج منك"; the answer never tells a stranger whether a number is known.
+- `fingers` holds public keys only and is read by the server alone. Switching one on is as heavy as changing the password: the session must have begun with the password less than 15 minutes ago (`amr` in the token), otherwise it is asked once more. A link or a password from the office puts all fingerprints of that person off; a code of one's own does not.
+- **A fingerprint belongs to one web address.** When the platform moves: add the new address to `homes` in `db/accounts.js` and deploy it, and tell people to switch the fingerprint on again.
+- The office cannot send itself a link. If the owner is locked out without a fingerprint, put a hash in `invites` for his own row (one day) and give him the link in the chat.
 
 ## State
 Live since 18 Dec 2026 on the free project `gn-plus` (`lygloqbpqlwxtdopxlwq`, Frankfurt). His other project `CallCenteracademy` is not ours: leave it alone.
-Courses, the new front door and the bulk upload came later that day; kinds of accounts, the calendar and the control page (`003`) the same afternoon. `test/digest.sql` gives the same 396 lines here and there. The advisor's warnings about security-definer functions are by design; `invites`, `pushes` and `rung` have no policy on purpose.
+Courses, the new front door and the bulk upload came later that day; kinds of accounts, the calendar and the control page (`003`) the same afternoon; fingerprints and the forgotten password (`004`) in the evening. `test/digest.sql` gives the same 412 lines here and there. The advisor's warnings about security-definer functions are by design; `invites`, `pushes`, `rung` and `fingers` have no policy on purpose.
 A real upload by the owner worked on the live site (18 Dec).
 Still open:
-- `test/rehearsal.sql` with the new parts passed 41 of 41 here; on the real database it has not run yet: the connector asks the owner to confirm it, so do it while he is there.
+- `test/rehearsal.sql` with the new parts passed 45 of 45 here; on the real database it has not run yet: the connector asks the owner to confirm it, so do it while he is there.
 - Reminders: the code is in, the clock is not. Apply `db/reminders.sql`, deploy `db/ring.js` as `ring`, then put `push: true` in `config.js`. Until then the pages say nothing about reminders.
+- A fingerprint on a real phone has not been tried yet (only the browser's pretend reader, and answers made in software). The function itself ran all its checks in the Deno version of the project.
 - Not yet tried on the real project: a student signing up and coming in, and the same checks over the web. `GN_CODE=<code of a spare office account> node test/live.mjs` does all of it, but needs the project's host on the session's allowed domains.
 - Does `*.supabase.co` open on Egyptian Wi-Fi and mobile data? It does for the owner. (`*.netlify.app` does not.)
 - Once a student has opened the lesson inside the platform, take down the open copies of the GN+ lesson (`gn-a1-a2/` here and his Netlify site), as promised.
@@ -56,10 +62,11 @@ Still open:
 npm install && npm run build          # src/ -> assets/, index.html
 node test/db.test.mjs                 # every role against every table and function, real Postgres engine
 node test/server.mjs 8124 &           # stand-in for Supabase on this machine, serves the site too
-node test/accounts.test.mjs           # needs a fresh server
+node test/accounts.test.mjs           # needs a fresh server; test/finger.mjs is a phone with a reader, made of software
 node test/agenda.test.mjs             # calendar arithmetic and Google's file
 node test/ring.test.mjs               # reminders, with the example of RFC 8291
 python3 test/e2e.py                   # the whole journey in a browser (notifications need Playwright's full Chromium)
+# a fingerprint needs a name, not a number: open http://localhost:8124 for it, not 127.0.0.1
 # test/rehearsal.sql                  # on the real database through the connector: made-up people in every role, and it undoes itself (the "error" is the outcome)
 GN_CODE=… node test/live.mjs          # the real project, as office, instructor, student and stranger; cleans up after itself
 ```

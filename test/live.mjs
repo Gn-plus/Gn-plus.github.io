@@ -4,6 +4,7 @@
    Without url and key it reads config.js. The spare account itself stays: remove it afterwards. */
 import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'node:fs';
+import { phone as device } from './finger.mjs';
 
 const conf = readFileSync(new URL('../config.js', import.meta.url), 'utf8');
 const URL_ = process.argv[2] || /url:\s*['"]([^'"]+)/.exec(conf)?.[1], KEY = process.argv[3] || /key:\s*['"]([^'"]+)/.exec(conf)?.[1], CODE = process.env.GN_CODE;
@@ -15,7 +16,7 @@ const client = () => createClient(URL_, KEY, { auth: { persistSession: false, au
 const accounts = async (body, token) => { const r = await fetch(`${URL_}/functions/v1/accounts`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) }); return { http: r.status, ...await r.json().catch(() => ({})) }; };
 const enter = async (phone, password) => { const c = client(), { data, error } = await c.auth.signInWithPassword({ email: `${phone}@gnplus.invalid`, password }); return { c, error, token: data?.session?.access_token, role: error ? null : (await c.rpc('whoami')).data?.role }; };
 const secret = () => 'T' + crypto.randomUUID(), num = i => `2010000007${String(i).padStart(2, '0')}`;
-const TABLES = ['people', 'groups', 'members', 'sessions', 'ledger', 'courses', 'course_groups', 'files', 'file_groups', 'study', 'study_days', 'requests', 'invites', 'academies', 'course_people', 'news', 'settings', 'pushes', 'rung'];
+const TABLES = ['people', 'groups', 'members', 'sessions', 'ledger', 'courses', 'course_groups', 'files', 'file_groups', 'study', 'study_days', 'requests', 'invites', 'academies', 'course_people', 'news', 'settings', 'pushes', 'rung', 'fingers'];
 
 /* ---- the office ---- */
 ok('a made-up link is refused', (await accounts({ do: 'hello', code: 'f'.repeat(32) })).error === 'link', await accounts({ do: 'hello', code: 'f'.repeat(32) }));
@@ -108,7 +109,14 @@ try {
   const W = await enter(num(4), p4); ok('and waits', W.role === 'waiting' && !!(await W.c.rpc('home')).error, W.error); const rq = must(await admin.rpc('admin_all')).requests.find(r => r.phone === num(4)), id4 = must(await admin.rpc('approve', { request: rq.id, as_kind: 'student', grp: G1.id })); made.people.push(id4); ok('until the office agrees', (await W.c.rpc('whoami')).data.role === 'student' && must(await W.c.rpc('home')).groups.length === 1);
   const around = await client().auth.signUp({ email: `${num(5)}@gnplus.invalid`, password: secret() }); if (around.data?.session) { const c = client(); await c.auth.setSession(around.data.session); ok('a login made around us opens nothing', (await c.rpc('whoami')).data.role === null && !!(await c.rpc('home')).error); }
   const p5 = secret(), j5 = await accounts({ do: 'join', name: 'فحص رفض', phone: num(5), password: p5 }); ok('the number is still free for its owner', j5.ok && (await enter(num(5), p5)).role === 'waiting', j5); const r5 = must(await admin.rpc('admin_all')).requests.find(r => r.phone === num(5)); ok('refusing removes the login too', (await accounts({ do: 'remove', request: r5.id }, A.token)).ok && !!(await enter(num(5), p5)).error);
-  const again = await join(S1, true); ok('a forgotten password is replaced', again.role === 'student' && !!(await enter(S1.phone, S.password)).error);
+  /* a fingerprint made of software; the function only listens to the address of the platform itself */
+  const home = process.env.GN_HOME || 'https://mahmoudsparrow1.github.io', finger = device(home), pc = device(home, { rsa: true }), card = d => ({ do: 'enrol', id: d.id, key: d.key, alg: d.alg }), touch = async (d, over) => accounts({ do: 'touch', ...d.touch((await accounts({ do: 'challenge' })).challenge, over) });
+  ok('a fingerprint needs somebody who is signed in', (await accounts(card(finger))).error === 'not-allowed'); const on = [await accounts(card(finger), S.token), await accounts(card(pc), S.token)]; ok('a phone and a computer are known by their fingerprint', on.every(x => x.ok), on);
+  ok('the student sees her own', must(await S.c.rpc('whoami')).fingers.join() === [finger.id, pc.id].join()); ok('another address, another phone or no finger is refused', (await touch(finger, { origin: 'https://evil.example' })).error === 'finger-again' && (await touch(finger, { by: device(home).pair })).error === 'finger-again' && (await touch(finger, { flags: 1 })).error === 'finger-again');
+  const t = await touch(finger); ok('the finger gives a code and a token', /^[0-9a-f]{32}$/.test(t.code) && !!t.token, { ...t, code: !!t.code, token: !!t.token }); const inn = client(), v = await inn.auth.verifyOtp({ token_hash: t.token, type: 'email' }); ok('the token signs in without a password', !v.error && must(await inn.rpc('whoami')).id === S1.id, v.error);
+  const t2 = await touch(pc), word = secret(); ok('the computer does too, and the code picks a new password', (await accounts({ do: 'claim', code: t2.code, password: word })).phone === S1.phone && (await enter(S1.phone, word)).role === 'student', t2.error); S.password = word;
+  await accounts({ do: 'forgot', phone: S1.phone }); ok('the office sees who wants a link', !!must(await admin.from('people').select('forgot_at').eq('id', S1.id).single()).forgot_at);
+  const again = await join(S1, true); ok('a link from the office answers it, and puts the fingerprints off', !must(await admin.from('people').select('forgot_at').eq('id', S1.id).single()).forgot_at && (await touch(finger)).error === 'finger'); ok('a forgotten password is replaced', again.role === 'student' && !!(await enter(S1.phone, S.password)).error);
   must(await admin.from('people').update({ phone: num(6) }).eq('id', S1.id).select()); ok('a new number becomes the login', (await accounts({ do: 'phone', person: S1.id }, A.token)).ok && (await enter(num(6), again.password)).role === 'student');
   const stay = await enter(num(6), again.password); must(await admin.from('people').update({ status: 'paused' }).eq('id', S1.id).select()); ok('a stopped student is out at once', (await stay.c.rpc('whoami')).data.role === 'stopped' && !!(await stay.c.rpc('home')).error && await open(stay.c, F1) === null);
 } catch (e) { ok('the check itself ran to the end', false, { message: e.message, code: e.code }); }

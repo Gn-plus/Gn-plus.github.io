@@ -68,11 +68,12 @@ await role('boss', 'admin'); await role('reham', 'instructor'); await role('sara
 await no(null, 'whoami', 'select whoami()'); await yes(null, 'ping', 'select ping() p', [], r => r[0].p === 'ok');
 
 /* ---- tables: the office only ---- */
-const TABLES = ['people', 'groups', 'members', 'sessions', 'ledger', 'courses', 'course_groups', 'files', 'file_groups', 'study', 'study_days', 'requests', 'invites', 'academies', 'course_people', 'news', 'settings', 'pushes', 'rung'];
+const TABLES = ['people', 'groups', 'members', 'sessions', 'ledger', 'courses', 'course_groups', 'files', 'file_groups', 'study', 'study_days', 'requests', 'invites', 'academies', 'course_people', 'news', 'settings', 'pushes', 'rung', 'fingers'];
 for (const t of TABLES) for (const w of [null, 'reham', 'sara', 'paused', 'waiting', 'nobody']) {
   await no(w, `read ${t}`, `select * from ${t}`); await no(w, `delete ${t}`, `delete from ${t}`);
 }
 await no('boss', 'read invites', 'select * from invites'); await no('boss', 'read the phones that get reminders', 'select * from pushes'); await no('boss', 'read what was said', 'select * from rung');
+for (const w of [null, 'boss', 'reham', 'sara', 'nobody']) { await no(w, 'read fingerprints', 'select id from fingers'); await no(w, 'give somebody a fingerprint', "insert into fingers(id,person_id,key,alg) values ('thief-thief-thief',$1,repeat('x',60),-7)", [P.boss]); await no(w, 'take one over', 'update fingers set person_id=$1', [P.boss]); }
 for (const w of [null, 'reham', 'sara', 'nobody']) {
   await no(w, 'become admin', "update people set kind='admin' where true"); await no(w, 'add a person', "insert into people(kind,name) values ('admin','x x')");
   await no(w, 'pay himself', "insert into ledger(person_id,type,amount) values ($1,'payment',1)", [P.sara]); await no(w, 'open a file to himself', "update files set audience='all' where true"); await no(w, 'open a course to himself', "update courses set audience='all' where true"); await no(w, 'add his group to a course', 'insert into course_groups values ($1,$2)', [C.a2, G.a1]); await no(w, 'arrange files', 'select arrange_files($1) is null as t where (select arrange_files($1)) is not null', [[F.a1]]);
@@ -98,6 +99,17 @@ const all = (await yes('boss', 'admin_all', 'select admin_all() a', [], r => r[0
 check('no login ids leak', !JSON.stringify(all).includes(U.sara)); check('login flag', all.people.find(p => p.id === P.sara).login === true && all.people.find(p => p.id === P.nologin).login === false);
 const code = (await yes('boss', 'make_invite', 'select make_invite($1) c', [P.sara], r => /^[0-9a-f]{32}$/.test(r[0].c)))[0].c;
 check('only the hash is stored', (await db.query("select hash = encode(sha256(convert_to($1,'UTF8')),'hex') ok from invites where person_id=$2", [code, P.sara])).rows[0].ok);
+
+/* ---- fingerprints, and who forgot the password ---- */
+const HALF = 'x'.repeat(60); await db.query("insert into fingers(id,person_id,key,alg) values ('finger-of-sara-01',$1,$3,-7),('finger-of-sara-02',$1,$3,-257),('finger-of-reham-01',$2,$3,-7)", [P.sara, P.reham, HALF]);
+await yes('sara', 'whoami with fingerprints', 'select whoami() w', [], r => r[0].w.fingers.join() === 'finger-of-sara-01,finger-of-sara-02'); await yes('boss', 'whoami without', 'select whoami() w', [], r => r[0].w.fingers.length === 0); await yes('waiting', 'whoami while waiting', 'select whoami() w', [], r => !('fingers' in r[0].w));
+await yes('boss', 'the office counts them', 'select admin_all() a', [], r => r[0].a.people.find(p => p.id === P.sara).fingers === 2 && r[0].a.people.find(p => p.id === P.boss).fingers === 0 && !JSON.stringify(r[0].a).includes('finger-of')); await yes('reham', 'nor does an instructor see any', 'select home() h', [], r => !JSON.stringify(r[0].h).includes('finger'));
+for (const [why, id, alg] of [['short name', 'abc', -7], ['odd name', 'finger of nobody 1', -7], ['unknown kind', 'finger-of-nobody-1', -8]]) { let held = false; try { await db.query('insert into fingers(id,person_id,key,alg) values ($1,$2,$3,$4)', [id, P.sara, HALF, alg]); } catch (e) { held = e.code === '23514'; } check('a fingerprint with a ' + why, held); }
+await db.query("update people set forgot_at=now() where id in ($1,$2)", [P.sara, P.reham]); await yes('boss', 'the office sees who forgot', 'select admin_all() a', [], r => r[0].a.people.filter(p => p.forgot_at).length === 2); await no('sara', 'look who forgot', 'select forgot_at from people');
+await db.query("update invites set own=true where person_id=$1", [P.sara]); await yes('boss', 'a code of her own is not a link from the office', 'select admin_all() a', [], r => !r[0].a.people.find(p => p.id === P.sara).invited);
+await yes('boss', 'a link is the answer', 'select make_invite($1)', [P.sara]); check('to her, and to nobody else', (await db.query('select (select forgot_at is null and not i.own from people p join invites i on i.person_id=p.id where p.id=$1) and (select forgot_at is not null from people where id=$2) ok', [P.sara, P.reham])).rows[0].ok);
+const ghost = (await db.query("insert into people(name) values ('راحت') returning id")).rows[0].id; await db.query("insert into fingers(id,person_id,key,alg) values ('finger-of-nobody-9',$1,$2,-7)", [ghost, HALF]); await db.query('delete from people where id=$1', [ghost]); check('a fingerprint leaves with its person', (await db.query("select count(*)::int c from fingers where id='finger-of-nobody-9'")).rows[0].c === 0);
+await db.query('update people set forgot_at=null'); await db.query('delete from fingers');
 
 /* ---- what an instructor and a student see ---- */
 const hs = (await yes('sara', 'home', 'select home() h', [], r => r[0].h.groups.length === 1))[0].h;

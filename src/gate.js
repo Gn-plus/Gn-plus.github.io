@@ -1,8 +1,9 @@
-/* The front door: signing in, asking for an account, picking a password, waiting for the office.
+/* The front door: signing in, asking for an account, a forgotten password, picking a new one, waiting for the office.
    Beside it hangs a tile tableau that follows the clock: painted by day, lit up at night. */
 import { $, h, mount, field, form, button, doer, link, wa, first, toast, errText, limit, phoneOf, showPhone, icon, nm, no } from './ui.js';
 import { logo, crest } from './shared.js';
 import { tableau } from './tableau.js';
+import { able, known, ready, touch } from './finger.js';
 
 const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1'];
 /* the greeting of the hour, in the two languages of the house */
@@ -49,11 +50,32 @@ export function door({ app, api, office, bar, enter, leave, clearHash, who, away
 
   function signIn() {
     trial = false;
-    const tel = phoneField(), pass = passField('الباسورد'), hello = h('p.notice', { hidden: true });
-    paint({ menu: 'in', sign: card() }, h('h1', null, 'أهلًا وسهلًا في GN+\u200e'), h('p.lead', null, 'ادخل برقم موبايلك والباسورد.'), hello,
-      form('دخول', () => api.signIn(tel.value, pass.input.value), tel, pass),
-      h('details.help', null, h('summary', null, 'نسيت الباسورد؟'), h('p', null, 'الإدارة تبعتلك لينك تختار منه باسورد جديد.'), link(say('أهلًا، نسيت الباسورد بتاع منصة GN+\u200e. ممكن لينك جديد؟'), 'btn sm', icon('chat'), 'اطلب اللينك على واتساب')));
+    const tel = phoneField(), pass = passField('الباسورد'), hello = h('p.notice', { hidden: true }), finger = known();
+    const word = form('دخول', () => api.signIn(tel.value, pass.input.value), tel, pass); if (finger) { ready(api).catch(() => {}); word.lastChild.classList.remove('pri'); }      // one main button on a page
+    paint({ menu: 'in', sign: card() }, h('h1', null, 'أهلًا وسهلًا في GN+\u200e'), h('p.lead', null, finger ? 'ادخل ببصمتك، أو برقم موبايلك والباسورد.' : 'ادخل برقم موبايلك والباسورد.'), hello,
+      finger && [h('div.quickly', null, form([icon('finger'), 'ادخل بالبصمة'], async () => {
+        const r = await touch(api); if (r.token) try { return await api.signInWith(r.token); } catch (e) { console.error(e); }
+        location.hash = 'go-' + r.code;                                // the finger was right all the same: a new password opens the door too
+      })), h('p.or', null, h('span', null, 'أو بالباسورد'))],
+      word, h('p.help', null, h('a', { href: '#forgot' }, 'نسيت الباسورد؟')));
     facts().then(() => { if (hello.isConnected && office.hello) { mount(hello, office.hello); hello.hidden = false; } }).catch(() => {});
+  }
+  /* whoever forgot the password picks a new one after a fingerprint, or lets the office know that a link is wanted */
+  async function forgot() {
+    trial = false; const at = route(), finger = await able(); if (route() !== at) return;
+    if (finger) ready(api).catch(() => {});
+    const tel = phoneField(), wish = form('اطلب لينك من الإدارة', async () => {
+      const n = phoneOf(tel.value); if (!/^\d{8,15}$/.test(n)) throw { error: 'phone' };
+      if (n === phoneOf(office.phone)) no('ده رقم الإدارة نفسها، ومفيش حد يبعتلها لينك. لو البصمة مش متشغّلة، اطلب اللينك من المحادثة اللي اتعملت فيها المنصة.');
+      await api.account('forgot', { phone: n });
+      paint({ sign: card() }, h('h1', null, 'طلبك وصل للإدارة'), h('p.lead', null, 'لو الرقم ', showPhone(n), ' عليه حساب، هيوصلك لينك على واتساب تختار منه باسورد جديد.'),
+        h('div.stack', null, link(say(`أهلًا، نسيت الباسورد بتاع منصة GN+\u200e وطلبت لينك جديد. رقمي ${n.replace(/^20(1\d{9})$/, '0$1')}.`), 'btn wide', icon('chat'), 'فكّر الإدارة على واتساب')), h('p.help', null, h('a', { href: '#' }, 'رجوع')));
+    }, tel);
+    if (finger) wish.lastChild.classList.remove('pri');
+    paint({ sign: card() }, h('h1', null, 'نسيت الباسورد؟'),
+      finger ? [h('p.lead', null, 'أكّد ببصمتك واختار باسورد جديد على طول.'), form([icon('finger'), 'أكّد بالبصمة'], async () => { const r = await touch(api); location.hash = 'go-' + r.code; }), h('p.hint', null, 'تنفع لو شغّلت البصمة على المنصة قبل كده: الصباع أو الوش أو رقم قفل الجهاز.'), h('p.or', null, h('span', null, 'أو من الإدارة'))]
+        : h('p.lead', null, 'اكتب رقم موبايلك، وهيوصلك لينك على واتساب تختار منه باسورد جديد.'),
+      wish, h('p.help', null, h('a', { href: '#' }, 'رجوع')));
   }
   /* what the office wrote for the front door */
   async function facts(want, logos) {
@@ -94,7 +116,7 @@ export function door({ app, api, office, bar, enter, leave, clearHash, who, away
     let p; try { p = await limit(api.account('hello', { code })); }
     catch (e) {
       const dead = e.error === 'link';
-      paint({}, h('h1', null, dead ? 'اللينك مش شغال' : 'اللينك مفتحش'), h('p.lead', null, errText(e)), h('div.stack', null, dead ? link(say('أهلًا، لينك منصة GN+\u200e بتاعي انتهى. ممكن لينك جديد؟'), 'btn pri wide', icon('chat'), 'اطلب لينك جديد على واتساب') : button('pri wide', 'جرّب تاني', () => claim(code)), h('a.btn.wide', { href: '#' }, 'صفحة الدخول')));
+      paint({}, h('h1', null, dead ? 'اللينك مش شغال' : 'اللينك مفتحش'), h('p.lead', null, errText(e)), h('div.stack', null, dead ? h('a.btn.pri.wide', { href: '#forgot' }, 'هات لينك جديد') : button('pri wide', 'جرّب تاني', () => claim(code)), h('a.btn.wide', { href: '#' }, 'صفحة الدخول')));
       return;
     }
     const user = h('input', { type: 'text', autocomplete: 'username', value: p.phone, readOnly: true, tabIndex: -1, 'aria-hidden': 'true', cls: 'trap' }), pass = passField(p.again ? 'الباسورد الجديد' : 'اختار باسورد', true);
@@ -111,5 +133,5 @@ export function door({ app, api, office, bar, enter, leave, clearHash, who, away
   const soon = roles => paint({}, h('h1', null, 'منصة GN+\u200e'), h('p.lead', null, 'المنصة لسه بتتجهز. شوف شكلها ببيانات وهمية:'), h('div.stack', null, roles.map(([r, t], i) => h('a.btn.wide', { href: `?demo=${r}`, cls: i ? '' : 'pri' }, t))));
   const loading = () => { if ($('.front', app)) return; mount(app, h('div.load', { role: 'status' }, logo(), h('p', null, 'ثانية واحدة…'))); };
   const trouble = e => { console.error(e); paint({}, h('h1', null, 'الصفحة مفتحتش'), h('p.lead', null, errText(e)), button('pri wide', 'جرّب تاني', () => enter())); };
-  return { signIn, signUp, claim, waiting, stopped, soon, loading, trouble, toast };
+  return { signIn, signUp, forgot, claim, waiting, stopped, soon, loading, trouble, toast };
 }

@@ -167,5 +167,6 @@ export const zoom = g => g.link && link(g.link, 'btn', 'افتح Zoom');
 export function passwordForm(api) {
   const now = field('الباسورد الحالي', { type: 'password', autocomplete: 'current-password', required: true, dir: 'ltr' }), next = field('الباسورد الجديد', { type: 'password', autocomplete: 'new-password', required: true, minLength: 8, dir: 'ltr' }, '8 حروف أو أكتر.');
   const f = form('غيّر الباسورد', async () => { await api.newPassword(now.input.value, next.input.value); f.reset(); toast('الباسورد اتغير'); }, now, next);
+  if (!api.demo) f.append(h('p.hint', null, h('a', { href: '#forgot' }, 'مش فاكر الباسورد الحالي؟')));
   return f;
 }

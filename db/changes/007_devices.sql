@@ -1,6 +1,6 @@
 -- The office opens on known devices only: a new one waits until an old one says yes.
 -- Already part of schema.sql: this file is only for a database that was made before it.
--- Whoever of the office was came in last, within the last day, stays in; that device gets its key when the page opens again.
+-- Whoever of the office came in last, within the last day, stays in; that device gets its key when the page opens again.
 
 create table public.devices (                                         -- the phones and computers on which somebody of the office may work; a new one waits until an old one says yes
   id uuid primary key default gen_random_uuid(),

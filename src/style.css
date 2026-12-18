@@ -65,7 +65,19 @@ button.groet:hover{background:var(--glazuur)}
 .switch a{min-height:50px;display:grid;place-items:center;margin-bottom:-3px;border-bottom:4px solid transparent;color:var(--mist);font:700 1.15rem/1.2 var(--disp);text-decoration:none}
 .switch a:hover{color:var(--inkt)}
 .switch a[aria-current]{color:var(--kobalt);border-color:var(--rood)}
-.help{margin-top:14px}
+.help{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 18px;margin-top:14px}
+.door .appcard{margin-top:20px}
+.door .installer{margin-top:16px}
+.appcard{display:flex;align-items:center;gap:14px}
+.appcard img{flex:none;border-radius:15px;box-shadow:0 0 0 3px var(--voeg)}
+.appcard b{display:block;font:700 1.4rem/1.2 var(--disp);direction:ltr;text-align:end}
+.appcard small{color:var(--mist)}
+.installer>*+*{margin-top:12px}
+.ways li{display:flex;align-items:center;gap:12px;padding:10px 0}
+.ways li+li{border-top:3px solid var(--glazuur)}
+.qr{display:flex;align-items:center;gap:16px}
+.qr img{flex:none;width:148px;height:148px;border:3px solid var(--voeg);border-radius:var(--R)}
+.qrbig{display:block;width:min(280px,100%);height:auto;margin:14px auto 4px}
 .door-in>.hint{margin-top:10px}
 .or{display:flex;align-items:center;gap:12px;margin-top:22px;color:var(--mist);font-size:.95rem}
 .or::before,.or::after{content:"";flex:1;height:3px;background:var(--glazuur)}
@@ -471,6 +483,7 @@ form>.check{display:flex;gap:12px;margin:14px 0 0;cursor:pointer}
 .notice .grow{flex:1 1 200px}
 .under+.list{margin-top:12px}
 .notice.calm{background:var(--glazuur);color:var(--inkt)}
+.notice.calm .grow{flex-basis:min(280px,calc(100% - 44px))}
 .notice.calm>.ic{color:var(--kobalt)}
 
 /* the groups: a wall of Delft tiles */

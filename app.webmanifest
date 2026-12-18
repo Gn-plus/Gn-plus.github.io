@@ -1,1 +1,111 @@
-{"name":"منصة GN+","short_name":"GN+","lang":"ar","dir":"rtl","start_url":"./","scope":"./","display":"standalone","background_color":"#F3F7FC","theme_color":"#21468B","icons":[{"src":"assets/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"assets/icon-512.png","sizes":"512x512","type":"image/png"}]}
+{
+ "id": "./",
+ "name": "منصة GN+‎",
+ "short_name": "GN+",
+ "description": "كورساتك ودروسك ومواعيدك في GN+‎: هولندي وألماني، مع تقدمك ونتايجك في كل درس.",
+ "lang": "ar",
+ "dir": "rtl",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#F3F7FC",
+ "theme_color": "#21468B",
+ "categories": [
+  "education"
+ ],
+ "icons": [
+  {
+   "src": "assets/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "assets/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "assets/icon-cut-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "assets/icon-cut-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "assets/icon-mono.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "monochrome"
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "assets/app/1.png",
+   "sizes": "824x1760",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "حصتك الجاية ودروسك في أول صفحة"
+  },
+  {
+   "src": "assets/app/2.png",
+   "sizes": "824x1760",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "الكورس بوحداته ودروسه"
+  },
+  {
+   "src": "assets/app/3.png",
+   "sizes": "824x1760",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "تقدمك وحضورك"
+  },
+  {
+   "src": "assets/app/4.png",
+   "sizes": "824x1760",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "المواعيد"
+  },
+  {
+   "src": "assets/app/wide.png",
+   "sizes": "1280x800",
+   "type": "image/png",
+   "form_factor": "wide",
+   "label": "المواعيد على الكمبيوتر"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "الكورسات",
+   "url": "./#library",
+   "icons": [
+    {
+     "src": "assets/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "المواعيد",
+   "url": "./#calendar",
+   "icons": [
+    {
+     "src": "assets/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  }
+ ],
+ "related_applications": [
+  {
+   "platform": "webapp",
+   "url": "app.webmanifest"
+  }
+ ]
+}

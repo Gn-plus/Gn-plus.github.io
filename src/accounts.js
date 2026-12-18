@@ -3,6 +3,7 @@
 import { h, mount, button, doer, field, form, chips, sheet, ask, tag, empty, kv, icon, toast, copy, link, wa, showPhone, first, nm, W, ago, errText, avatar, meter, busy } from './ui.js';
 import { crest, oneOf } from './shared.js';
 import { logoOf } from './picture.js';
+import { appShare } from './phone.js';
 
 const ROOT = location.origin + location.pathname;
 const KIND = { student: 'طالب', instructor: 'انستراكتور', admin: 'إدارة' };
@@ -126,7 +127,7 @@ export function accounts(X) {
       reqs.length > 0 && h('section', null, h('div.head', null, h('h2', null, 'طلبات مستنية موافقتك'), safe.length > 1 && doer('sm', `اقبل الـ ${safe.length} اللي أرقامهم عندي`, () => approveKnown(safe))), h('ul.list', null, reqs.map(request))),
       lost.length > 0 && h('section', null, h('h2', null, 'محتاجين لينك جديد'), h('p.under', null, 'نسيوا الباسورد وطلبوا لينك من صفحة الدخول.'), h('ul.list', null, lost.map(p => h('li.file', null, avatar(p.name), h(p.kind === 'admin' ? 'span.grow' : 'a.grow', p.kind === 'admin' ? null : { href: `#${p.kind}/${p.id}` }, h('b', null, p.name), h('small', null, p.kind === 'student' ? nm(oneOf(A(p.academy_id))) : KIND[p.kind], `، الطلب ${ago(p.forgot_at)}`)), doer('pri sm', 'ابعت اللينك', () => sendLink(p)),
         h('button.icon', { type: 'button', 'aria-label': `امسح طلب ${p.name}`, title: 'امسح الطلب', onclick: e => busy(e.currentTarget, async () => { put(S().people, await api.put('people', { id: p.id, forgot_at: null })); redraw(); }) }, icon('x')))))),
-      kinds(),
+      kinds(), appShare(),
       ready.length > 0 && h('section', null, h('div.head', null, h('h2', null, 'ابعت لينك الدخول'), list.length > 0 && button('pri sm', [icon('chat'), list.length === 1 ? 'ابعته' : `ابعت لـ ${list.length} ورا بعض`], () => sendAll(list))), h('p.under', null, 'للي انت ضفتهم بنفسك: كل واحد بيوصله لينك باسمه يختار منه الباسورد.'),
         (open.length > 0 || types.length > 1 || crew) && h('div.filter', { role: 'group', 'aria-label': 'فلتر' }, chip('', 'الكل'), crew && chip('crew', 'الانستراكتورز'), types.length > 1 && types.map(a => chip(a.id, a.plain ? 'عاديين' : nm(a.name))), open.map(g => chip(g.id, nm(g.name)))),
         h('ul.list', null, list.map(p => h('li.file', null, avatar(p.name), h('a.grow', { href: `#${p.kind === 'student' ? 'student' : 'instructor'}/${p.id}` }, h('b', null, p.name), h('small', null, p.kind === 'student' ? nm(oneOf(A(p.academy_id))) : KIND[p.kind], p.invited ? `، آخر لينك ${ago(p.invited)}` : '، لسه من غير لينك')), doer(p.invited ? 'sm' : 'pri sm', p.invited ? 'لينك جديد' : 'ابعت', () => sendLink(p)))))),

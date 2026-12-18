@@ -38,6 +38,7 @@ const I = {
   out: '<path d="M13 4h6v16h-6M14 12H4M8 8l-4 4 4 4"/>', folder: '<path d="M3.5 5.5v13h17v-10H12L9.8 5.5z"/>', lesson: '<path d="M3.5 5h17v11.5h-17zM8.5 20.5h7"/><path d="m10.5 8.2 4 2.5-4 2.5z"/>', doc: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>', audio: '<path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3"/>',
   video: '<path d="M3.5 6.5h12v11h-12zM15.5 10.5l5-3v9l-5-3"/>', image: '<path d="M3.5 5h17v14h-17zM4 17l5-4 3.5 2.5L16 12l4.5 4"/><circle cx="9" cy="9.5" r="1.3"/>', sheet: '<path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14"/>', link: '<path d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.7-5.7l-1.3 1.3M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/>', box: '<path d="M4.5 9v11h15V9M3 4h18v5H3zM10 13h4"/>',
   calendar: '<path d="M4 5.5h16V20H4zM4 10h16M8 3v4M16 3v4"/>', bell: '<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15zM10 21h4"/>', horn: '<path d="M4 10v4h3l9 4.5V5.5L7 10zM19 9.5v5M7.5 14l1.5 6h2.5"/>', badge: '<path d="M5 4h14v16H5z"/><circle cx="12" cy="10" r="2.5"/><path d="M8 17c.5-2 2-3 4-3s3.5 1 4 3"/>',
+  install: '<path d="M12 3.500v10.500m-4.500-4.500 4.500 4.500 4.500-4.500M4 15.500v5h16v-5"/>', share: '<path d="M12 14.500V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/>', addbox: '<path d="M4 4h16v16H4zM12 8v8M8 12h8"/>', dots: '<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.5"/>', qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500M20 14v6h-3.500M13.900 20h.2"/>',
   lock: '<path d="M5 10.5h14v10H5zM8 10.5V8a4 4 0 0 1 8 0v2.5"/>', finger: '<path d="M5.2 8.6a7.6 7.6 0 0 1 13.6 0M4.4 13.600c.3-1.200.4-2.100.4-2.600M19.600 11c.1 2.300 0 4-.3 5.600M7 18c.8-1.800 1.100-3.900 1.100-6.200a3.900 3.900 0 0 1 7.800 0c0 2.900-.300 5.200-1 7.400M10.100 20.600c1.200-2.500 1.900-5.300 1.900-8.800"/>', phone: '<path d="M7 2.5h10v19H7zM11 18.5h2"/>', chat: '<path d="m4 20 1.3-4A8 8 0 1 1 8.3 19z"/>', alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/>', sound: '<path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
 };
 export const icon = n => draw(`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`);
@@ -107,6 +108,7 @@ const ERR = {
 /* a check in a form that did not pass: say it there and stop */
 export const no = say => { throw { error: 'say', say }; };
 export const errText = e => e?.say || ERR[e?.error] || ERR[e?.code] || (e instanceof TypeError || navigator.onLine === false || /fetch|network/i.test(e?.message || '') ? OFFLINE : 'حصلت مشكلة. جرّب تاني.');
+export const offline = e => errText(e) === OFFLINE;
 export const limit = (p, ms = 25000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error('slow'), { code: 'slow' })), ms))]);
 export async function busy(btn, work) {
   if (btn.disabled) return;

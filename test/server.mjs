@@ -1,7 +1,7 @@
 /* A stand-in for Supabase on this machine: a real Postgres engine (PGlite) with the real
    db/schema.sql and the real db/accounts.js behind the same web addresses. Serves the site too.
      node test/server.mjs [port]
-   POST /_test/reset   GET /_test/sql?q=…   GET /_test/offline?on=1   GET /_test/fail?uploads=1 (the next uploads break off)   GET /_test/slow?ms=500 (uploads take their time)   GET /_test/rang (what went to phones)   GET /_test/nolink?on=1 (no tokens to sign in with) */
+   POST /_test/reset   GET /_test/sql?q=…   GET /_test/offline?on=1   GET /_test/fail?uploads=1 (the next uploads break off)   GET /_test/slow?ms=500 (uploads take their time)   GET /_test/rang (what went to phones)   GET /_test/nolink?on=1 (no tokens to sign in with)   GET /_test/next?v=2 (the site as if a newer version was published) */
 import { createServer } from 'node:http';
 import { createHmac } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -19,7 +19,7 @@ const ANON = jwt({ role: 'anon' }), SERVICE = jwt({ role: 'service_role' });
 const accounts = handler({ url: BASE, secret: SERVICE, homes: [`http://localhost:${PORT}`] });      // a fingerprint belongs to a name, not to a number: open the site as localhost to try it
 const rang = [], vault = { bell: 'test-bell', vapid: null };
 const ring = bell({ url: BASE, secret: SERVICE, subject: BASE, send: async (u, o) => { rang.push({ to: u, size: o.body.length }); return new Response('', { status: 201 }); } });
-let db, blobs, offline = false, broken = 0, slow = 0, nolink = false; const tokens = new Map();
+let db, blobs, offline = false, broken = 0, slow = 0, nolink = false, next = ''; const tokens = new Map();
 async function reset() { db = new PGlite(); blobs = new Map(); offline = false; await db.exec(read('test/stub.sql')); await db.exec(read('db/schema.sql')); }
 await reset();
 
@@ -110,7 +110,7 @@ async function storage(req, res, url, c, raw, body) {
   blobs.set(n, { data: raw, type: req.headers['content-type'] }); send(res, 200, { Key: 'files/' + n, path: n });
 }
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
 const send = (res, code, body) => { res.writeHead(code, { 'content-type': 'application/json', ...CORS }); res.end(body === null ? '' : JSON.stringify(body)); };
 createServer(async (req, res) => {
@@ -124,6 +124,7 @@ createServer(async (req, res) => {
     if (p === '/_test/fail') { broken = +url.searchParams.get('uploads'); return send(res, 200, {}); }
     if (p === '/_test/slow') { slow = +url.searchParams.get('ms'); return send(res, 200, {}); }
     if (p === '/_test/nolink') { nolink = url.searchParams.get('on') === '1'; return send(res, 200, {}); }
+    if (p === '/_test/next') { next = url.searchParams.get('v') || ''; return send(res, 200, {}); }
     if (p === '/_test/rang') return send(res, 200, rang.splice(0));
     if (p === '/_test/offline') { offline = url.searchParams.get('on') === '1'; return send(res, 200, {}); }
     if (p === '/config.js') { res.writeHead(200, { 'content-type': MIME['.js'], 'cache-control': 'no-store' }); return res.end(`window.GN_CONFIG={url:${JSON.stringify(BASE)},key:${JSON.stringify(ANON)},push:true}`); }
@@ -140,7 +141,8 @@ createServer(async (req, res) => {
     let f = new URL('.' + decodeURIComponent(p), ROOT);
     if (existsSync(f) && statSync(f).isDirectory()) f = new URL('.' + p.replace(/\/?$/, '/index.html'), ROOT);
     if (!existsSync(f)) { res.writeHead(404); return res.end('not found'); }
-    res.writeHead(200, { 'content-type': MIME[extname(f.pathname)] || 'application/octet-stream', 'cache-control': 'no-store' }); res.end(readFileSync(f));
+    const newer = next && /\/(index\.html|sw\.js)$/.test(f.pathname) && readFileSync(f, 'utf8').replace(/(app\.js\?v=\w+)/g, '$1' + next).replace(/(SHELL = 'gn-\w+)/, '$1' + next);
+    res.writeHead(200, { 'content-type': MIME[extname(f.pathname)] || 'application/octet-stream', 'cache-control': 'no-store' }); res.end(newer || readFileSync(f));
   } catch (e) {
     const http = e.code === 401 ? 401 : e.code === '42501' ? 403 : e.code === '23505' ? 409 : /^(2|P0)/.test(e.code || '') ? 400 : 500;
     if (http === 500) console.error(req.method, req.url, e.message);

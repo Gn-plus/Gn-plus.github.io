@@ -3,6 +3,7 @@
    #door, #door-gn         the office looks at those pages
    #go-<code>              pick a password with a link from the office, or after a fingerprint
    #forgot                 the password is gone
+   #app                    how to get the app on this phone
    ?demo=admin|instructor|student   the same screens with made-up people */
 import { real } from './api.js';
 import { demo } from './demo.js';
@@ -14,13 +15,14 @@ import { door, keepCard } from './gate.js';
 import { shell, morePage } from './shell.js';
 import { viewable } from './shared.js';
 import { bellOff, bellSync } from './remind.js';
-import { $, h, link, nm, toast, errText, limit, sheet, button, no } from './ui.js';
+import { alone, keepFresh } from './phone.js';
+import { $, h, link, nm, toast, errText, offline, limit, sheet, button, no } from './ui.js';
 
 const app = $('#app'), conf = window.GN_CONFIG, want = new URLSearchParams(location.search).get('demo');
 const ROLES = [['admin', 'شاشة الإدارة'], ['instructor', 'الانستراكتور'], ['student', 'الطالب']];
 const api = want !== null ? demo(ROLES.some(r => r[0] === want) ? want : 'admin') : conf?.url ? real(conf) : null;
 const OFFICE = { name: 'Meneer Mahmoud Alaswany', phone: '201092444750' };
-let uid, who = null, view = null, open = null, run = 0, fresh = 0, poll, mask = null;      // mask: the person through whose eyes the office is looking
+let uid, who = null, view = null, open = null, run = 0, fresh = 0, poll, mask = null, stuck = false;      // stuck: there was no connection to open with; mask: the person through whose eyes the office is looking
 const hash = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; } };
 const clearHash = () => history.replaceState(null, '', location.pathname + location.search);
 
@@ -32,7 +34,7 @@ const gate = door({ app, api, office: OFFICE, bar: demoBar, enter, clearHash, wh
 
 /* ---- inside ---- */
 async function enter() {
-  const mine = ++run; clearInterval(poll);
+  const mine = ++run; clearInterval(poll); stuck = false;
   if (!uid) { who = view = null; return gate.signIn(); }
   gate.loading();
   try {
@@ -44,7 +46,7 @@ async function enter() {
     const v = await (w.role === 'admin' ? office : desk)({ api, me: w, openFile, out, lookAs, redraw: () => draw(false) }); if (mine !== run) return;
     view = v; fresh = Date.now(); if (/^new/.test(hash())) clearHash(); bellSync(api, v.push?.()).catch(() => {});
     await route();
-  } catch (e) { if (mine === run) gate.trouble(e); }
+  } catch (e) { if (mine === run) { stuck = !api.demo && offline(e); gate.trouble(e); } }
 }
 function wait() {
   const look = async loud => { const w = await api.who(); if (w.role !== 'waiting') { clearInterval(poll); await enter(); } else if (loud) toast('لسه مستني الموافقة.'); };
@@ -104,8 +106,13 @@ async function openFile(f) {
   catch (e) { tab?.close(); toast(errText(e), true); }
 }
 
+/* no connection: look again every few seconds, and open as soon as there is one */
+const there = () => limit(api.ping(), 6000).catch(() => false), knock = async () => { if (stuck && document.visibilityState === 'visible' && await there() && stuck) location.reload(); };
+setInterval(() => { if (stuck) knock(); }, 4000);
+
 /* ---- keep up with what others changed ---- */
 async function catchUp() {
+  if (stuck && document.visibilityState === 'visible') return knock();
   if (document.visibilityState !== 'visible') { open?.flush(); return; }
   if (!view || open || mask || Date.now() - fresh < 60000 || $('dialog[open]') || /^(mark|import|account|settings|door)/.test(hash()) || document.activeElement?.matches('input,textarea,select')) return;
   fresh = Date.now();
@@ -117,12 +124,19 @@ else {
   const boot = () => {
     const r = hash();
     if (/^go-/.test(r)) return gate.claim(r.slice(3));
-    if (r === 'forgot') { ++run; clearInterval(poll); document.querySelectorAll('dialog[open]').forEach(d => d.close()); return gate.forgot(); }
+    if (r === 'app' && alone()) clearHash();                          // inside the app already
+    else if (r === 'forgot' || r === 'app') { ++run; clearInterval(poll); document.querySelectorAll('dialog[open]').forEach(d => d.close()); return r === 'app' ? gate.getApp() : gate.forgot(); }
     if (!uid && /^new(-[a-z0-9-]+)?$/.test(r)) { ++run; return gate.signUp(r.slice(4)); }
     return enter();
   };
-  api.on(id => { if (id === uid) return; uid = id; if (!id && open) { open.leave().catch(() => {}); open = null; } view = null; boot(); });
-  addEventListener('hashchange', () => { if (/^(go-|forgot$)/.test(hash()) || !uid || !view) boot(); else route(); });
+  /* a pass that has to be renewed first keeps a phone without a connection waiting: say so */
+  const until = api.demo ? 0 : api.kept(); let waits = [];
+  const cut = () => { if (uid || stuck) return; stuck = true; gate.trouble({ code: 'slow' }); }, look = () => there().then(yes => { if (!yes && waits.length) cut(); });
+  if (until) { gate.loading(); waits = [setTimeout(look, 7000), setTimeout(cut, 30000)]; if (navigator.onLine === false) cut(); else if (until < Date.now() + 9e4) look(); }
+  api.on((id, lost) => { waits.forEach(clearTimeout); waits = []; if (lost) return cut(); if (id === uid) return; uid = id; if (!id && open) { open.leave().catch(() => {}); open = null; } view = null; boot(); });
+  addEventListener('hashchange', () => { if (/^(go-|(forgot|app)$)/.test(hash()) || !uid || !view) boot(); else route(); });
   document.addEventListener('visibilitychange', catchUp);
-  addEventListener('online', () => open?.flush());
+  /* nothing half done that a reload would throw away */
+  keepFresh(() => !open && !mask && !$('dialog[open]') && !document.activeElement?.matches('input,textarea,select') && (view || ![...document.querySelectorAll('.door input')].some(i => i.value)));
+  addEventListener('online', () => { if (stuck) knock(); else open?.flush(); });
 }

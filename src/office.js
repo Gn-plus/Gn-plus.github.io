@@ -12,7 +12,7 @@ import { accounts } from './accounts.js';
 import { calendar } from './calendar.js';
 import { fingerNotice, fingerPanel } from './finger.js';
 import { bellPanel } from './remind.js';
-import { onHomeScreen } from './shell.js';
+import { appNotice, appPanel } from './phone.js';
 
 const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
@@ -87,7 +87,7 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
         g ? done ? h('a.tag.good', { href: `#mark/${g.id}/${now}` }, 'الحضور اتسجل') : h('a.btn.pri.sm', { href: `#mark/${g.id}/${now}` }, 'سجّل الحضور') : o.link && link(o.link, 'btn sm', 'ادخل'));
     };
     return [
-      h('div.hello', null, h('h1', null, `أهلًا يا ${first(me.name)}`), h('p.under', null, longDay(now))), fingerNotice(api, me),
+      h('div.hello', null, h('h1', null, `أهلًا يا ${first(me.name)}`), h('p.under', null, longDay(now))), appNotice(api.demo) || fingerNotice(api, me),
       h('div.quick', null, lib.picker('', 'ارفع ملفات'), button('', [icon('people'), 'ضيف طالب'], () => editPerson('student')), button('', [icon('calendar'), 'ميعاد جديد'], () => cal.edit({ day: now })), button('', [icon('horn'), 'نزّل إعلان'], () => writeNews()), button('', [icon('wall'), 'مجموعة جديدة'], () => editGroup()), h('a.btn', { href: '#accounts' }, icon('key'), 'الحسابات')),
       setup(),
       h('div.duo', null,
@@ -404,7 +404,7 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
         })),
         bellPanel(api, 'قبل مواعيدك اللي في التقويم.'), fingerPanel(api, me, 'شغّلها على الموبايل والكمبيوتر، لأن حساب الإدارة مفيش حد يبعتله لينك جديد.'),
         h('section.panel', null, h('h2', null, 'الباسورد بتاعك'), passwordForm(api)),
-        h('section.panel', null, h('h2', null, 'نسخة من البيانات'), h('p', null, 'نزّلها كل فترة واحتفظ بيها عندك.'), h('div.row', null, button('', [icon('sheet'), 'الطلبة والانستراكتورز (Excel)'], exportPeople), button('', 'كل البيانات', () => save(JSON.stringify(S, null, 1), `gn-plus-${iso()}.json`, 'application/json')))), onHomeScreen()))];
+        h('section.panel', null, h('h2', null, 'نسخة من البيانات'), h('p', null, 'نزّلها كل فترة واحتفظ بيها عندك.'), h('div.row', null, button('', [icon('sheet'), 'الطلبة والانستراكتورز (Excel)'], exportPeople), button('', 'كل البيانات', () => save(JSON.stringify(S, null, 1), `gn-plus-${iso()}.json`, 'application/json')))), appPanel(api.demo)))];
   }
   function save(text, name, type) { const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name }); document.body.append(a); a.click(); a.remove(); }
   function exportPeople() {

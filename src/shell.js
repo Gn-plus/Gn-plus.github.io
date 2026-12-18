@@ -1,5 +1,5 @@
 /* The walls around every page: a menu at the side on a computer, a bar at the bottom on a phone. */
-import { h, mount, button, icon, first, avatar } from './ui.js';
+import { h, mount, icon, first, avatar } from './ui.js';
 import { logo, crest } from './shared.js';
 
 const ROLE = { admin: 'الإدارة', instructor: 'انستراكتور', student: 'طالب' };
@@ -19,18 +19,6 @@ export function shell(app, { bar, nav, tab, body, who, out, me = 'account' }) {
       h('header.top', null, h('a.mark', { href: '#', 'aria-label': 'GN+\u200e الرئيسية' }, sign()), h('a.to-me', { href: '#' + me, 'aria-label': 'حسابي' }, avatar(who.name))),
       h('div.band'), h('main.wrap', null, body)),
     h('nav.dock', { 'aria-label': 'أقسام المنصة' }, main.map(item), more && h('a', { href: '#more', 'aria-current': tab === 'more' || side.some(on) ? 'page' : null }, icon(more.i), h('span', null, more.t), badge(more.n)))));
-}
-
-/* an icon of its own on the phone: Android offers it, on an iPhone it takes three taps */
-let offer = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; });
-addEventListener('appinstalled', () => { offer = null; });
-export function onHomeScreen() {
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  if (matchMedia('(display-mode:standalone)').matches || navigator.standalone || (!offer && !ios)) return null;
-  const box = h('section.panel', null, h('h2', null, 'المنصة على شاشة موبايلك'), offer ? [h('p', null, 'هتفتح بأيقونة لوحدها زي أي تطبيق.'), button('', [icon('phone'), 'ضيفها للشاشة'], async () => { offer.prompt(); if ((await offer.userChoice).outcome === 'accepted') { offer = null; box.remove(); } })]
-    : h('p', null, 'من Safari دوس زرار المشاركة، وبعدها «إضافة إلى الشاشة الرئيسية». هتفتح بأيقونة لوحدها زي أي تطبيق.'));
-  return box;
 }
 
 /* what does not fit in the bar at the bottom */

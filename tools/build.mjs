@@ -4,6 +4,10 @@
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import QR from 'qrcode';
+
+/* where the platform lives: the code for the camera carries this address. After a move change it here, in app/ and in db/accounts.js */
+const SITE = 'https://mahmoudsparrow1.github.io/';
 
 const at = p => new URL('../' + p, import.meta.url), path = p => at(p).pathname;
 mkdirSync(at('assets/fonts'), { recursive: true });
@@ -15,5 +19,12 @@ await build({ stdin: { contents: ['style', 'tableau'].map(f => readFileSync(at(`
 
 /* a new name for every version, so phones never mix an old file with a new one */
 const tag = f => createHash('sha256').update(readFileSync(at(f))).digest('hex').slice(0, 8);
-writeFileSync(at('index.html'), readFileSync(at('src/index.html'), 'utf8').replace(/\{\{([^}]+)\}\}/g, (_, f) => `${f}?v=${tag(f)}`));
+const named = f => `${f}?v=${tag(f)}`, page = readFileSync(at('src/index.html'), 'utf8').replace(/\{\{([^}]+)\}\}/g, (_, f) => named(f));
+writeFileSync(at('index.html'), page);
+writeFileSync(at('assets/qr.svg'), await QR.toString(SITE + '#app', { type: 'svg', errorCorrectionLevel: 'M', margin: 2, color: { dark: '#0F2350', light: '#ffffff' } }));
+
+/* what the app keeps on the phone: everything the first page needs */
+const shell = ['assets/app.js', 'assets/style.css', 'config.js'], still = ['el-messiri-arabic', 'el-messiri-latin', 'readex-pro-arabic', 'readex-pro-latin'].map(f => `assets/fonts/${f}.woff2`).concat('assets/icon.svg', 'assets/icon-192.png');
+const sw = readFileSync(at('src/sw.js'), 'utf8'), all = createHash('sha256').update(sw + page); for (const f of [...shell, ...still]) all.update(readFileSync(at(f)));
+writeFileSync(at('sw.js'), sw.replace('{{version}}', all.digest('hex').slice(0, 10)).replace('{{files}}', JSON.stringify([...shell.map(named), ...still])).replace('{{mark}}', named('assets/app.js')));
 console.log('app', (readFileSync(at('assets/app.js')).length / 1024).toFixed(0), 'KB, style', (readFileSync(at('assets/style.css')).length / 1024).toFixed(0), 'KB');

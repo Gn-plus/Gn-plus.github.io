@@ -1,9 +1,10 @@
 /* The front door: signing in, asking for an account, a forgotten password, picking a new one, waiting for the office.
    Beside it hangs a tile tableau that follows the clock: painted by day, lit up at night. */
-import { $, h, mount, field, form, button, doer, link, wa, first, toast, errText, limit, phoneOf, showPhone, icon, nm, no } from './ui.js';
+import { $, h, mount, field, form, button, doer, link, wa, first, toast, errText, offline, limit, phoneOf, showPhone, icon, nm, no } from './ui.js';
 import { logo, crest } from './shared.js';
 import { tableau } from './tableau.js';
 import { able, known, ready, touch } from './finger.js';
+import { alone, appCard, installer } from './phone.js';
 
 const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1'];
 /* the greeting of the hour, in the two languages of the house */
@@ -57,7 +58,7 @@ export function door({ app, api, office, bar, enter, leave, clearHash, who, away
         const r = await touch(api); if (r.token) try { return await api.signInWith(r.token); } catch (e) { console.error(e); }
         location.hash = 'go-' + r.code;                                // the finger was right all the same: a new password opens the door too
       })), h('p.or', null, h('span', null, 'أو بالباسورد'))],
-      word, h('p.help', null, h('a', { href: '#forgot' }, 'نسيت الباسورد؟')));
+      word, h('p.help', null, h('a', { href: '#forgot' }, 'نسيت الباسورد؟'), !alone() && h('a', { href: '#app' }, 'نزّل التطبيق')));
     facts().then(() => { if (hello.isConnected && office.hello) { mount(hello, office.hello); hello.hidden = false; } }).catch(() => {});
   }
   /* whoever forgot the password picks a new one after a fingerprint, or lets the office know that a link is wanted */
@@ -77,6 +78,8 @@ export function door({ app, api, office, bar, enter, leave, clearHash, who, away
         : h('p.lead', null, 'اكتب رقم موبايلك، وهيوصلك لينك على واتساب تختار منه باسورد جديد.'),
       wish, h('p.help', null, h('a', { href: '#' }, 'رجوع')));
   }
+  /* the page that goes round: how to get the app on this very phone */
+  const getApp = () => { trial = false; paint({ low: true }, h('h1', null, 'تطبيق GN+\u200e'), h('p.lead', null, 'كورساتك ومواعيدك من أيقونة على موبايلك. مجاني، ومن غير متجر.'), appCard(), installer(), h('p.help', null, h('a', { href: '#' }, 'افتح المنصة من المتصفح'))); };
   /* what the office wrote for the front door */
   async function facts(want, logos) {
     const d = await limit(api.door(want, logos)); for (const k of ['name', 'phone', 'hello']) if (d.office?.[k]) office[k] = d.office[k];
@@ -132,6 +135,6 @@ export function door({ app, api, office, bar, enter, leave, clearHash, who, away
   const stopped = () => paint({ sign: who()?.academy }, h('h1', null, 'حسابك واقف دلوقتي'), h('p.lead', null, 'كلم الإدارة عشان يرجع. شغلك كله محفوظ.'), h('div.stack', null, link(say(`أهلًا، أنا ${name()}. حسابي على منصة GN+\u200e واقف.`), 'btn pri wide', icon('chat'), 'كلم الإدارة على واتساب'), button('text', 'ادخل بحساب تاني', () => api.signOut())));
   const soon = roles => paint({}, h('h1', null, 'منصة GN+\u200e'), h('p.lead', null, 'المنصة لسه بتتجهز. شوف شكلها ببيانات وهمية:'), h('div.stack', null, roles.map(([r, t], i) => h('a.btn.wide', { href: `?demo=${r}`, cls: i ? '' : 'pri' }, t))));
   const loading = () => { if ($('.front', app)) return; mount(app, h('div.load', { role: 'status' }, logo(), h('p', null, 'ثانية واحدة…'))); };
-  const trouble = e => { console.error(e); paint({}, h('h1', null, 'الصفحة مفتحتش'), h('p.lead', null, errText(e)), button('pri wide', 'جرّب تاني', () => enter())); };
-  return { signIn, signUp, forgot, claim, waiting, stopped, soon, loading, trouble, toast };
+  const trouble = e => { const cut = offline(e); if (!cut) console.error(e); paint({ sign: card() }, h('h1', null, cut ? 'مفيش اتصال' : 'الصفحة مفتحتش'), h('p.lead', null, cut ? 'المنصة هتفتح لوحدها أول ما النت يرجع.' : errText(e)), h('div.stack', null, button('pri wide', 'جرّب تاني', () => cut ? location.reload() : enter()))); };
+  return { signIn, signUp, forgot, getApp, claim, waiting, stopped, soon, loading, trouble, toast };
 }

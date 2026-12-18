@@ -7,10 +7,14 @@ const must = ({ data, error }) => { if (error) throw error; return data; };
 const cut = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n));      // an address can only be so long
 const person = p => { if (p && 'user_id' in p) { p.login = !!p.user_id; delete p.user_id; } return p; };
 
+const KEPT = 'gn:auth';                                                 // where the pass of who is signed in stays on this phone
 export function real({ url, key }) {
-  const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'gn:auth' } });
+  const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: KEPT } });
   const bucket = () => sb.storage.from('files');
   const rpc = async (fn, args) => must(await sb.rpc(fn, args));
+  const kept = () => { try { return JSON.parse(localStorage.getItem(KEPT)).expires_at * 1000 || 1; } catch { return 0; } };      // until when the pass that is kept here is good; 0: none
+  /* is there a way to the database at all? needs nobody to be signed in */
+  const ping = () => fetch(`${url}/rest/v1/rpc/ping`, { method: 'POST', headers: { apikey: key, 'content-type': 'application/json' }, body: '{}' }).then(r => r.ok, () => false);
   const token = async () => (await sb.auth.getSession()).data.session?.access_token;
 
   async function fn(name, body) {
@@ -23,7 +27,8 @@ export function real({ url, key }) {
 
   return {
     demo: false,
-    on: cb => sb.auth.onAuthStateChange((ev, s) => setTimeout(() => cb(s?.user?.id ?? null, ev))),
+    /* cut: somebody is signed in here, but without a connection the pass could not be renewed */
+    on: cb => sb.auth.onAuthStateChange((ev, s) => setTimeout(() => cb(s?.user?.id ?? null, !s && ev === 'INITIAL_SESSION' && kept() > 0))), kept, ping,
     async signIn(phone, password) { must(await sb.auth.signInWithPassword({ email: `${phoneOf(phone)}@gnplus.invalid`, password })); },
     async signInWith(token) { must(await sb.auth.verifyOtp({ token_hash: token, type: 'email' })); },      // what a fingerprint brought
     signOut: () => sb.auth.signOut({ scope: 'local' }),

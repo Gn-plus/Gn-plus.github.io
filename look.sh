@@ -26,5 +26,7 @@ adb uninstall $APP
 # the other way in: installing from Chrome itself. It offers that after half a minute and a tap
 adb shell am start -a android.intent.action.VIEW -d 'https://gn-plus.github.io/?x=1#app' com.android.chrome > /dev/null; sleep 12; shot 8-page; adb shell input tap 540 1000; sleep 33; adb shell input tap 540 1000; sleep 5; shot 9-page
 tap 'ثبّت التطبيق' 9-page && { sleep 6; shot 10-offer; tap 'Install' 10-offer || tap 'Add' 10-offer; sleep 30; shot 11-after; adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell input swipe 540 1900 540 500 250; sleep 4; shot 12-drawer; adb shell pm list packages | grep -i webapk; }
+# the old address sends people on
+adb shell am start -a android.intent.action.VIEW -d 'https://mahmoudsparrow1.github.io/?y=1#new' com.android.chrome > /dev/null; sleep 14; shot 13-old-address
 adb logcat -d | grep -E 'ActivityTaskManager: (START|Displayed)|OriginVerif|TWALauncher|TWAProvider|FATAL|Caused by|WebApk' | cut -c1-260 | tail -80 > seen/log.txt
 exit 0

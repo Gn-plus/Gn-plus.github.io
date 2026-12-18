@@ -1,0 +1,14 @@
+[
+ {
+  "relation": [
+   "delegate_permission/common.handle_all_urls"
+  ],
+  "target": {
+   "namespace": "android_app",
+   "package_name": "com.gnplus.academy",
+   "sha256_cert_fingerprints": [
+    "E9:F2:06:47:66:46:65:D8:77:6C:97:31:6E:E3:26:F6:14:6F:81:7F:16:89:A6:FE:CD:A9:F7:D8:93:4B:3C:5E"
+   ]
+  }
+ }
+]

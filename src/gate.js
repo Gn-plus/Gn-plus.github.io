@@ -1,0 +1,83 @@
+/* The front door: signing in, asking for an account, picking a password, waiting for the office.
+   Beside it hangs a tile tableau that follows the clock: painted by day, lit up at night. */
+import { $, h, mount, field, form, pick, button, doer, link, wa, first, toast, errText, limit, phoneOf, showPhone, icon, no } from './ui.js';
+import { logo } from './shared.js';
+import { tableau } from './tableau.js';
+
+const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1'];
+/* the greeting of the hour, in the two languages of the house */
+const GREET = { morning: ['Goedemorgen', 'Guten Morgen', 'صباح الخير'], day: ['Goedemiddag', 'Guten Tag', 'نهارك سعيد'], evening: ['Goedenavond', 'Guten Abend', 'مساء الخير'] };
+const hour = () => new Date().getHours(), part = () => hour() >= 5 && hour() < 12 ? 'morning' : hour() >= 12 && hour() < 18 ? 'day' : 'evening';
+const phone = matchMedia('(max-width:899px)');
+
+function speak(list) {
+  const s = window.speechSynthesis; if (!s) return;
+  s.cancel();
+  for (const [text, lang] of list) { const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = .85; const v = s.getVoices().find(v => v.lang.replace('_', '-').startsWith(lang.slice(0, 2))); if (v) u.voice = v; s.speak(u); }
+}
+function picture() {
+  const [nl, de, ar] = GREET[part()], night = part() === 'evening', hear = 'speechSynthesis' in window, box = h('div.pic-in');
+  const paint = () => mount(box, tableau({ night, wide: phone.matches }));
+  paint(); phone.addEventListener('change', () => box.isConnected && paint());
+  return h('div.pic', { cls: night ? 'night' : '' }, box,
+    h(hear ? 'button.groet' : 'div.groet', { ...(hear ? { type: 'button', onclick: () => speak([[nl, 'nl-NL'], [de, 'de-DE']]) } : {}) },
+      h('span.nl', { lang: 'nl' }, nl), h('span.de', { lang: 'de' }, de), h('span.ar', null, hear && icon('sound'), ar)));
+}
+
+export function door({ app, api, office, bar, enter, leave, clearHash, name }) {
+  const say = text => wa(office.phone, text);
+  /* the picture stays where it is while the page beside it changes */
+  function paint({ low, menu } = {}, ...body) {
+    let f = $('.front', app); const fresh = !f;
+    if (fresh) { f = h('div.front', null, h('main.door', null, h('div.door-top', null, logo()), h('div.door-in'), h('footer.door-foot', null, h('span', null, 'إدارة GN+\u200e: ', h('bdi', { lang: 'nl', dir: 'ltr' }, office.name)), link(wa(office.phone), '', showPhone(office.phone)))), picture()); mount(app, bar?.(), f); }
+    f.classList.toggle('low', !!low);
+    mount($('.door-in', f), menu && h('nav.switch', { 'aria-label': 'الدخول أو حساب جديد' }, [['', 'دخول', 'in'], ['new', 'حساب جديد', 'new']].map(([r, t, k]) => h('a', { href: '#' + r, 'aria-current': k === menu ? 'page' : null }, t))), body);
+    if (!fresh) { scrollTo(0, 0); const t = $('.door h1', f); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); } }
+  }
+  const passField = (label, isNew) => field(label, { type: 'password', sign: 'lock', autocomplete: isNew ? 'new-password' : 'current-password', required: true, dir: 'ltr', ...(isNew ? { minLength: 8, maxLength: 72 } : {}) }, isNew && '8 حروف أو أرقام على الأقل.');
+  const phoneField = () => field('رقم الموبايل', { type: 'tel', sign: 'phone', inputMode: 'tel', autocomplete: 'username', name: 'username', required: true, dir: 'ltr', maxLength: 22, placeholder: '01012345678' });
+
+  function signIn() {
+    const tel = phoneField(), pass = passField('الباسورد');
+    paint({ menu: 'in' }, h('h1', null, 'أهلًا بيك في GN+\u200e'), h('p.lead', null, 'ادخل برقم موبايلك والباسورد.'),
+      form('دخول', () => api.signIn(tel.value, pass.input.value), tel, pass),
+      h('details.help', null, h('summary', null, 'نسيت الباسورد؟'), h('p', null, 'الإدارة تبعتلك لينك تختار منه باسورد جديد.'), link(say('أهلًا، نسيت الباسورد بتاع منصة GN+\u200e. ممكن لينك جديد؟'), 'btn sm', icon('chat'), 'اطلب اللينك على واتساب')));
+  }
+
+  function signUp(kind) {
+    const full = field('الاسم بالكامل', { sign: 'user', autocomplete: 'name', required: true, minLength: 2, maxLength: 80 }), tel = phoneField(), pass = passField('اختار باسورد', true);
+    const level = field('المستوى', { tag: 'select', options: [['', 'لسه مش عارف'], ...LEVELS.map(x => [x, x])] }), teach = field('بتدرّس إيه', { maxLength: 60, placeholder: 'هولندي A1-B1' }), note = field('رسالة للإدارة', { maxLength: 300, placeholder: 'اسم المجموعة أو الميعاد' }, 'اختياري.');
+    const trap = h('input', { name: 'site', tabIndex: -1, autocomplete: 'off', 'aria-hidden': 'true', cls: 'trap' });
+    const turn = k => { level.hidden = k !== 'student'; teach.hidden = k === 'student'; teach.input.required = k !== 'student'; };
+    const role = pick('نوع الحساب', [['student', [icon('people'), 'طالب']], ['instructor', [icon('teacher'), 'انستراكتور']]], kind, turn); role.classList.add('roles'); turn(kind);
+    paint({ menu: 'new', low: true }, h('h1', null, 'اعمل حسابك'), h('p.lead', null, 'الإدارة بتراجع الطلب، وبعدها حسابك بيفتح.'), form('اعمل الحساب', async () => {
+      if (!/^\d{8,15}$/.test(phoneOf(tel.value))) throw { error: 'phone' };
+      const pupil = role.value === 'student';
+      await api.account('join', { kind: role.value, name: full.value, phone: tel.value, password: pass.input.value, level: pupil ? level.value : teach.value, note: note.value, site: trap.value });
+      clearHash(); await api.signIn(tel.value, pass.input.value);
+    }, role, full, tel, pass, level, teach, note, trap));
+  }
+
+  async function claim(code) {
+    await leave(); loading();
+    let p; try { p = await limit(api.account('hello', { code })); }
+    catch (e) {
+      const dead = e.error === 'link';
+      paint({}, h('h1', null, dead ? 'اللينك مش شغال' : 'اللينك مفتحش'), h('p.lead', null, errText(e)), h('div.stack', null, dead ? link(say('أهلًا، لينك منصة GN+\u200e بتاعي انتهى. ممكن لينك جديد؟'), 'btn pri wide', icon('chat'), 'اطلب لينك جديد على واتساب') : button('pri wide', 'جرّب تاني', () => claim(code)), h('a.btn.wide', { href: '#' }, 'صفحة الدخول')));
+      return;
+    }
+    const user = h('input', { type: 'text', autocomplete: 'username', value: p.phone, readOnly: true, tabIndex: -1, 'aria-hidden': 'true', cls: 'trap' }), pass = passField(p.again ? 'الباسورد الجديد' : 'اختار باسورد', true);
+    paint({}, h('h1', null, `أهلًا يا ${first(p.name)}`), h('p.lead', null, p.again ? 'اختار باسورد جديد لحسابك.' : 'فاضل خطوة واحدة وحسابك يفتح.', ' بعد كده الدخول برقم ', showPhone(p.phone), '.'),
+      form('احفظ وادخل', async () => { const r = await api.account('claim', { code, password: pass.input.value }); clearHash(); await api.signIn(r.phone, pass.input.value); }, user, pass));
+  }
+
+  function waiting(look) {
+    paint({}, h('h1', null, 'طلبك وصل'), h('ol.steps', null, [['done', 'سجلت بياناتك'], ['now', 'الإدارة بتراجع الطلب'], ['', 'المنصة بتفتح هنا لوحدها']].map(([c, t]) => h('li', { cls: c }, h('span', { 'aria-hidden': 'true' }, c === 'done' && icon('check')), t))),
+      h('div.stack', null, link(say(`أهلًا، أنا ${name()}. سجلت على منصة GN+\u200e ومستني الموافقة.`), 'btn pri wide', icon('chat'), 'فكّر الإدارة على واتساب'), doer('wide', 'شوف لو وافقوا', () => look(true)), button('text', 'ادخل بحساب تاني', () => api.signOut())));
+  }
+  const stopped = () => paint({}, h('h1', null, 'حسابك واقف دلوقتي'), h('p.lead', null, 'كلم الإدارة عشان يرجع. شغلك كله محفوظ.'), h('div.stack', null, link(say(`أهلًا، أنا ${name()}. حسابي على منصة GN+\u200e واقف.`), 'btn pri wide', icon('chat'), 'كلم الإدارة على واتساب'), button('text', 'ادخل بحساب تاني', () => api.signOut())));
+  const soon = roles => paint({}, h('h1', null, 'منصة GN+\u200e'), h('p.lead', null, 'المنصة لسه بتتجهز. شوف شكلها ببيانات وهمية:'), h('div.stack', null, roles.map(([r, t], i) => h('a.btn.wide', { href: `?demo=${r}`, cls: i ? '' : 'pri' }, t))));
+  const loading = () => { if ($('.front', app)) return; mount(app, h('div.load', { role: 'status' }, logo(), h('p', null, 'ثانية واحدة…'))); };
+  const trouble = e => { console.error(e); paint({}, h('h1', null, 'الصفحة مفتحتش'), h('p.lead', null, errText(e)), button('pri wide', 'جرّب تاني', () => enter())); };
+  return { signIn, signUp, claim, waiting, stopped, soon, loading, trouble, toast };
+}

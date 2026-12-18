@@ -88,6 +88,26 @@ create table public.ledger (
 );
 create index on public.ledger (person_id);
 
+create table public.courses (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(title) between 1 and 80),
+  lang text not null default 'nl' check (lang in ('nl', 'de', 'en')),
+  level text not null default 'A1' check (char_length(level) <= 10),
+  about text not null default '' check (char_length(about) <= 500),
+  units jsonb not null default '[]' check (jsonb_typeof(units) = 'array'),   -- [{"id":"k3f9","t":"Thema 1: Hallo"}], in order
+  audience text not null default 'groups' check (audience in ('all', 'groups', 'staff')),
+  shown boolean not null default true,
+  pos int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create table public.course_groups (
+  course_id uuid not null references public.courses (id) on delete cascade,
+  group_id uuid not null references public.groups (id) on delete cascade,
+  primary key (course_id, group_id)
+);
+create index on public.course_groups (group_id);
+
 create table public.files (
   id uuid primary key default gen_random_uuid(),
   kind text not null check (kind in ('html', 'file', 'link')),
@@ -102,8 +122,12 @@ create table public.files (
   audience text not null default 'all' check (audience in ('all', 'groups', 'staff')),
   shown boolean not null default true,
   created_at timestamptz not null default now(),
+  course_id uuid references public.courses (id) on delete cascade,
+  unit text not null default '',                                     -- the id of a unit of that course
+  pos int not null default 0,
   check ((kind = 'link') = (url is not null) and (kind = 'link') = (path is null))
 );
+create index on public.files (course_id);
 
 create table public.file_groups (
   file_id uuid not null references public.files (id) on delete cascade,
@@ -124,6 +148,7 @@ create table public.study (                                           -- what a 
   misses jsonb not null default '{}',
   data text check (char_length(data) <= 500000),
   saved_at bigint not null default 0,
+  finished boolean not null default false,
   primary key (file_id, person_id)
 );
 create index on public.study (person_id);
@@ -200,12 +225,25 @@ create or replace function app.pid() returns uuid
 language sql stable security definer set search_path = '' as $$
   select id from public.people where user_id = (select auth.uid()) and status = 'active'
 $$;
--- may the person who is asking see this file?
+-- may the person who is asking see this course?
+create or replace function app.sees_course(c uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select app.is_admin() or exists (
+    select 1 from public.courses x join public.people p on p.id = app.pid()
+    where x.id = c and x.shown and case p.kind
+      when 'instructor' then x.audience in ('all', 'staff') or exists (
+        select 1 from public.course_groups cg join public.groups g on g.id = cg.group_id
+        where cg.course_id = x.id and g.instructor_id = p.id)
+      else x.audience = 'all' or (x.audience = 'groups' and exists (
+        select 1 from public.course_groups cg join public.members m on m.group_id = cg.group_id
+        where cg.course_id = x.id and m.person_id = p.id)) end)
+$$;
+-- and this file? Inside a course both have to allow it: "all" on the file then means everybody in the course
 create or replace function app.sees(f uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select app.is_admin() or exists (
     select 1 from public.files x join public.people p on p.id = app.pid()
-    where x.id = f and x.shown and case p.kind
+    where x.id = f and x.shown and (x.course_id is null or app.sees_course(x.course_id)) and case p.kind
       when 'instructor' then x.audience in ('all', 'staff') or exists (
         select 1 from public.file_groups fg join public.groups g on g.id = fg.group_id
         where fg.file_id = x.id and g.instructor_id = p.id)
@@ -230,7 +268,7 @@ $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['people', 'groups', 'members', 'sessions', 'ledger', 'files', 'file_groups', 'study', 'study_days', 'requests', 'invites'] loop
+  foreach t in array array['people', 'groups', 'members', 'sessions', 'ledger', 'courses', 'course_groups', 'files', 'file_groups', 'study', 'study_days', 'requests', 'invites'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
     execute format('grant all on public.%I to service_role', t);
@@ -267,17 +305,28 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   if not app.is_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
   return jsonb_build_object(
-    'people', (select coalesce(jsonb_agg((to_jsonb(p) - 'user_id') || jsonb_build_object('login', p.user_id is not null)), '[]') from public.people p),
+    'people', (select coalesce(jsonb_agg((to_jsonb(p) - 'user_id') || jsonb_build_object('login', p.user_id is not null,
+        'invited', (select i.expires_at - interval '14 days' from public.invites i where i.person_id = p.id))), '[]') from public.people p),
     'groups', (select coalesce(jsonb_agg(to_jsonb(g) || jsonb_build_object('members',
         (select coalesce(jsonb_agg(m.person_id), '[]') from public.members m where m.group_id = g.id))), '[]') from public.groups g),
     -- every session counts for the pay, but the marks of old ones are left out to keep this light
     'sessions', (select coalesce(jsonb_agg(case when s.day > current_date - 400 then to_jsonb(s) else to_jsonb(s) - 'att' end), '[]') from public.sessions s),
     'ledger', (select coalesce(jsonb_agg(to_jsonb(l)), '[]') from public.ledger l),
+    'courses', (select coalesce(jsonb_agg(to_jsonb(c) || jsonb_build_object('groups',
+        (select coalesce(jsonb_agg(x.group_id), '[]') from public.course_groups x where x.course_id = c.id))), '[]') from public.courses c),
     'files', (select coalesce(jsonb_agg(to_jsonb(f) || jsonb_build_object('groups',
         (select coalesce(jsonb_agg(x.group_id), '[]') from public.file_groups x where x.file_id = f.id))), '[]') from public.files f),
     'requests', (select coalesce(jsonb_agg(to_jsonb(r) - 'user_id'), '[]') from public.requests r),
     'study', (select coalesce(jsonb_agg(to_jsonb(s) - 'data' - 'saved_at'), '[]') from public.study s),
     'days', (select coalesce(jsonb_agg(to_jsonb(d)), '[]') from public.study_days d where d.day > current_date - 15));
+end $$;
+
+-- put files in the order given
+create or replace function public.arrange_files(ids uuid[]) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not app.is_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
+  update public.files f set pos = o.n from unnest(ids) with ordinality as o(id, n) where f.id = o.id;
 end $$;
 
 -- accept somebody who signed up: tie the login to the record the office already has, or make one
@@ -351,10 +400,15 @@ begin
           'sessions', (select coalesce(jsonb_agg(jsonb_build_object('day', s.day, 'topic', s.topic, 'minutes', s.minutes, 'att', s.att) order by s.day desc), '[]')
                        from public.sessions s where s.group_id = g.id and s.day > current_date - 200))), '[]')
        from public.groups g where g.instructor_id = me.id and g.open) end,
+    'courses', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'title', c.title, 'lang', c.lang, 'level', c.level, 'about', c.about, 'units', c.units,
+          'staff', me.kind <> 'student' and c.audience = 'staff') order by c.pos, c.created_at), '[]')
+       from public.courses c where app.sees_course(c.id)),
     'files', (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'kind', f.kind, 'title', f.title, 'folder', f.folder, 'note', f.note, 'path', f.path,
-          'name', f.name, 'size', f.size, 'url', f.url, 'created_at', f.created_at,
+          'name', f.name, 'size', f.size, 'url', f.url, 'created_at', f.created_at, 'course_id', f.course_id, 'unit', f.unit, 'pos', f.pos,
+          'staff', me.kind <> 'student' and f.audience = 'staff',
           'groups', (select coalesce(jsonb_agg(x.group_id), '[]') from public.file_groups x where x.file_id = f.id),
-          'study', (select jsonb_build_object('minutes', s.minutes, 'pct', s.pct, 'last_at', s.last_at) from public.study s where s.file_id = f.id and s.person_id = me.id))
+          'study', (select jsonb_build_object('minutes', s.minutes, 'pct', s.pct, 'last_at', s.last_at, 'finished', s.finished, 'quizzes', s.quizzes, 'misses', s.misses)
+                    from public.study s where s.file_id = f.id and s.person_id = me.id))
           order by f.created_at desc), '[]')
        from public.files f where app.sees(f.id)),
     'taught', case when me.kind <> 'student' then
@@ -409,6 +463,14 @@ begin
   insert into public.study (file_id, person_id, data, saved_at) values (f, me, work, at)
   on conflict (file_id, person_id) do update set data = excluded.data, saved_at = excluded.saved_at, last_at = now();
 end $$;
+-- tick a file off, or take the tick away
+create or replace function public.mark_done(f uuid, yes boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := app.student_of(f);
+begin
+  insert into public.study (file_id, person_id, finished) values (f, me, coalesce(yes, true))
+  on conflict (file_id, person_id) do update set finished = excluded.finished, last_at = now();
+end $$;
 create or replace function public.track(f uuid, opened boolean default false, mins int default 0, done numeric default null,
   points jsonb default null, quiz jsonb default null, wrong jsonb default null) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -418,11 +480,11 @@ begin
      or coalesce(jsonb_typeof(points), 'array') <> 'array' or coalesce(jsonb_typeof(quiz), 'array') <> 'array' or coalesce(jsonb_typeof(wrong), 'object') <> 'object' then
     raise exception 'too much' using errcode = '22023';
   end if;
-  insert into public.study as s (file_id, person_id, opens, minutes, pct, items, quizzes, misses)
-  values (f, me, coalesce(opened, false)::int, m, case when done is not null then least(greatest(done, 0), 1) end, coalesce(points, '[]'), coalesce(quiz, '[]'), app.add_counts(coalesce(wrong, '{}'), '{}'))
+  insert into public.study as s (file_id, person_id, opens, minutes, pct, items, quizzes, misses, finished)
+  values (f, me, coalesce(opened, false)::int, m, case when done is not null then least(greatest(done, 0), 1) end, coalesce(points, '[]'), coalesce(quiz, '[]'), app.add_counts(coalesce(wrong, '{}'), '{}'), coalesce(done, 0) >= 1)
   on conflict (file_id, person_id) do update set
     opens = s.opens + excluded.opens, minutes = s.minutes + excluded.minutes, last_at = now(),
-    pct = coalesce(excluded.pct, s.pct),
+    pct = coalesce(excluded.pct, s.pct), finished = s.finished or excluded.finished,
     items = case when points is null then s.items else excluded.items end,
     quizzes = (select coalesce(jsonb_agg(t.q order by t.n), '[]') from (
       select e.q, e.n from jsonb_array_elements(s.quizzes || excluded.quizzes) with ordinality as e(q, n) order by e.n desc limit 30) t),
@@ -438,10 +500,10 @@ revoke execute on all functions in schema app from public, anon;
 grant execute on all functions in schema app to authenticated, service_role;
 revoke execute on function public.loose_login(text) from public, anon, authenticated;
 grant execute on function public.loose_login(text) to service_role;
-revoke execute on function public.ping(), public.whoami(), public.admin_all(), public.approve(uuid, text, uuid), public.make_invite(uuid), public.home(),
-  public.save_session(uuid, date, int, text, jsonb), public.load_study(uuid), public.save_study(uuid, text, bigint),
+revoke execute on function public.ping(), public.whoami(), public.admin_all(), public.arrange_files(uuid[]), public.approve(uuid, text, uuid), public.make_invite(uuid), public.home(),
+  public.save_session(uuid, date, int, text, jsonb), public.load_study(uuid), public.save_study(uuid, text, bigint), public.mark_done(uuid, boolean),
   public.track(uuid, boolean, int, numeric, jsonb, jsonb, jsonb) from public, anon;
-grant execute on function public.whoami(), public.admin_all(), public.approve(uuid, text, uuid), public.make_invite(uuid), public.home(),
-  public.save_session(uuid, date, int, text, jsonb), public.load_study(uuid), public.save_study(uuid, text, bigint),
+grant execute on function public.whoami(), public.admin_all(), public.arrange_files(uuid[]), public.approve(uuid, text, uuid), public.make_invite(uuid), public.home(),
+  public.save_session(uuid, date, int, text, jsonb), public.load_study(uuid), public.save_study(uuid, text, bigint), public.mark_done(uuid, boolean),
   public.track(uuid, boolean, int, numeric, jsonb, jsonb, jsonb) to authenticated;
 grant execute on function public.ping() to anon, authenticated;

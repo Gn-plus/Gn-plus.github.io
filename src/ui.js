@@ -31,6 +31,13 @@ const I = {
   back: '<path d="m9 5 7 7-7 7"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>',
   up: '<path d="M12 16V5m-5 5 5-5 5 5M5 19h14"/>', prev: '<path d="m9 5 7 7-7 7"/>', next: '<path d="m15 5-7 7 7 7"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
+  higher: '<path d="m6 15 6-6 6 6"/>', lower: '<path d="m6 9 6 6 6-6"/>', more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/>', trash: '<path d="M5 7h14M9.5 7V4h5v3M7 7l1 13h8l1-13"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/>',
+  home: '<path d="M4 11 12 4l8 7v9h-5.5v-6h-5v6H4z"/>', book: '<path d="M5 19.5V5a2 2 0 0 1 2-2h12v18H6.5A1.5 1.5 0 0 1 5 19.5zm0 0A1.5 1.5 0 0 1 6.5 18H19M9 7.5h6"/>', people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5c2 .8 3.2 2.7 3.5 5.5"/>',
+  teacher: '<path d="M16 15h5V4H3v5"/><circle cx="8.5" cy="12" r="2.8"/><path d="M3 21c.4-3.2 2.4-4.8 5.5-4.8S13.6 17.8 14 21M13 8.5h4"/>', wall: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>', key: '<circle cx="8" cy="15.5" r="4.5"/><path d="m11.3 12.2 8.2-8.2M16 7.5l3 3"/>',
+  wallet: '<path d="M18 8V4H6.5a2.2 2.2 0 0 0 0 4.4H20V20H6.5a2.2 2.2 0 0 1-2.2-2.2V6.2M16 14.2h.01"/>', gear: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.6-4.5 3.6-7 8-7s7.4 2.5 8 7"/>', chart: '<path d="M5 20v-8M12 20V4M19 20v-5"/>',
+  out: '<path d="M13 4h6v16h-6M14 12H4M8 8l-4 4 4 4"/>', folder: '<path d="M3.5 5.5v13h17v-10H12L9.8 5.5z"/>', lesson: '<path d="M3.5 5h17v11.5h-17zM8.5 20.5h7"/><path d="m10.5 8.2 4 2.5-4 2.5z"/>', doc: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>', audio: '<path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3"/>',
+  video: '<path d="M3.5 6.5h12v11h-12zM15.5 10.5l5-3v9l-5-3"/>', image: '<path d="M3.5 5h17v14h-17zM4 17l5-4 3.5 2.5L16 12l4.5 4"/><circle cx="9" cy="9.5" r="1.3"/>', sheet: '<path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14"/>', link: '<path d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.7-5.7l-1.3 1.3M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/>', box: '<path d="M4.5 9v11h15V9M3 4h18v5H3zM10 13h4"/>',
+  lock: '<path d="M5 10.5h14v10H5zM8 10.5V8a4 4 0 0 1 8 0v2.5"/>', phone: '<path d="M7 2.5h10v19H7zM11 18.5h2"/>', chat: '<path d="m4 20 1.3-4A8 8 0 1 1 8.3 19z"/>', alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/>', sound: '<path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
 };
 export const icon = n => draw(`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`);
 
@@ -40,6 +47,7 @@ export const W = {
   student: n => count(n, 'طالب واحد', 'طالبين', 'طلبة', 'طالب'), teacher: n => count(n, 'انستراكتور واحد', '2 انستراكتورز', 'انستراكتورز', 'انستراكتور'),
   group: n => count(n, 'مجموعة واحدة', 'مجموعتين', 'مجموعات', 'مجموعة'), file: n => count(n, 'ملف واحد', 'ملفين', 'ملفات', 'ملف'),
   session: n => count(n, 'حصة واحدة', 'حصتين', 'حصص', 'حصة'), time: n => count(n, 'مرة واحدة', 'مرتين', 'مرات', 'مرة'),
+  course: n => count(n, 'كورس واحد', 'كورسين', 'كورسات', 'كورس'), unit: n => count(n, 'وحدة واحدة', 'وحدتين', 'وحدات', 'وحدة'), quiz: n => count(n, 'محاولة واحدة', 'محاولتين', 'محاولات', 'محاولة'),
 };
 export const mins = n => n < 1 ? 'أقل من دقيقة' : n < 60 ? count(n, 'دقيقة', 'دقيقتين', 'دقايق', 'دقيقة')
   : `${count(Math.floor(n / 60), 'ساعة', 'ساعتين', 'ساعات', 'ساعة')}${n % 60 ? ` و${count(n % 60, 'دقيقة', 'دقيقتين', 'دقايق', 'دقيقة')}` : ''}`;
@@ -65,7 +73,10 @@ export function phoneOf(t) {
 export const showPhone = p => p ? h('bdi', { dir: 'ltr' }, /^201\d{9}$/.test(p) ? p.slice(1) : '+' + p) : '';
 export const wa = (phone, text) => `https://wa.me/${phoneOf(phone)}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 export const link = (href, cls, ...kids) => h('a', { href, cls, target: '_blank', rel: 'noopener' }, ...kids);
-export const nm = s => h('bdi', { dir: 'auto' }, typeof s === 'string' ? s.replace(/GN\+(?!\u200e)/g, 'GN+\u200e') : s);   // a title may be Dutch or Arabic, and the plus stays behind GN
+const plus = s => typeof s === 'string' ? s.replace(/GN\+(?!\u200e)/g, 'GN+\u200e') : s;                     // the plus stays behind GN
+export const nm = s => h('bdi', { dir: 'auto' }, plus(s));                                                // a title may be Dutch or Arabic
+export const say = s => /[\u0621-\u064a]/.test(s) ? h('span', null, plus(s)) : nm(s);                       // a sentence: Arabic leads, also when it opens with a Dutch name
+export const natural = (a, b) => a.localeCompare(b, 'nl', { numeric: true, sensitivity: 'base' });      // Thema 2 before Thema 10
 export const ltr = s => h('bdi', { dir: 'ltr' }, s);
 export const first = name => name.split(' ')[0];
 
@@ -90,7 +101,9 @@ const ERR = {
   self: 'مينفعش تمسح حسابك انت.', '42501': 'الحساب ده مش مسموحله بالخطوة دي.', '23505': 'الرقم ده متسجل قبل كده لحد تاني.', '23514': 'فيه خانة مكتوبة غلط. راجع البيانات.', P0001: 'لازم يفضل حساب إدارة واحد على الأقل.',
   P0002: 'الطلب ده اتعمل فيه حاجة قبل كده. حدّث الصفحة.', 'too-big': 'الملف أكبر من 50 ميجا. ارفعه على Drive أو YouTube وضيفه كلينك.', missing: 'الملف مش موجود. كلم الإدارة.', slow: OFFLINE,
 };
-export const errText = e => ERR[e?.error] || ERR[e?.code] || (e instanceof TypeError || navigator.onLine === false || /fetch|network/i.test(e?.message || '') ? OFFLINE : 'حصلت مشكلة. جرّب تاني.');
+/* a check in a form that did not pass: say it there and stop */
+export const no = say => { throw { error: 'say', say }; };
+export const errText = e => e?.say || ERR[e?.error] || ERR[e?.code] || (e instanceof TypeError || navigator.onLine === false || /fetch|network/i.test(e?.message || '') ? OFFLINE : 'حصلت مشكلة. جرّب تاني.');
 export const limit = (p, ms = 25000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error('slow'), { code: 'slow' })), ms))]);
 export async function busy(btn, work) {
   if (btn.disabled) return;
@@ -111,7 +124,7 @@ export async function copy(text, done = 'اتنسخ') {
 /* ---- forms ---- */
 let n = 0;
 export function field(label, props, hint) {
-  const id = 'f' + (++n), { tag = 'input', options, value, ...rest } = props;
+  const id = 'f' + (++n), { tag = 'input', options, value, sign, ...rest } = props;
   const input = h(tag, { id, 'aria-describedby': hint ? id + 'h' : null, ...rest });
   if (options) input.append(...options.map(([v, t]) => h('option', { value: v }, t)));
   if (value != null) input.value = value;
@@ -122,27 +135,28 @@ export function field(label, props, hint) {
     } }, icon('eye'));
     box = h('div.pw', null, input, b);
   }
+  if (sign) box = h('div.signed', null, icon(sign), box);
   const e = h('div.field', null, h('label', { htmlFor: id }, label), box, hint && h('p.hint', { id: id + 'h' }, hint));
   e.input = input;
   Object.defineProperty(e, 'value', { get: () => input.value.trim(), set: v => { input.value = v; } });
   return e;
 }
-const group = (label, box) => { const id = 'g' + (++n); box.setAttribute('aria-labelledby', id); return h('div.field', null, h('span.lab', { id }, label), box); };
-/* pick many; `solo` is a choice that stands alone, like "everyone" */
-export function chips(label, options, chosen, { solo, change } = {}) {
+const group = (label, box, hint) => { const id = 'g' + (++n); box.setAttribute('aria-labelledby', id); return h('div.field', null, h('span.lab', { id }, label), box, hint && h('p.hint', null, hint)); };
+/* pick many; `solo` are choices that stand alone, like "everyone" */
+export function chips(label, options, chosen, { solo = [], change, hint } = {}) {
   const on = new Set(chosen), all = [];
   const paint = () => all.forEach(([id, b]) => b.setAttribute('aria-pressed', on.has(id)));
   const box = h('div.chips', { role: 'group' }, options.map(o => {
     const b = h('button.chip', { type: 'button', onclick() {
       if (on.has(o.id)) on.delete(o.id);
-      else { if (solo) o.id === solo ? on.clear() : on.delete(solo); on.add(o.id); }
+      else { if (solo.includes(o.id)) on.clear(); else solo.forEach(x => on.delete(x)); on.add(o.id); }
       paint(); change?.([...on]);
     } }, o.name);
     all.push([o.id, b]); return b;
   }));
   paint();
-  const e = label ? group(label, box) : box;
-  Object.defineProperty(e, 'value', { get: () => [...on] });
+  const e = label ? group(label, box, hint) : box;
+  Object.defineProperty(e, 'value', { get: () => [...on], set: v => { on.clear(); v.forEach(x => on.add(x)); paint(); } });
   return e;
 }
 /* pick one */
@@ -159,8 +173,15 @@ export function pick(label, options, value, change) {
   return e;
 }
 export function form(submit, work, ...kids) {
-  const go = h('button.btn.pri.wide', { type: 'submit' }, submit);
-  return h('form', { onsubmit(e) { e.preventDefault(); busy(go, work); } }, kids, go);
+  const go = h('button.btn.pri.wide', { type: 'submit' }, submit), err = h('p.err', { role: 'alert', hidden: true });
+  const f = h('form', { oninput: () => { err.hidden = true; }, async onsubmit(e) {
+    e.preventDefault(); if (go.disabled) return;
+    err.hidden = true; go.disabled = true; go.setAttribute('aria-busy', 'true');
+    try { await work(); }
+    catch (x) { if (!x?.error) console.error(x); mount(err, icon('alert'), h('span', null, errText(x))); err.hidden = false; err.scrollIntoView?.({ block: 'nearest' }); }
+    finally { go.disabled = false; go.removeAttribute('aria-busy'); }
+  } }, kids, err, go);
+  return f;
 }
 
 /* ---- dialogs ---- */
@@ -182,6 +203,17 @@ export const ask = (title, text, ok, danger) => new Promise(res => {
   d.classList.add('small');
   d.addEventListener('close', () => res(yes));
 });
+/* a short list of things to do with one item */
+export function actions(title, list) {
+  const d = sheet(title, h('div.acts', null, list.filter(Boolean).map(([ic, text, work, cls]) => h('button.act', { type: 'button', cls, onclick: () => { d.close(); Promise.resolve(work()).catch(e => toast(errText(e), true)); } }, icon(ic), text))));
+  d.classList.add('small'); return d;
+}
+/* initials on a little tile; the colour belongs to the name */
+export function avatar(name, cls = '') {
+  const w = String(name || '؟').replace(/GN\+/g, '').split(/\s+/).filter(Boolean).map(x => x.replace(/^ال(?=..)/, '')), t = [...new Set([w[0], w.length > 1 && w.at(-1)])].filter(Boolean).map(x => [...x][0]).join('\u200c');
+  return h('span.av', { 'aria-hidden': 'true', cls: `av${[...String(name)].reduce((a, c) => a + c.charCodeAt(0), 0) % 4} ${cls}` }, t);
+}
+export const meter = (v, of, label) => h('div.meter', { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': of, 'aria-valuenow': v, 'aria-label': label }, h('i', { vars: { v: of ? v / of : 0 } }));
 export const tag = (text, cls) => h('span.tag', { cls }, text);
 export const empty = (text, ...more) => h('div.empty', null, h('p', null, text), more);
 export const kv = rows => h('dl.kv', null, rows.filter(Boolean).map(([k, v]) => [h('dt', null, k), h('dd', null, v)]));

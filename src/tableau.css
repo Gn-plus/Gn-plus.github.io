@@ -1,0 +1,60 @@
+/* the painted tiles on the front door */
+.tableau{
+ --p-lucht:#FBFDFF;--p-wolk:#E9F0FA;--p-krul:#7F9CCD;--p-lijn:#21468B;--p-a:#21468B;--p-b:#A9C1E5;--p-c:#4F74B5;--p-d:#D9E5F6;--p-steen:#FBFDFF;--p-raam:#FBFDFF;--p-roede:#21468B;--p-deur:#0F2350;
+ --p-molen:#E4EDF9;--p-kap:#21468B;--p-zeil:#FBFDFF;--p-hek:#4F74B5;--p-hout:#21468B;--p-pan:#4F74B5;--p-water:#D3E1F5;--p-golf:#7F9CCD;--p-oever:#A9C1E5;--p-blad:#4F74B5;--p-kelk:#21468B;--p-kruin:#7F9CCD;--p-voeg:#C6D8ED;
+ display:block;width:100%;height:100%;stroke-linejoin:round;stroke-linecap:round;
+}
+.tableau.nacht{
+ --p-lucht:#132C5C;--p-krul:#8FB0E6;--p-lijn:#E7F0FD;--p-a:#2C56A6;--p-b:#0D2048;--p-c:#4B78C8;--p-d:#1C3E7D;--p-steen:#C9DAF4;--p-raam:#FFC56B;--p-roede:#7A3F00;--p-deur:#0A1A3B;
+ --p-molen:#244A91;--p-kap:#0D2048;--p-zeil:#E7F0FD;--p-hek:#8FB0E6;--p-hout:#0D2048;--p-pan:#0D2048;--p-water:#0D2048;--p-golf:#4B78C8;--p-oever:#1C3E7D;--p-blad:#4B78C8;--p-kelk:#E7F0FD;--p-kruin:#1C3E7D;--p-voeg:#0A1D42;
+}
+.tableau path,.tableau circle{stroke-width:2.4}
+.tableau :is(.lucht){fill:var(--p-lucht)}
+.tableau :is(.wolk,.krul){stroke:var(--p-krul);fill:none}
+.tableau .wolk{fill:var(--p-wolk)}
+.tableau :is(.meeuw,.lijn,.balk,.mast){stroke:var(--p-lijn);fill:none}
+.tableau .gevel{stroke:var(--p-lijn)}
+.tableau .a{fill:var(--p-a)}.tableau .b{fill:var(--p-b)}.tableau .c{fill:var(--p-c)}.tableau .d{fill:var(--p-d)}
+.tableau .raam{fill:var(--p-raam);stroke:var(--p-lijn);stroke-width:1.6}
+.tableau .roede{stroke:var(--p-roede);stroke-width:1.2;fill:none}
+.tableau .lijst{stroke:var(--p-lijn);fill:none;stroke-width:2}
+.tableau .deur{fill:var(--p-deur);stroke:var(--p-lijn);stroke-width:1.8}
+.tableau .knop{fill:var(--p-raam);stroke:none}
+.tableau .pleister{fill:var(--p-steen);stroke:var(--p-lijn);stroke-width:2.4}
+.tableau .hout{stroke:var(--p-hout);stroke-width:5;fill:none}
+.tableau .pan{fill:var(--p-pan);stroke:var(--p-lijn)}
+.tableau .leien{stroke:var(--p-lijn);stroke-width:1.4;fill:none;stroke-dasharray:9 5;opacity:.7}
+.tableau .dijk{fill:var(--p-oever);stroke:var(--p-lijn)}
+.tableau .molen{fill:var(--p-molen);stroke:var(--p-lijn)}
+.tableau .riet{stroke:var(--p-hek);stroke-width:1.4;fill:none}
+.tableau .kap{fill:var(--p-kap);stroke:var(--p-lijn)}
+.tableau .stelling{stroke:var(--p-lijn);stroke-width:2.2;fill:none}
+.tableau .roe{stroke:var(--p-lijn);stroke-width:5}
+.tableau .zeil{fill:var(--p-zeil);stroke:none;opacity:.82}
+.tableau .hek{stroke:var(--p-hek);stroke-width:1.6;fill:none}
+.tableau .as{fill:var(--p-kap);stroke:var(--p-lijn)}
+.tableau .kade{fill:var(--p-b)}
+.tableau .water{fill:var(--p-water)}
+.tableau .golf{stroke:var(--p-golf);fill:none;stroke-width:2}
+.tableau .zeil2{fill:var(--p-zeil);stroke:var(--p-lijn)}
+.tableau .romp{fill:var(--p-a);stroke:var(--p-lijn)}
+.tableau .boord{stroke:var(--p-b);fill:none}
+.tableau .vlag{fill:#AE1C28;stroke:none}
+.tableau .oever{fill:var(--p-oever);stroke:var(--p-lijn)}
+.tableau .steel{stroke:var(--p-blad);stroke-width:4;fill:none}
+.tableau .blad{fill:var(--p-blad);stroke:var(--p-lijn);stroke-width:1.6}
+.tableau .kelk{fill:var(--p-kelk);stroke:var(--p-lijn)}
+.tableau .nerf{stroke:var(--p-golf);stroke-width:1.5;fill:none}
+.tableau .rode{fill:#AE1C28}
+.tableau .fiets{stroke:var(--p-lijn);fill:none}
+.tableau .fiets :is(circle,path){stroke-width:2.2}
+.tableau .stam{stroke:var(--p-lijn);stroke-width:4;fill:none}
+.tableau .kruin{fill:var(--p-kruin);stroke:var(--p-lijn)}
+.tableau .ster{fill:#E7F0FD}
+.tableau .ster path{stroke:none}
+.tableau .maan{fill:#FFE3B0;stroke:none}
+.tableau .mat{fill:#21468B}.tableau .glans{fill:#fff}
+.tableau.nacht .mat{fill:#000}.tableau.nacht .glans{fill:#6E97DD;opacity:.05}
+.tableau .voeg{stroke:var(--p-voeg);stroke-width:3;fill:none}
+.wieken{animation:draai 48s linear infinite}
+@keyframes draai{to{transform:rotate(360deg)}}

@@ -1,10 +1,18 @@
 /* Pieces used by the office, the instructors and the students alike. */
-import { h, draw, icon, at, iso, dayFrom, DAY, longDay, mins, mount, nm, bytes, link, W, pick, field, form, doer, button, toast } from './ui.js';
+import { h, draw, icon, at, iso, dayFrom, DAY, longDay, mins, mount, nm, natural, link, W, pick, field, form, doer, button, toast } from './ui.js';
 import LOGO from './logo.svg';
 
 export const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 export const LANG = { nl: 'هولندي', de: 'ألماني', en: 'إنجليزي' };
-export const logo = () => { const e = draw(LOGO); e.setAttribute('role', 'img'); e.setAttribute('aria-label', 'GN+'); e.classList.add('logo'); return e; };
+const hint = text => /deutsch|duits|german|[أا]لماني|lektion|kapitel/i.test(text) ? 'de' : /english|engels|[إا]نج?ليزي/i.test(text) ? 'en' : /nederlands|dutch|هولندي|thema|taal compleet|kleurrijker/i.test(text) ? 'nl' : null;
+export const langOf = text => hint(text) || 'nl';
+/* what a name says about the course: { lang, level }, as far as it says so */
+export function readCourse(text) {
+  const tally = {}; for (const m of text.matchAll(/(?:^|[^a-z0-9])([abc][0-2])(?![a-z0-9])/gi)) { const l = m[1].toUpperCase(); tally[l] = (tally[l] || 0) + 1; }
+  const level = Object.entries(tally).sort((a, b) => b[1] - a[1])[0]?.[0], lang = hint(text); return { ...(level ? { level } : {}), ...(lang ? { lang } : {}) };
+}
+let copies = 0;                                                        // two logos on one page may not share the name of their clip
+export const logo = () => { const e = draw(LOGO.replace(/\blg\b/g, 'lg' + ++copies)); e.setAttribute('role', 'img'); e.setAttribute('aria-label', 'GN+'); e.classList.add('logo'); return e; };
 
 /* the sign of a group: a Delft tile with its level */
 const CORNER = '<path class="k" d="M0 0C7 .8 11 4.5 11.5 11.5 4.5 11 .8 7 0 0z"/><path class="l" d="M0 15c4.5 0 8.5-1.5 9.5-4M15 0c0 4.5-1.5 8.5-4 9.5"/><circle class="k" cx="14.5" cy="14.5" r="1.2"/>';
@@ -87,13 +95,14 @@ export function attendance({ group, members, sessions, day, save, back }) {
 /* ---- study chart: one column a day ---- */
 export function activity(values, unit = mins) {                       // [[day, minutes], …] oldest first
   const top = Math.max(...values.map(v => v[1]), 1), all = values.reduce((a, v) => a + v[1], 0), read = h('p.read', { 'aria-live': 'polite' });
-  const rest = () => mount(read, all ? ['المجموع ', h('b', null, unit(all))] : 'مفيش مذاكرة في المدة دي.');
+  if (!all) return h('p.read', null, 'مفيش مذاكرة في آخر أسبوعين.');
+  const rest = () => mount(read, 'المجموع ', h('b', null, unit(all)));
   const tell = ([d, m]) => mount(read, longDay(d), ': ', h('b', null, m ? unit(m) : 'مفيش'));
   rest();
   return h('div', null, read,
     h('div.cols', { onmouseleave: rest }, values.map(v => h('button', { type: 'button', 'aria-label': `${longDay(v[0])}: ${v[1] ? unit(v[1]) : 'مفيش'}`, onmouseenter: () => tell(v), onfocus: () => tell(v), onclick: () => tell(v), onblur: rest }, h('i', { vars: { v: v[1] / top } })))),
     h('div.axis', { 'aria-hidden': 'true' }, h('span', null, 'من أسبوعين'), h('span', null, 'النهارده')),
-    all > 0 && h('details.tbl', null, h('summary', null, 'اعرضها جدول'), h('table', null, h('tr', null, h('th', null, 'اليوم'), h('th', null, 'المذاكرة')),
+    h('details.tbl', null, h('summary', null, 'اعرضها جدول'), h('table', null, h('tr', null, h('th', null, 'اليوم'), h('th', null, 'المذاكرة')),
       [...values].reverse().filter(v => v[1]).map(v => h('tr', null, h('td', null, longDay(v[0])), h('td', null, unit(v[1])))))));
 }
 export const lastDays = n => Array.from({ length: n }, (_, i) => dayFrom(i + 1 - n));
@@ -106,25 +115,38 @@ export function mistakes(study) {
 }
 
 /* ---- files ---- */
-const EXT = { html: 'درس', htm: 'درس', pdf: 'PDF', doc: 'Word', docx: 'Word', xls: 'Excel', xlsx: 'Excel', ppt: 'PPT', pptx: 'PPT', mp3: 'صوت', m4a: 'صوت', wav: 'صوت', ogg: 'صوت', mp4: 'فيديو', mov: 'فيديو', webm: 'فيديو', jpg: 'صورة', jpeg: 'صورة', png: 'صورة', webp: 'صورة', zip: 'ZIP' };
 export const ext = name => /\.([a-z0-9]{1,5})$/i.exec(name || '')?.[1].toLowerCase() || '';
-export const kindOf = f => f.kind === 'link' ? 'لينك' : f.kind === 'html' ? 'درس' : EXT[ext(f.name)] || 'ملف';
-export const badge = f => h('span.kind', { cls: f.kind }, kindOf(f));
-export const folders = files => [...new Set(files.map(f => f.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar', { numeric: true }));
-
-/* files as instructors and students see them, folder by folder */
-export function shelf(files, open, side = () => null) {
-  if (!files.length) return h('p.empty', null, 'لسه مفيش ملفات مفتوحة ليك.');
-  return ['', ...folders(files)].map(d => {
-    const list = files.filter(f => f.folder === d); if (!list.length) return null;
-    return h('section', null, d && h('h2.fold', null, nm(d)), h('ul.list', null, list.map(f => h('li', null, h('button.item', { type: 'button', onclick: () => open(f) },
-      badge(f), h('span.grow', null, h('b', null, nm(f.title)), h('small', null, side(f) || f.note || (f.kind === 'file' ? bytes(f.size) : ''))), icon('next'))))));
-  });
+const LOOK = {};
+for (const [list, ic, name] of [['pdf', 'doc', 'PDF'], ['doc docx odt rtf txt', 'doc', 'مستند'], ['xls xlsx csv ods', 'sheet', 'جدول'], ['ppt pptx odp', 'image', 'عرض'], ['mp3 m4a wav ogg aac', 'audio', 'صوت'], ['mp4 mov webm', 'video', 'فيديو'], ['jpg jpeg png webp gif', 'image', 'صورة'], ['zip rar 7z', 'box', 'ملف مضغوط']]) for (const e of list.split(' ')) LOOK[e] = [ic, name];
+/* a link that can be shown inside the platform: { src, site } */
+export function embed(url) {
+  let u; try { u = new URL(url); } catch { return null; }
+  const host = u.hostname.replace(/^(www|m|music)\./, '');
+  const yt = host === 'youtu.be' ? u.pathname.slice(1) : /^youtube(-nocookie)?\.com$/.test(host) ? u.searchParams.get('v') || /^\/(?:shorts|embed|live)\/([\w-]+)/.exec(u.pathname)?.[1] : null;
+  if (yt && /^[\w-]{6,20}$/.test(yt)) return { src: `https://www.youtube-nocookie.com/embed/${yt}?rel=0`, site: 'YouTube' };
+  const gd = host === 'drive.google.com' && /^\/file\/d\/([\w-]+)/.exec(u.pathname)?.[1];
+  return gd ? { src: `https://drive.google.com/file/d/${gd}/preview`, site: 'Google Drive' } : null;
 }
-export const tiles = (groups, sub) => h('ul.wall', null, groups.map(g => h('li', null, h('a', { href: '#group/' + g.id }, tile(g.level), h('b', null, nm(g.name)), h('small', null, sub(g))))));
-export const zoom = g => g.link && link(g.link, 'btn', 'افتح Zoom');
+const look = f => f.kind === 'html' ? ['lesson', 'درس تفاعلي'] : f.kind === 'link' ? embed(f.url) ? ['video', 'فيديو'] : ['link', 'لينك'] : LOOK[ext(f.name)] || ['doc', 'ملف'];
+export const kindOf = f => look(f)[1];
+export const sign = f => { const [ic] = look(f); return h('span.sign', { cls: ic }, icon(ic)); };
 /* a phone can show these itself; the rest is downloaded */
 export const viewable = f => /\.(pdf|jpe?g|png|webp|gif|mp3|m4a|wav|ogg|mp4|webm|txt)$/i.test(f.name || '');
+
+/* ---- courses ---- */
+export const inOrder = list => [...list].sort((a, b) => (a.pos || 0) - (b.pos || 0) || natural(a.title, b.title));
+/* a course cut into its units, [{ id, t, files }]; what belongs to none of them comes last */
+export function units(c, files) {
+  const mine = files.filter(f => f.course_id === c.id), known = new Set(c.units.map(u => u.id)), rest = inOrder(mine.filter(f => !known.has(f.unit)));
+  const out = c.units.map(u => ({ ...u, files: inOrder(mine.filter(f => f.unit === u.id)) }));
+  return rest.length ? [...out, { id: '', t: c.units.length ? 'ملفات عامة' : '', files: rest }] : out;
+}
+export const isDone = f => !!f.study && (f.study.finished || f.study.pct >= 1);
+export const byLevel = (a, b) => (a.pos || 0) - (b.pos || 0) || a.lang.localeCompare(b.lang) * -1 || natural(a.level, b.level) || natural(a.title, b.title);
+export const courseCard = (c, sub, ...more) => h('li', null, h('a.course', { href: '#course/' + c.id }, tile(c.level), h('span.grow', null, h('b', null, nm(c.title)), h('small', null, sub), more)));
+
+export const tiles = (groups, sub) => h('ul.wall', null, groups.map(g => h('li', null, h('a', { href: '#group/' + g.id }, tile(g.level), h('b', null, nm(g.name)), h('small', null, sub(g))))));
+export const zoom = g => g.link && link(g.link, 'btn', 'افتح Zoom');
 
 export function passwordForm(api) {
   const now = field('الباسورد الحالي', { type: 'password', autocomplete: 'current-password', required: true, dir: 'ltr' }), next = field('الباسورد الجديد', { type: 'password', autocomplete: 'new-password', required: true, minLength: 8, dir: 'ltr' }, '8 حروف أو أكتر.');

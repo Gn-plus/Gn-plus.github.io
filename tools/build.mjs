@@ -11,7 +11,7 @@ for (const f of ['el-messiri', 'readex-pro']) for (const s of ['arabic', 'latin'
   copyFileSync(at(`node_modules/@fontsource-variable/${f}/files/${f}-${s}-wght-normal.woff2`), at(`assets/fonts/${f}-${s}.woff2`));
 
 await build({ entryPoints: [path('src/main.js')], outfile: path('assets/app.js'), bundle: true, minify: true, format: 'esm', target: ['es2021', 'safari15'], charset: 'utf8', legalComments: 'none', loader: { '.svg': 'text' } });
-await build({ entryPoints: [path('src/style.css')], outfile: path('assets/style.css'), minify: true, target: ['safari15'] });
+await build({ stdin: { contents: ['style', 'tableau'].map(f => readFileSync(at(`src/${f}.css`), 'utf8')).join('\n'), loader: 'css' }, outfile: path('assets/style.css'), minify: true, target: ['safari15'] });
 
 /* a new name for every version, so phones never mix an old file with a new one */
 const tag = f => createHash('sha256').update(readFileSync(at(f))).digest('hex').slice(0, 8);

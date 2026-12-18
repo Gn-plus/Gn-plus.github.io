@@ -8,11 +8,11 @@ const uid = () => Array.from({ length: 32 }, () => (rnd() * 16 | 0).toString(16)
 const day = n => dayFrom(-n);
 const wait = v => new Promise(r => setTimeout(() => r(v === undefined ? undefined : structuredClone(v)), 120));
 
-const person = (kind, name, i, more) => ({ id: uid(), kind, status: 'active', name, phone: '2010000' + String(10000 + i), email: '', level: '', rate: 0, note: '', since: day(int(20, 160)), created_at: new Date(Date.now() - 2e9).toISOString(), login: true, ...more });
+const person = (kind, name, i, more) => ({ id: uid(), kind, status: 'active', name, phone: '2010000' + String(10000 + i), email: '', level: '', rate: 0, note: '', since: day(int(20, 160)), created_at: new Date(Date.now() - 2e9).toISOString(), login: true, invited: null, ...more });
 const office = person('admin', 'محمود الأسواني', 0);
 const teachers = [['ريهام سعيد', 'هولندي A1-B1', 200], ['كريم نبيل', 'هولندي A1-A2', 180], ['سلمى فؤاد', 'ألماني A1-A2', 190]].map(([n, l, r], i) => person('instructor', n, i + 1, { level: l, rate: r, login: i < 2 }));
 const NAMES = 'سارة عادل,أحمد سامي,منة خالد,كريم فتحي,يوسف جمال,نورهان علي,عمر طارق,هدير مصطفى,محمد رضا,آية حسن,مروان شريف,ندى إبراهيم,حسام وليد,ريم أشرف,زياد ماهر,بسنت كمال,عبد الله صبري,دينا هشام,مازن أيمن,شهد ياسر,أمنية ربيع,طه محمود'.split(',');
-const pupils = NAMES.map((n, i) => person('student', n, i + 10, { level: i < 13 ? 'A1' : 'A2', login: i % 5 !== 4, status: i === 11 ? 'paused' : 'active' }));
+const pupils = NAMES.map((n, i) => person('student', n, i + 10, { level: i < 13 ? 'A1' : 'A2', login: i % 5 !== 4, invited: i % 10 === 4 ? new Date(Date.now() - 2 * DAY).toISOString() : null, status: i === 11 ? 'paused' : 'active' }));
 const slot = (d, t, m = 120) => ({ d, t, m }), today = new Date().getDay();
 const group = (name, lang, level, who, slots, list) => ({ id: uid(), name, lang, level, instructor_id: who.id, slots, link: 'https://zoom.us/j/0000000000', note: '', open: true, created_at: new Date(Date.now() - 60 * DAY).toISOString(), members: list.map(p => p.id) });
 const groups = [
@@ -25,36 +25,58 @@ const TOPICS = ['Thema 1: Hallo', 'Thema 2: De school', 'Geen of niet', 'Thema 3
 const sessions = groups.flatMap((g, i) => lessonsOn(g, day(34), day(1)).filter(l => !(i === 1 && l.day > day(6))).map((l, k) => ({ id: uid(), group_id: g.id, day: l.day, minutes: l.m, topic: g.lang === 'de' ? `Lektion ${k + 1}` : TOPICS[k % 6], att: Object.fromEntries(g.members.map(m => [m, rnd() < .8 ? 'p' : rnd() < .4 ? 'l' : 'a'])), instructor_id: g.instructor_id, rate: teachers.find(t => t.id === g.instructor_id).rate })));
 const ledger = pupils.flatMap((p, i) => [{ id: uid(), person_id: p.id, type: 'due', amount: 1500, day: day(28), note: 'اشتراك شهر' }, ...(i % 4 === 1 ? [{ id: uid(), person_id: p.id, type: 'payment', amount: 700, day: day(20), note: '' }] : i % 6 === 4 ? [] : [{ id: uid(), person_id: p.id, type: 'payment', amount: 1500, day: day(int(1, 24)), note: '' }])]);
 ledger.push({ id: uid(), person_id: teachers[0].id, type: 'payout', amount: 1200, day: day(3), note: 'تحويل' });
-const file = (kind, title, folder, name, size, audience = 'all', gs = [], url = null) => ({ id: uid(), kind, title, folder, note: '', path: url ? null : uid(), name, mime: '', size, url, audience, groups: gs, shown: true, created_at: new Date(Date.now() - int(1, 40) * DAY).toISOString() });
+const course = (title, lang, level, about, names, gs) => ({ id: uid(), title, lang, level, about, units: names.map((t, i) => ({ id: 'u' + (i + 1), t })), audience: 'groups', groups: gs.map(g => g.id), shown: true, pos: 0, created_at: new Date(Date.now() - 50 * DAY).toISOString() });
+const courses = [
+  course('هولندي A1', 'nl', 'A1', 'Taal Compleet A1 مع تمارين ومحادثات', ['Thema 1: Hallo', 'Thema 2: De school', 'Thema 3: Wonen', 'Thema 4: Eten en drinken'], groups.slice(0, 2)),
+  course('هولندي A2 كول سنتر', 'nl', 'A2', 'كلمات ومكالمات لشغل الكول سنتر', ['Thema 1: Verhuizen', 'Thema 2: Nederland', 'Aan de telefoon'], [groups[2]]),
+  course('ألماني A1', 'de', 'A1', '', ['Lektion 1: Hallo!', 'Lektion 2: Meine Familie'], [groups[3]]),
+];
+const at = {}, file = (c, unit, kind, title, name, size, more) => { const k = (c?.id || '') + unit; return { id: uid(), kind, title, folder: '', note: '', path: kind === 'link' ? null : uid(), name, mime: '', size, url: null, audience: 'all', groups: [], course_id: c?.id ?? null, unit: unit && 'u' + unit, pos: at[k] = (at[k] || 0) + 1, shown: true, created_at: new Date(Date.now() - int(11, 40) * DAY).toISOString(), ...more }; };
+const [A1, A2, DE] = courses, YT = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
 const files = [
-  file('html', 'تحضير محادثات A1-A2', 'محادثة', 'gesprek.html', 915120), file('html', 'Geen of niet?', 'جرامر', 'geen-niet.html', 48000),
-  file('file', 'Thema 2: De school', 'كتاب A1', 'thema2.pdf', 3400000, 'groups', [groups[0].id, groups[1].id]), file('file', 'Luisteren 3', 'استماع', 'luisteren3.mp3', 5200000, 'groups', [groups[2].id]),
-  file('link', 'فيديو النطق: de g en de ch', 'استماع', '', 0, 'all', [], 'https://www.youtube.com/'), file('file', 'خطة شرح A1', 'للانستراكتورز', 'plan-a1.docx', 88000, 'staff'),
+  file(A1, 1, 'html', 'Hallo, ik ben…', 'thema1-hallo.html', 915120), file(A1, 1, 'file', 'Woordenlijst Thema 1', 'thema1-woorden.pdf', 1400000), file(A1, 1, 'file', 'Luisteren 1', 'luisteren1.mp3', 5200000),
+  file(A1, 2, 'html', 'Geen of niet?', 'geen-niet.html', 48000), file(A1, 2, 'file', 'De school', 'thema2.pdf', 3400000), file(A1, 2, 'link', 'فيديو النطق: de g en de ch', '', 0, { url: YT }), file(A1, 2, 'file', 'إجابات Thema 2', 'antwoorden2.docx', 88000, { audience: 'staff' }),
+  file(A1, 3, 'html', 'Mijn huis', 'thema3-wonen.html', 120000), file(A1, 3, 'file', 'صور البيت', 'huis.jpg', 820000), file(A1, 4, 'html', 'In het restaurant', 'thema4.html', 96000, { created_at: new Date(Date.now() - DAY).toISOString() }),
+  file(A2, 1, 'html', 'Verhuizen', 'a2-thema1.html', 220000), file(A2, 2, 'file', 'Nederland', 'a2-thema2.pdf', 2100000), file(A2, 3, 'html', '50 woorden voor het callcenter', 'callcenter.html', 310000), file(A2, 3, 'file', 'مكالمة عميل زعلان', 'gesprek.mp3', 4100000),
+  file(DE, 1, 'html', 'Hallo! Ich bin…', 'lektion1.html', 180000), file(DE, 2, 'file', 'Meine Familie', 'lektion2.pdf', 900000),
+  file(null, '', 'html', 'تحضير محادثات A1-A2', 'gesprek.html', 915120, { audience: 'all' }), file(null, '', 'file', 'خطة شرح A1', 'plan-a1.docx', 88000, { audience: 'staff' }),
 ];
 const MISS = ['ترتيب الجملة', 'النفي', 'الماضي', 'أدوات التعريف', 'om … te', 'حروف الجر'];
 const study = [], days = [];
 pupils.forEach((p, i) => {
   if (!p.login || i % 7 === 5) return;
-  files.filter(f => f.kind === 'html').forEach((f, k) => { if (rnd() < .85 - k * .25) study.push({ file_id: f.id, person_id: p.id, opens: int(1, 8), minutes: int(6, 90), last_at: new Date(Date.now() - int(0, 8) * DAY).toISOString(), pct: int(1, 10) / 10,
-    items: k ? [] : [{ k: 't', label: 'مواضيع حضّرها', v: int(1, 14), of: 16 }, { k: 's', label: 'جمل نطقها صح', v: int(0, 50) }], quizzes: Array.from({ length: int(0, 4) }, (_, j) => ({ s: int(9, 20), n: 20, t: Date.now() - (6 - j) * DAY })), misses: Object.fromEntries(Array.from({ length: int(1, 4) }, () => [pick(MISS), int(1, 4)])) }); });
+  const open = files.filter(f => f.audience !== 'staff' && (!f.course_id || courses.find(c => c.id === f.course_id).groups.some(g => groups.find(x => x.id === g).members.includes(p.id))));
+  open.forEach((f, k) => { if (rnd() > .95 - k * .11) return; const html = f.kind === 'html', pct = html ? Math.min(10, int(3, 14)) / 10 : null;
+    study.push({ file_id: f.id, person_id: p.id, opens: int(1, 8), minutes: html ? int(6, 70) : int(0, 12), last_at: new Date(Date.now() - int(0, 8) * DAY).toISOString(), pct, finished: html ? pct >= 1 : rnd() < .6,
+      items: f.course_id ? [] : [{ k: 't', label: 'مواضيع حضّرها', v: int(1, 14), of: 16 }, { k: 's', label: 'جمل نطقها صح', v: int(0, 50) }], quizzes: html ? Array.from({ length: int(0, 3) }, (_, j) => ({ s: int(9, 20), n: 20, t: Date.now() - (6 - j) * DAY })) : [], misses: html ? Object.fromEntries(Array.from({ length: int(1, 3) }, () => [pick(MISS), int(1, 4)])) : {} }); });
   for (let d = 0; d < 14; d++) if (rnd() < .4) days.push({ person_id: p.id, day: day(d), minutes: int(5, 45) });
 });
 const requests = [{ id: uid(), kind: 'student', name: 'مصطفى حمدي', phone: '201000020001', level: 'A1', note: 'عايز ميعاد بالليل', created_at: new Date(Date.now() - 5e6).toISOString() }, { id: uid(), kind: 'instructor', name: 'هبة يسري', phone: '201000020002', level: 'هولندي A1-B2', note: '', created_at: new Date(Date.now() - DAY).toISOString() }];
-const S = { people: [office, ...teachers, ...pupils], groups, sessions, ledger, files, requests, study, days };
+const S = { people: [office, ...teachers, ...pupils], groups, sessions, ledger, courses, files, requests, study, days };
 
+/* something to look at and to hear */
+function sample(f) {
+  if (/jpg$/.test(f.name)) return new Blob(['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="800" height="600"><rect width="400" height="300" fill="#E3EDF8"/><path d="M110 270V130l90-80 90 80v140z" fill="#fff" stroke="#21468B" stroke-width="6" stroke-linejoin="round"/><path d="M180 270v-70h40v70M140 150h32v32h-32zM228 150h32v32h-32z" fill="#C6D8ED" stroke="#21468B" stroke-width="5"/><path d="M0 270h400v30H0z" fill="#21468B"/></svg>'], { type: 'image/svg+xml' });
+  if (!/mp3$/.test(f.name)) return new Blob(['<!doctype html><meta charset="utf-8"><body style="font:20px system-ui;padding:24px" dir="rtl">هنا بيفتح الملف نفسه.'], { type: 'text/html' });
+  const rate = 8000, notes = [392, 440, 494, 587], n = rate * 2, b = new DataView(new ArrayBuffer(44 + n)), text = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  text(0, 'RIFF'); b.setUint32(4, 36 + n, true); text(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, rate, true); b.setUint32(28, rate, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); text(36, 'data'); b.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) { const k = i / n * 4, p = k % 1; b.setUint8(44 + i, 128 + 60 * Math.sin(2 * Math.PI * notes[k | 0] * i / rate) * Math.min(1, p * 12) * (1 - p)); }
+  return new Blob([b], { type: 'audio/wav' });
+}
 const PAGE = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>Geen of niet?</title><style>body{font:18px/1.7 system-ui;margin:0 auto;padding:24px 20px;max-width:560px;color:#0f2350}h1{font-size:26px;margin:0}button{font:inherit;padding:10px 22px;border:2px solid #21468b;background:#fff;border-radius:4px;margin-inline-end:8px;color:inherit}.y{background:#e1f3e9;border-color:#17774a}.n{background:#fbe8e9;border-color:#ae1c28}fieldset{border:0;border-top:1px solid #c6d8ed;padding:16px 0;margin:0}legend{direction:ltr;font-weight:700;float:right;width:100%;text-align:left;margin-bottom:10px}</style></head><body><h1><bdi>Geen of niet?</bdi></h1><p>درس صغير للتجربة. أي ملف HTML ترفعه هيفتح كده جوه المنصة.</p><div id="q"></div><p id="r" role="status"></p><script>const Q=[['Ik heb ___ auto.','geen'],['Ik kom vandaag ___.','niet'],['Zij drinkt ___ koffie.','geen']];let ok=0,n=0,miss=[];Q.forEach(([t,a])=>{const f=document.createElement('fieldset');f.innerHTML='<legend lang="nl">'+t+'</legend>';['geen','niet'].forEach(w=>{const b=document.createElement('button');b.textContent=w;b.onclick=()=>{[...f.querySelectorAll('button')].forEach(x=>x.disabled=true);n++;if(w===a){ok++;b.className='y'}else{b.className='n';miss.push('النفي')}if(n===Q.length){r.textContent='نتيجتك '+ok+' من '+n+'.';window.MM&&MM.report({quiz:[ok,n],miss,pct:1})}};f.append(b)});q.append(f)})</${'script'}></body></html>`;
 
 /* what home() in the database returns, worked out here */
 function homeOf(me) {
   const pupil = me.kind === 'student', mine = S.groups.filter(g => g.open && (pupil ? g.members.includes(me.id) : g.instructor_id === me.id)), ids = mine.map(g => g.id);
-  const sees = f => f.shown && (f.audience === 'all' || (f.audience === 'staff' && !pupil) || (f.audience === 'groups' && f.groups.some(g => ids.includes(g))));
+  const lets = x => x.shown && (x.audience === 'all' || (x.audience === 'staff' && !pupil) || x.groups.some(g => ids.includes(g))), C = id => S.courses.find(c => c.id === id), sees = f => lets(f) && (!f.course_id || lets(C(f.course_id)));
   const last = (a, b) => b.day.localeCompare(a.day), crew = mine.flatMap(g => g.members);
   return {
     me: { id: me.id, name: me.name, kind: me.kind, level: me.level },
     groups: mine.map(({ id, name, lang, level, slots, link, note, members, instructor_id }) => ({ id, name, lang, level, slots, link, note,
       ...(pupil ? { instructor: S.people.find(p => p.id === instructor_id)?.name, sessions: S.sessions.filter(s => s.group_id === id && s.att[me.id]).sort(last).map(s => ({ day: s.day, topic: s.topic, minutes: s.minutes, mark: s.att[me.id] })) }
         : { members: S.people.filter(p => members.includes(p.id) && p.status === 'active').map(p => ({ id: p.id, name: p.name })), sessions: S.sessions.filter(s => s.group_id === id).sort(last) }) })),
-    files: S.files.filter(sees).map(f => ({ ...f, study: S.study.find(s => s.file_id === f.id && s.person_id === me.id) || null })),
+    courses: S.courses.filter(lets).map(({ id, title, lang, level, about, units, audience }) => ({ id, title, lang, level, about, units, staff: !pupil && audience === 'staff' })),
+    files: S.files.filter(sees).map(f => ({ ...f, staff: !pupil && f.audience === 'staff', study: S.study.find(s => s.file_id === f.id && s.person_id === me.id) || null })),
     taught: pupil ? null : S.sessions.filter(s => s.instructor_id === me.id).sort(last).map(s => ({ day: s.day, minutes: s.minutes, group_id: s.group_id })),
     study: pupil ? null : S.study.filter(s => crew.includes(s.person_id)),
   };
@@ -64,9 +86,10 @@ export function demo(role) {
   const me = role === 'student' ? pupils[0] : role === 'instructor' ? teachers[0] : office;
   let cb = () => {}, inside = true; const saved = {}, blobs = {};
   const set = v => { inside = v; cb(v ? me.id : null); };
-  const T = { people: S.people, groups: S.groups, ledger: S.ledger, files: S.files, requests: S.requests };
-  const base = { people: () => person('student', '', 0, { login: false, since: iso() }), groups: () => ({ slots: [], link: '', note: '', open: true, members: [], created_at: new Date().toISOString() }), ledger: () => ({ note: '', day: iso() }), files: () => ({ groups: [], shown: true, note: '', folder: '', size: 0, created_at: new Date().toISOString() }) };
-  const rest = (table, r) => { const { members, groups: g, ...x } = r; return structuredClone(table === 'groups' ? x : table === 'files' ? x : r); };
+  const T = { people: S.people, groups: S.groups, ledger: S.ledger, courses: S.courses, files: S.files, requests: S.requests };
+  const base = { people: () => person('student', '', 0, { login: false, since: iso() }), groups: () => ({ slots: [], link: '', note: '', open: true, members: [], created_at: new Date().toISOString() }), ledger: () => ({ note: '', day: iso() }), courses: () => ({ groups: [], units: [], about: '', shown: true, pos: 0, created_at: new Date().toISOString() }), files: () => ({ groups: [], shown: true, note: '', folder: '', size: 0, course_id: null, unit: '', pos: 0, created_at: new Date().toISOString() }) };
+  const rest = (table, r) => { const { members, groups: g, ...x } = r; return structuredClone(x); };
+  const saw = (f, more) => { let s = S.study.find(x => x.file_id === f && x.person_id === me.id); if (!s) S.study.push(s = { file_id: f, person_id: me.id, opens: 0, minutes: 0, pct: null, finished: false, items: [], quizzes: [], misses: {} }); more(s); s.last_at = new Date().toISOString(); };
   return {
     demo: true, role,
     on(f) { cb = f; setTimeout(() => set(true)); },
@@ -74,7 +97,9 @@ export function demo(role) {
     async account(what, b) { await wait(); const p = S.people.find(x => x.id === b.person); if (what === 'remove') { if (p) p.login = false; if (b.request) S.requests.splice(S.requests.findIndex(r => r.id === b.request), 1); } return what === 'hello' ? { name: 'سارة عادل', phone: '201000010010' } : { ok: true, phone: '201000010010' }; },
     who: () => wait({ role: me.kind, id: me.id, name: me.name }), home: () => wait(homeOf(me)), all: () => wait(S),
     async approve(id, kind, grp) { await wait(); const i = S.requests.findIndex(r => r.id === id), r = S.requests.splice(i, 1)[0], p = person(kind, r.name, 0, { phone: r.phone, level: r.level, note: r.note, since: iso() }); S.people.push(p); if (grp) S.groups.find(g => g.id === grp).members.push(p.id); return p.id; },
-    invite: () => wait('0123456789abcdef0123456789abcdef'),
+    async invite(id) { await wait(); S.people.find(p => p.id === id).invited = new Date().toISOString(); return '0123456789abcdef0123456789abcdef'; },
+    async patch(table, ids, row) { await wait(); return T[table].filter(x => ids.includes(x.id)).map(x => rest(table, Object.assign(x, row))); },
+    async arrange(ids) { await wait(); ids.forEach((id, i) => { S.files.find(f => f.id === id).pos = i + 1; }); },
     async saveSession(g, d, n, about, marks) { await wait(); let s = S.sessions.find(x => x.group_id === g && x.day === d); const i = S.groups.find(x => x.id === g).instructor_id; if (!s) S.sessions.push(s = { id: uid(), group_id: g, day: d, instructor_id: i, rate: S.people.find(p => p.id === i)?.rate || 0 }); Object.assign(s, { minutes: n, topic: about, att: marks }); return structuredClone(s); },
     async put(table, { id, ...row }) {
       await wait(); const list = T[table]; if (row.phone) { row.phone = phoneOf(row.phone); if (list.some(p => p.phone === row.phone && p.id !== id)) throw { code: '23505' }; }
@@ -82,17 +107,21 @@ export function demo(role) {
     },
     async many(table, rows) {
       await wait(); if (table === 'members') rows.forEach(r => { const m = S.groups.find(g => g.id === r.group_id).members; m.includes(r.person_id) || m.push(r.person_id); });
-      else if (table === 'file_groups') rows.forEach(r => S.files.find(f => f.id === r.file_id).groups.push(r.group_id)); else return rows.map(r => { const x = { ...base[table](), ...r, id: uid() }; if (x.phone) x.phone = phoneOf(x.phone); T[table].push(x); return rest(table, x); });
+      else if (table === 'file_groups') rows.forEach(r => S.files.find(f => f.id === r.file_id).groups.push(r.group_id)); else if (table === 'course_groups') rows.forEach(r => { const g = S.courses.find(c => c.id === r.course_id).groups; g.includes(r.group_id) || g.push(r.group_id); }); else return rows.map(r => { const x = { ...base[table](), ...r, id: uid() }; if (x.phone) x.phone = phoneOf(x.phone); T[table].push(x); return rest(table, x); });
       return rows;
     },
     async del(table, m) {
       await wait(); const hit = r => Object.entries(m).every(([k, v]) => Array.isArray(v) ? v.includes(r[k]) : r[k] === v);
       if (table === 'members') { const g = S.groups.find(x => x.id === m.group_id); for (const x of g ? [g] : S.groups) x.members = x.members.filter(p => !hit({ group_id: x.id, person_id: p })); return; }
       if (table === 'file_groups') { const f = S.files.find(x => x.id === m.file_id); if (f) f.groups = []; return; }
+      if (table === 'course_groups') { const c = S.courses.find(x => x.id === m.course_id); if (c) c.groups = m.group_id ? c.groups.filter(g => g !== m.group_id) : []; return; }
+      if (table === 'courses') for (let i = S.files.length; i--;) if (S.files[i].course_id === m.id) S.files.splice(i, 1);
       const list = table === 'sessions' ? S.sessions : T[table]; for (let i = list.length; i--;) if (hit(list[i])) list.splice(i, 1);
     },
     async upload(f, path, progress) { for (let i = 1; i <= 5; i++) { await wait(); progress?.(i / 5); } blobs[path] = f; }, unstore: () => wait(),
-    url: f => wait(blobs[f.path] ? URL.createObjectURL(blobs[f.path]) : 'about:blank'), async text(f) { await wait(); return blobs[f.path] ? blobs[f.path].text() : PAGE; },
-    loadStudy: f => wait(saved[f] || null), async saveStudy(f, data, t) { await wait(); saved[f] = { data, at: t }; }, track: () => wait(),
+    async markDone(f, yes) { await wait(); saw(f, s => { s.finished = yes; }); },
+    url: f => wait(URL.createObjectURL(blobs[f.path] || sample(f))), async text(f) { await wait(); return blobs[f.path] ? blobs[f.path].text() : PAGE; },
+    loadStudy: f => wait(saved[f] || null), async saveStudy(f, data, t) { await wait(); saved[f] = { data, at: t }; }, 
+    async track(f, t) { await wait(); if (me.kind === 'student') saw(f, s => { s.opens += t.open ? 1 : 0; s.minutes += t.min || 0; if (t.pct != null) { s.pct = t.pct; s.finished ||= t.pct >= 1; } if (t.quiz) s.quizzes.push(...t.quiz); for (const k in t.miss) s.misses[k] = (s.misses[k] || 0) + t.miss[k]; }); },
   };
 }

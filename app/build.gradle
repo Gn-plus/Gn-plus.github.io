@@ -1,7 +1,7 @@
 plugins { id 'com.android.application' }
 
 // where the platform lives; after a move: change it here, raise versionCode, build and sign with the same key
-def site = 'mahmoudsparrow1.github.io'
+def site = 'gn-plus.github.io'
 
 android {
     namespace 'com.gnplus.academy'
@@ -10,8 +10,8 @@ android {
         applicationId 'com.gnplus.academy'
         minSdk 24
         targetSdk 36
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
         resValue 'string', 'host', site
         resValue 'string', 'start', "https://${site}/"
         resValue 'string', 'asset_statements', "\"[{\\\"relation\\\":[\\\"delegate_permission/common.handle_all_urls\\\"],\\\"target\\\":{\\\"namespace\\\":\\\"web\\\",\\\"site\\\":\\\"https://${site}\\\"}}]\""

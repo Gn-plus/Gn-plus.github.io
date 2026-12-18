@@ -1,0 +1,45 @@
+# Builds the Android app. It comes out without a signature: the key is not here and never should be.
+# The result lies on the branch android-out, next to Google's own tool for signing.
+# Once a signed copy lies in signed/, a pretend phone installs and opens it, and leaves its pictures there as well.
+name: android
+on:
+  push:
+    branches: [android]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - run: gradle --no-daemon --stacktrace assembleRelease bundleRelease
+      - name: put it on android-out
+        run: |
+          out=$(mktemp -d); cp app/build/outputs/apk/release/*.apk app/build/outputs/bundle/release/*.aab "$out/"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1); cp "$tools/lib/apksigner.jar" "$out/"; "$tools/aapt2" dump badging "$out"/*.apk > "$out/about.txt"
+          ls -la "$out"; head -20 "$out/about.txt"
+          cd "$out"; git init -q -b android-out; git config user.name builder; git config user.email builder@users.noreply.github.com; git add -A; git commit -q -m "built from ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" android-out
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - id: there
+        run: if [ -f signed/gn-plus.apk ]; then echo yes=1 >> "$GITHUB_OUTPUT"; fi
+      - if: steps.there.outputs.yes
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - if: steps.there.outputs.yes
+        uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_6, disable-animations: true, emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none, script: bash look.sh }
+      - if: always() && steps.there.outputs.yes
+        run: |
+          cd seen && ls -la && git init -q -b android-seen && git config user.name builder && git config user.email builder@users.noreply.github.com && git add -A && git commit -q -m "looked at ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" android-seen

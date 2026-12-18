@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+
+// where the platform lives; after a move: change it here, raise versionCode, build and sign with the same key
+def site = 'mahmoudsparrow1.github.io'
+
+android {
+    namespace 'com.gnplus.academy'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.gnplus.academy'
+        minSdk 23
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+        resValue 'string', 'host', site
+        resValue 'string', 'start', "https://${site}/"
+        resValue 'string', 'asset_statements', "\"[{\\\"relation\\\":[\\\"delegate_permission/common.handle_all_urls\\\"],\\\"target\\\":{\\\"namespace\\\":\\\"web\\\",\\\"site\\\":\\\"https://${site}\\\"}}]\""
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+    dependenciesInfo { includeInApk false }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

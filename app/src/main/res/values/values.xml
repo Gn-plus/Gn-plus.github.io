@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">GN+</string>
+    <color name="kobalt">#21468B</color>
+    <color name="porselein">#F3F7FC</color>
+    <color name="wit">#FFFFFF</color>
+</resources>

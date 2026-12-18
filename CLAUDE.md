@@ -7,21 +7,34 @@ Owner: Mahmoud (not a developer; speaks Egyptian Arabic; works from his phone). 
 - `index.html`, `assets/`, `config.js`: what visitors load. Built from `src/`; commit the result.
 - `config.js`: Supabase URL and publishable key. Both are public by design. `null` = not connected, shows the demo.
 - `db/schema.sql`: the whole database for a fresh project. `db/changes/`: the same, as steps for the live one. `db/accounts.js`: Edge Function `accounts`, deployed **without** JWT verification.
+- `db/ring.js`: Edge Function `ring` (also without JWT verification), sends reminders to phones. `db/reminders.sql`: the clock behind it, only for the live project (pg_cron, pg_net, vault); not part of `schema.sql`. Its keys are made on the server and live in the vault: nobody has to type them.
 - `src/main.js` start and routes · `gate.js` front door (sign in, sign up, links, waiting) · `tableau.js` its painted tiles, day and night · `shell.js` side menu, bottom bar, "more".
-- `office.js` admin · `library.js` courses, units, files, bulk upload · `intake.js` zips, folders, titles, which unit · `accounts.js` requests and sign-in links. The three share the context `X`.
+- `calendar.js` the calendar of the office and of instructors · `agenda.js` its arithmetic (the same rule is `app.falls()` in the database) · `ics.js` reads Google's export · `remind.js` + `sw.js` reminders on a phone.
+- `picture.js` makes a logo ready. `crest()` in `shared.js` draws the sign of an academy.
+- `office.js` admin · `library.js` courses, units, files, bulk upload · `intake.js` zips, folders, titles, which unit · `accounts.js` kinds of accounts, requests and sign-in links. They share the context `X`.
 - `people.js` instructors and students · `lesson.js` + `viewer.js` HTML lessons · `player.js` sound, video, pictures, YouTube, Drive · `sheet.js` Excel/CSV import.
 - `api.js` the only file that talks to Supabase · `demo.js` same functions, made-up people · `shared.js`, `ui.js` building blocks.
 - `gn-a1-a2/`: the first GN+ lesson, published in the open before the platform existed.
 
+## Kinds of accounts
+`academies` holds every kind of student: one row is `plain` (an ordinary student, cannot be removed), `gn` is the house itself, the others are academies the owner teaches for, each with a logo, a colour, codes for calendar titles and his own hourly pay. A student has exactly one (`people.academy_id`), a group too. Sign-up: `#new` (list), `#new-<slug>` (form under that logo, also when not `listed`), `#new-instructor`.
+The names and logos of real academies are in the live database only. In this repository and in the demo they are made up (Tulp, Duin, Molen): keep it so.
+`settings.data` holds the switches of the page "التحكم"; what a switch says when nobody touched it is in `app.flag()` and in `ON` (`office.js`). What is switched off is not sent at all.
+
+## Calendar
+`events`: one's own appointments, readable and writable by that person only, the office included: nobody else's calendar ever leaves the database. Lessons of groups come from `groups.slots`, with `groups.moves` for a single lesson that moved (`to`) or fell out (`to: null`). An own event that begins together with a lesson of a group of the same academy is the same lesson: the group's is shown, and it rings once.
+`app.due()` decides what has to be said this minute; `rung` remembers what was said.
+
 ## Courses
 A course has units (`units`, a list of `{id, t}` in order) and files (`files.course_id`, `files.unit`, `files.pos`). A file without a course still works on its own.
-Who may open it: `courses.audience` is `all`, `groups` (with `course_groups`) or `staff`. A new course is closed until a group gets it. Inside a course a file is `all` (everybody in the course) or `staff`; both have to allow it: `app.sees_course()` and `app.sees()`.
+Who may open it: `courses.audience` is `all`, `groups` (with `course_groups` and `courses.academies`) or `staff`; `course_people` opens it for one student, with or without a last day. A new course is closed until somebody gets it. Inside a course a file is `all` (everybody in the course) or `staff`; both have to allow it: `app.sees_course()` and `app.sees()`.
 "Finished" is `study.finished`: a tick by the student, the end of a sound or video, or a lesson that reports `pct: 1`.
 
 ## Who sees what
-- Only the office touches tables (one RLS policy per table, `app.is_admin()`). Instructors and students get data only through `home()`, `save_session()`, `load_study()`, `save_study()`, `track()`, `mark_done()`. Storage reads go through `app.sees_path()`.
-- Instructors never receive phone numbers, notes or money. Students see no balance. These are decisions, not gaps.
-- People sign in with mobile number + password. Behind it is `<number>@gnplus.invalid`, an address that can never receive mail, so there is no e-mail reset: the office sends a one-time link (`#go-<code>`, 14 days, only its hash is stored).
+- Only the office touches tables (one RLS policy per table, `app.is_admin()`), except `events`. Instructors and students get data only through `home()`, `save_session()`, `load_study()`, `save_study()`, `track()`, `mark_done()`, `save_push()`, `drop_push()`. The front door gets `door()`: names and logos, nothing else. Storage reads go through `app.sees_path()`.
+- Instructors get no phone numbers and no money, students no balance, unless the owner switches it on. Notes never leave the office. These are decisions, not gaps.
+- `peek(person)`: the office sees the platform through somebody's eyes (read only, without the calendar).
+- People sign in with mobile number + password. Behind it is `<number>@gnplus.invalid`, an address that can never receive mail, so there is no e-mail reset: the office sends a one-time link (`#go-<code>`, 14 days, only its hash is stored) or picks a password (`accounts`, `set`).
 
 ## State
 Live since 18 Dec 2026 on the free project `gn-plus` (`lygloqbpqlwxtdopxlwq`, Frankfurt). His other project `CallCenteracademy` is not ours: leave it alone.
@@ -42,7 +55,9 @@ npm install && npm run build          # src/ -> assets/, index.html
 node test/db.test.mjs                 # every role against every table and function, real Postgres engine
 node test/server.mjs 8124 &           # stand-in for Supabase on this machine, serves the site too
 node test/accounts.test.mjs           # needs a fresh server
-python3 test/e2e.py                   # the whole journey in a browser
+node test/agenda.test.mjs             # calendar arithmetic and Google's file
+node test/ring.test.mjs               # reminders, with the example of RFC 8291
+python3 test/e2e.py                   # the whole journey in a browser (notifications need Playwright's full Chromium)
 # test/rehearsal.sql                  # on the real database through the connector: made-up people in every role, and it undoes itself (the "error" is the outcome)
 GN_CODE=… node test/live.mjs          # the real project, as office, instructor, student and stranger; cleans up after itself
 ```

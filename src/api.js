@@ -13,6 +13,14 @@ export function real({ url, key }) {
   const rpc = async (fn, args) => must(await sb.rpc(fn, args));
   const token = async () => (await sb.auth.getSession()).data.session?.access_token;
 
+  async function fn(name, body) {
+    const t = await token();
+    const r = await fetch(`${url}/functions/v1/${name}`, { method: 'POST', headers: { apikey: key, 'content-type': 'application/json', ...(t ? { authorization: `Bearer ${t}` } : {}) }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(d.error || 'server'), { error: d.error });
+    return d;
+  }
+
   return {
     demo: false,
     on: cb => sb.auth.onAuthStateChange((ev, s) => setTimeout(() => cb(s?.user?.id ?? null, ev))),
@@ -24,15 +32,17 @@ export function real({ url, key }) {
       must(await sb.auth.signInWithPassword({ email: data.session.user.email, password: now }));
       must(await sb.auth.updateUser({ password: next }));
     },
-    async account(what, body) {
-      const t = await token();
-      const r = await fetch(`${url}/functions/v1/accounts`, { method: 'POST', headers: { apikey: key, 'content-type': 'application/json', ...(t ? { authorization: `Bearer ${t}` } : {}) }, body: JSON.stringify({ do: what, ...body }) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw Object.assign(new Error(d.error || 'server'), { error: d.error });
-      return d;
-    },
+    account: (what, body) => fn('accounts', { do: what, ...body }),
+
+    /* reminders on this phone */
+    savePush: s => rpc('save_push', { endpoint: s.endpoint, key: s.keys.p256dh, auth: s.keys.auth }),
+    dropPush: endpoint => rpc('drop_push', { endpoint }),
+    tryPush: () => fn('ring', {}),
+    pushKey: async () => (await fn('ring', { do: 'key' })).key,
 
     who: () => rpc('whoami'),
+    door: (want, logos) => rpc('door', { want: want || null, logos: !!logos }),
+    peek: person => rpc('peek', { person }),
     home: () => rpc('home'),
     all: () => rpc('admin_all'),
     approve: (request, as_kind, grp) => rpc('approve', { request, as_kind, grp: grp || null }),
@@ -45,7 +55,7 @@ export function real({ url, key }) {
       const q = id ? sb.from(table).update(row).eq('id', id) : sb.from(table).insert(row);
       return person(must(await q.select().single()));
     },
-    async patch(table, ids, row) { const out = []; for (const part of cut(ids, 100)) out.push(...must(await sb.from(table).update(row).in('id', part).select())); return out; },
+    async patch(table, ids, row) { const out = []; for (const part of cut(ids, 100)) out.push(...must(await sb.from(table).update(row).in('id', part).select()).map(person)); return out; },
     async many(table, rows, keys) {
       if (!rows.length) return [];
       const q = keys ? sb.from(table).upsert(rows, { onConflict: keys, ignoreDuplicates: true }) : sb.from(table).insert(rows);

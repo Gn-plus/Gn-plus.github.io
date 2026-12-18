@@ -1,24 +1,26 @@
 /* The library of the office: courses, their units, their files, and bringing in a lot at once. */
-import { $, h, mount, button, doer, field, form, chips, sheet, ask, actions, tag, empty, icon, toast, errText, no, nm, say, link, W, mins, bytes, ago, meter, natural } from './ui.js';
-import { LANG, tile, sign, kindOf, ext, units, inOrder, byLevel, courseCard, best, mistakes, ranked, readCourse } from './shared.js';
+import { $, h, mount, button, doer, field, form, chips, sheet, ask, actions, tag, icon, toast, errText, no, nm, say, W, mins, bytes, ago, meter, natural } from './ui.js';
+import { LANG, tile, sign, kindOf, ext, units, inOrder, byLevel, courseCard, best, mistakes, ranked, readCourse, pupilsOf } from './shared.js';
 import { gather, dropped, describe, guessCourse, unitKey } from './intake.js';
 
 const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'], MAX = 50 * 1048576, ROOM = 1073741824;
 const newId = () => Math.random().toString(36).slice(2, 8).padEnd(6, '0');
 
 export function library(X) {
-  const { api, redraw, go, openFile, back, gone, put, drop, sum, az, P, G } = X, S = () => X.S;
+  const { api, redraw, go, openFile, back, gone, put, drop, sum, az, P, G, A } = X, S = () => X.S;
   const C = id => S().courses.find(c => c.id === id), F = id => S().files.find(f => f.id === id), inside = id => S().files.filter(f => f.course_id === id), loose = () => inOrder(S().files.filter(f => !C(f.course_id)));
   const openGroups = keep => S().groups.filter(g => g.open || keep?.includes(g.id)).sort(az);
-  const openTo = x => x.audience === 'staff' ? 'الانستراكتورز بس' : x.audience === 'all' ? 'كل الطلبة' : x.groups.map(G).filter(Boolean).map(g => g.name).join('، ') || 'مش مفتوح لحد';
-  const whoTags = c => c.audience === 'groups' && c.groups.some(G) ? c.groups.map(G).filter(Boolean).map(g => tag(nm(g.name))) : tag(openTo(c), c.audience === 'groups' ? 'wait' : '');
+  /* everybody it is for: kinds of accounts, groups, single students */
+  const reached = x => [...(x.academies || []).map(A).filter(Boolean).map(pupilsOf), ...x.groups.map(G).filter(Boolean).map(g => g.name), x.people?.length > 0 && `${W.student(x.people.length)} لوحدهم`].filter(Boolean);
+  const openTo = x => x.audience === 'staff' ? 'الانستراكتورز بس' : x.audience === 'all' ? 'كل الطلبة' : reached(x).join('، ') || 'مش مفتوح لحد', shut = c => c.audience === 'groups' && !reached(c).length;
+  const whoTags = c => c.audience === 'groups' && !shut(c) ? reached(c).map(t => tag(nm(t))) : tag(openTo(c), shut(c) ? 'wait' : '');
   const seenBy = f => f.audience === 'staff' ? 'الانستراكتورز بس' : openTo(C(f.course_id) || f);
   const opened = f => S().study.filter(s => s.file_id === f.id && s.opens).length;
   const unitName = f => C(f.course_id)?.units.find(u => u.id === f.unit)?.t;
 
-  /* who may see it: everybody, some groups, or the instructors only */
-  const whom = (x, label = 'مين يشوفه', hint) => chips(label, [{ id: 'all', name: 'كل الطلبة' }, ...openGroups(x?.groups), { id: 'staff', name: 'الانستراكتورز بس' }], x ? (x.audience === 'groups' ? x.groups : [x.audience]) : ['all'], { solo: ['all', 'staff'], hint });
-  const reach = (c, none) => { const v = c.value; if (!v.length && !none) no('اختار مين يشوفه.'); return v[0] === 'all' || v[0] === 'staff' ? { audience: v[0], groups: [] } : { audience: 'groups', groups: v }; };
+  /* who may see it: everybody, some kinds of students, some groups, or the instructors only */
+  const whom = (x, label = 'مين يشوفه', hint) => chips(label, [{ id: 'all', name: 'كل الطلبة' }, ...S().academies.map(a => ({ id: 'a:' + a.id, name: nm(pupilsOf(a)) })), ...openGroups(x?.groups).map(g => ({ id: g.id, name: nm(g.name) })), { id: 'staff', name: 'الانستراكتورز بس' }], x ? (x.audience === 'groups' ? [...(x.academies || []).map(a => 'a:' + a), ...x.groups] : [x.audience]) : ['all'], { solo: ['all', 'staff'], hint });
+  const reach = (c, none) => { const v = c.value, a = v.filter(x => x.startsWith('a:')).map(x => x.slice(2)); if (!v.length && !none) no('اختار مين يشوفه.'); return v[0] === 'all' || v[0] === 'staff' ? { audience: v[0], groups: [], academies: [] } : { audience: 'groups', groups: v.filter(x => !x.startsWith('a:')), academies: a }; };
   async function tie(table, key, id, groups, had = []) {
     if (groups.length === had.length && groups.every(g => had.includes(g))) return;
     if (had.length) await api.del(table, { [key]: id });
@@ -30,13 +32,13 @@ export function library(X) {
     const like = () => openGroups().filter(g => g.lang === lang.value && g.level === level.value).map(g => g.id);
     const lang = field('اللغة', { tag: 'select', options: Object.entries(LANG), value: c?.lang ?? preset.lang ?? 'nl' }), level = field('المستوى', { tag: 'select', options: LEVELS.map(x => [x, x]), value: c?.level ?? preset.level ?? 'A1' });
     const title = field('اسم الكورس', { required: true, maxLength: 80, value: c?.title ?? `${LANG[lang.value]} ${level.value}` }), about = field('وصف صغير', { maxLength: 500, value: c?.about ?? '', placeholder: 'اختياري' });
-    const who = whom(c ?? { audience: 'groups', groups: like() }, 'مين يفتح الكورس', 'لو مخترتش حد، الكورس هيفضل مقفول لحد ما تفتحه لمجموعة.');
+    const who = whom(c ?? { audience: 'groups', groups: like() }, 'مين يفتح الكورس', 'لو مخترتش حد، الكورس هيفضل مقفول. وتقدر تفتحه لطالب واحد من صفحته.');
     const list = !c && field('الوحدات، كل سطر وحدة', { tag: 'textarea', rows: 4, value: '', placeholder: 'Thema 1: Hallo\nThema 2: De school' }, 'تقدر تسيبها فاضية. لما ترفع ملفات باسم الوحدة بتتعمل لوحدها.');
     let named = !!c, chosen = !!c; title.input.addEventListener('input', () => { named = true; }); who.addEventListener('click', () => { chosen = true; });
     const follow = () => { if (!named) title.value = `${LANG[lang.value]} ${level.value}`; if (!chosen) who.value = like(); };
     lang.input.addEventListener('change', follow); level.input.addEventListener('change', follow);
     const d = sheet(c ? 'عدّل الكورس' : 'كورس جديد', form(c ? 'احفظ' : 'اعمل الكورس', async () => {
-      const r = reach(who, true), row = put(S().courses, { groups: c?.groups || [], ...await api.put('courses', { ...(c ? { id: c.id } : { units: lines(list.value) }), title: title.value, lang: lang.value, level: level.value, about: about.value, audience: r.audience }) });
+      const r = reach(who, true), row = put(S().courses, { groups: c?.groups || [], people: c?.people || [], ...await api.put('courses', { ...(c ? { id: c.id } : { units: lines(list.value) }), title: title.value, lang: lang.value, level: level.value, about: about.value, audience: r.audience, academies: r.academies }) });
       await tie('course_groups', 'course_id', row.id, r.groups, row.groups); row.groups = r.groups;
       d.close(); toast(c ? 'اتحفظ' : 'الكورس اتعمل'); c ? redraw() : go('course/' + row.id);
     }, h('div.two', null, lang, level), title, who, list, list && h('div.row', null, button('sm', '8 وحدات باسم Thema', () => { list.value = Array.from({ length: 8 }, (_, i) => `Thema ${i + 1}`).join('\n'); })), about));
@@ -112,9 +114,9 @@ export function library(X) {
         h('details.unit', { open: folded[key] ?? true, ontoggle: e => { folded[key] = e.target.open; } }, h('summary', null, h('h2', null, nm(u.t)), h('span.much', null, files.length ? W.file(files.length) : 'فاضية')), body)), at);
     };
     return zone(h('div.drop', null, back('library', 'المكتبة'),
-      h('div.hero', null, tile(c.level), h('div.grow', null, h('h1', null, nm(c.title)), h('p.under', null, [LANG[c.lang], c.units.length && W.unit(c.units.length), W.file(all.length)].filter(Boolean).join('، ')), (c.audience !== 'groups' || c.groups.some(G)) && h('p.under', null, 'مفتوح لـ: ', openTo(c)), !c.shown && h('p', null, tag('مخفي عن الكل', 'wait')))),
+      h('div.hero', null, tile(c.level), h('div.grow', null, h('h1', null, nm(c.title)), h('p.under', null, [LANG[c.lang], c.units.length && W.unit(c.units.length), W.file(all.length)].filter(Boolean).join('، ')), !shut(c) && h('p.under', null, 'مفتوح لـ: ', nm(openTo(c))), !c.shown && h('p', null, tag('مخفي عن الكل', 'wait')))),
       c.about && h('p.under', null, say(c.about)),
-      c.shown && c.audience === 'groups' && !c.groups.some(G) && h('div.notice', null, icon('lock'), h('p.grow', null, 'الكورس لسه مقفول، ومفيش طالب شايفه.'), openGroups().length ? button('pri sm', 'افتحه لمجموعة', () => editCourse(c)) : button('pri sm', 'اعمل مجموعة ليه', () => X.editGroup(null, c))),
+      c.shown && shut(c) && h('div.notice', null, icon('lock'), h('p.grow', null, 'الكورس لسه مقفول، ومفيش طالب شايفه.'), button('pri sm', 'اختار مين يفتحه', () => editCourse(c))),
       h('div.row', null, picker('pri', 'ارفع ملفات', { course: id }), folderPicker({ course: id }), button('', [icon('plus'), 'وحدة'], () => editUnit(c)), button('', [icon('link'), 'لينك'], () => editLink({ course: id })),
         all.length > 0 && button('', tidy ? 'خلصت الترتيب' : 'رتّب وانقل', () => { tidy = tidy ? null : { course: id, on: new Set() }; redraw(); }),
         h('button.btn.square', { type: 'button', 'aria-label': 'خيارات الكورس', onclick: () => actions(c.title, [['edit', 'عدّل الكورس ومين يفتحه', () => editCourse(c)], ['eye', c.shown ? 'اخفيه عن الكل' : 'اظهره', () => toggleCourse(c)], ['trash', 'امسح الكورس', () => dropCourse(c), 'bad']]) }, icon('more'))),
@@ -159,7 +161,7 @@ export function library(X) {
       let c = C(course.value);
       if (!c) {
         const g = { lang: 'nl', level: 'A1', ...guess, ...readCourse(title.value) }, to = openGroups().filter(x => x.lang === g.lang && x.level === g.level).map(x => x.id);
-        c = put(S().courses, { ...await api.put('courses', { title: title.value, lang: g.lang, level: g.level, units: [], audience: 'groups' }), groups: [] });
+        c = put(S().courses, { ...await api.put('courses', { title: title.value, lang: g.lang, level: g.level, units: [], audience: 'groups' }), groups: [], people: [] });
         await tie('course_groups', 'course_id', c.id, to); c.groups = to; course.input.prepend(h('option', { value: c.id }, c.title)); course.input.value = c.id;
       }
       const want = unit.value === 'new' ? [name.value] : unit.value === 'auto' ? [...new Set(found.filter(Boolean))].sort(natural) : [], add = want.filter((t, i) => !c.units.some(u => unitKey(u.t) === unitKey(t)) && want.findIndex(x => unitKey(x) === unitKey(t)) === i).map(t => ({ id: newId(), t }));
@@ -197,7 +199,7 @@ export function library(X) {
     let working = false, count = 0, halt; const stay = e => { e.preventDefault(); }, sure = h('div.halt', { hidden: true }, h('p', null, 'توقف الرفع؟ اللي اترفع هيفضل محفوظ.'), h('div.row', null, button('pri sm', 'كمّل رفع', () => { sure.hidden = true; }), button('sm', 'وقّف', () => halt.abort())));
     const f = form('ارفع', async () => {
       const take = rows.filter(r => r.on.checked && r.state !== 'ok'); if (!take.length) no('علّم على ملف واحد على الأقل.');
-      const open = t.course.value ? { audience: staff.checked ? 'staff' : 'all', groups: [] } : reach(who), dest = await t.settle(take.map(r => r.unit)), next = {};
+      const open = t.course.value ? { audience: staff.checked ? 'staff' : 'all', groups: [], academies: [] } : reach(who), dest = await t.settle(take.map(r => r.unit)), next = {};
       for (const r of take) { r.to = dest.of(r.unit); next[r.to] ??= lastPos(dest.course?.id, r.to); r.pos = ++next[r.to]; r.state = 'wait'; r.el.classList.remove('failed'); }
       working = true; halt = new AbortController(); d.classList.add('busy'); addEventListener('beforeunload', stay); let awake; navigator.wakeLock?.request('screen').then(l => { awake = l; }).catch(() => {});
       const tell = () => mount(total, `اترفع ${take.filter(r => r.state === 'ok').length} من ${take.length}`, meter(sum(take, r => r.state === 'ok' ? r.file.size : (r.part || 0) * r.file.size), sum(take, r => r.file.size), 'تقدم الرفع')); tell();
@@ -205,7 +207,7 @@ export function library(X) {
         const e = ext(r.file.name), html = /^html?$/.test(e), path = `${crypto.randomUUID()}${e ? '.' + e : ''}`; r.state = 'going'; r.el.classList.add('going');
         try {
           await api.upload(r.file, path, p => { r.part = p; r.bar.style.setProperty('--v', p); tell(); }, halt.signal).catch(x => { lost.push(path); throw x; });
-          let f; try { f = await api.put('files', { kind: html ? 'html' : 'file', title: r.name.value.trim() || r.title, path, name: r.file.name, mime: r.file.type, size: r.file.size, audience: open.audience, course_id: dest.course?.id ?? null, unit: r.to, pos: r.pos }); if (open.groups.length) await tie('file_groups', 'file_id', f.id, open.groups); }
+          let f; try { f = await api.put('files', { kind: html ? 'html' : 'file', title: r.name.value.trim() || r.title, path, name: r.file.name, mime: r.file.type, size: r.file.size, audience: open.audience, academies: open.academies, course_id: dest.course?.id ?? null, unit: r.to, pos: r.pos }); if (open.groups.length) await tie('file_groups', 'file_id', f.id, open.groups); }
           catch (x) { if (f) await api.del('files', { id: f.id }).catch(() => {}); await api.unstore([path]).catch(() => {}); throw x; }        // half a file is no file
           S().files.push({ ...f, groups: open.groups });
           r.state = 'ok'; count++; r.el.classList.add('ok'); r.on.disabled = r.name.disabled = true;
@@ -232,8 +234,8 @@ export function library(X) {
     t.addEventListener('turn', face); face();
     const d = sheet('ضيف لينك', form('ضيفه', async () => {
       if (!/^https?:\/\/\S+\.\S+/i.test(url.value)) no('اللينك لازم يبدأ بـ https://');
-      const open = t.course.value ? { audience: 'all', groups: [] } : reach(who), r = await t.settle(), unit = r.of('');
-      const f = await api.put('files', { kind: 'link', url: url.value, title: title.value, audience: open.audience, course_id: r.course?.id ?? null, unit, pos: lastPos(r.course?.id, unit) + 1 }); S().files.push({ ...f, groups: open.groups }); if (open.groups.length) await tie('file_groups', 'file_id', f.id, open.groups);
+      const open = t.course.value ? { audience: 'all', groups: [], academies: [] } : reach(who), r = await t.settle(), unit = r.of('');
+      const f = await api.put('files', { kind: 'link', url: url.value, title: title.value, audience: open.audience, academies: open.academies, course_id: r.course?.id ?? null, unit, pos: lastPos(r.course?.id, unit) + 1 }); S().files.push({ ...f, groups: open.groups }); if (open.groups.length) await tie('file_groups', 'file_id', f.id, open.groups);
       d.close(); toast('اتضاف'); r.course ? go('course/' + r.course.id) : redraw();
     }, url, title, t, who));
   }
@@ -245,13 +247,13 @@ export function library(X) {
     const swap = f.kind !== 'link' && field('استبدل الملف بنسخة جديدة', { type: 'file', accept: f.kind === 'html' ? '.html,.htm' : undefined }, 'سيبه فاضي لو هتعدل البيانات بس. تقدم الطلبة بيفضل محفوظ.');
     t.addEventListener('turn', face); face();
     const d = sheet('عدّل الملف', form('احفظ', async () => {
-      const open = t.course.value ? { audience: staff.checked ? 'staff' : 'all', groups: [] } : reach(who), more = {}, n = swap && swap.input.files[0], old = f.path;
+      const open = t.course.value ? { audience: staff.checked ? 'staff' : 'all', groups: [], academies: [] } : reach(who), more = {}, n = swap && swap.input.files[0], old = f.path;
       if (n) {
         if (n.size > MAX) throw { error: 'too-big', code: 'too-big' }; const e = ext(n.name), html = /^html?$/.test(e); if ((f.kind === 'html') !== html) no('النوع مختلف. ارفعه كملف جديد.');
         const path = `${crypto.randomUUID()}${e ? '.' + e : ''}`, [{ file }] = await gather([n]); await api.upload(file, path); Object.assign(more, { path, name: n.name, mime: file.type, size: file.size });
       }
       const r = await t.settle(), unit = r.of(''), moved = (r.course?.id ?? null) !== (f.course_id ?? null) || unit !== f.unit;
-      put(S().files, await api.put('files', { id: f.id, title: title.value, note: note.value, audience: open.audience, course_id: r.course?.id ?? null, unit, ...(moved ? { pos: lastPos(r.course?.id, unit) + 1 } : {}), ...(url ? { url: url.value } : {}), ...more }));
+      put(S().files, await api.put('files', { id: f.id, title: title.value, note: note.value, audience: open.audience, academies: open.academies, course_id: r.course?.id ?? null, unit, ...(moved ? { pos: lastPos(r.course?.id, unit) + 1 } : {}), ...(url ? { url: url.value } : {}), ...more }));
       await tie('file_groups', 'file_id', f.id, open.groups, f.groups); F(f.id).groups = open.groups; if (n) await api.unstore([old]).catch(() => {});
       d.close(); toast('اتحفظ'); redraw();
     }, title, t, only, who, note, url, swap));
@@ -259,11 +261,11 @@ export function library(X) {
   function file(id) {
     const f = F(id); if (!f) return gone();
     const c = C(f.course_id), st = S().study.filter(s => s.file_id === id && P(s.person_id)).sort((a, b) => b.last_at.localeCompare(a.last_at)), wrong = mistakes(st);
-    return [back(c ? 'course/' + c.id : 'library', c ? nm(c.title) : 'المكتبة'), h('div.hero', null, sign(f), h('div.grow', null, h('h1', null, nm(f.title)), h('p.under', null, [kindOf(f), unitName(f), f.size > 0 && bytes(f.size)].filter(Boolean).map((x, i) => [i ? '، ' : '', nm(x)])), h('p.under', null, 'مفتوح لـ: ', seenBy(f)))),
+    return [back(c ? 'course/' + c.id : 'library', c ? nm(c.title) : 'المكتبة'), h('div.hero', null, sign(f), h('div.grow', null, h('h1', null, nm(f.title)), h('p.under', null, [kindOf(f), unitName(f), f.size > 0 && bytes(f.size)].filter(Boolean).map((x, i) => [i ? '، ' : '', nm(x)])), h('p.under', null, 'مفتوح لـ: ', nm(seenBy(f))))),
       (!f.shown || (c && !c.shown)) && h('p', null, tag(f.shown ? 'الكورس مخفي' : 'مخفي عن الكل', 'wait')), f.note && h('p', null, say(f.note)),
       h('div.row', null, doer('pri', 'افتحه', () => openFile(f)), button('', [icon('edit'), 'عدّل'], () => editFile(f)), doer('', f.shown ? 'اخفيه' : 'اظهره', async () => { const x = put(S().files, await api.put('files', { id, shown: !f.shown })); toast(x.shown ? 'ظهر' : 'اتخفى'); redraw(); }), button('', 'انقله', () => move([f])), button('text', 'امسح', () => dropFiles([f]).then(ok => ok && go(c ? 'course/' + c.id : 'library')))),
       h('div.duo', null, h('section', null, h('h2', null, st.length ? `فتحه ${W.student(st.length)}` : 'لسه محدش فتحه'), st.length > 0 && h('ul.list', null, st.map(s => { const b = best(s.quizzes); return h('li', null, h('a.item', { href: '#student/' + s.person_id }, h('span.grow', null, h('b', null, P(s.person_id).name), h('small', null, [s.finished || s.pct >= 1 ? 'مكتمل' : s.pct > 0 && `التقدم ${Math.round(s.pct * 100)}%`, s.minutes > 0 && mins(s.minutes), ago(s.last_at)].filter(Boolean).join('، '))), b && h('span.score', null, `${b.s}/${b.n}`))); }))),
         wrong.length > 0 && h('section.panel', null, h('h2', null, 'أكتر الأخطاء'), ranked(wrong)))];
   }
-  return { page, course, file, picker: (cls, text, at = {}) => picker(cls, text, at), place: f => 'file/' + f.id };
+  return { whom, reach, openTo, page, course, file, picker: (cls, text, at = {}) => picker(cls, text, at), place: f => 'file/' + f.id };
 }

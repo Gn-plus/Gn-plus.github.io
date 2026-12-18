@@ -15,7 +15,7 @@ const client = () => createClient(URL_, KEY, { auth: { persistSession: false, au
 const accounts = async (body, token) => { const r = await fetch(`${URL_}/functions/v1/accounts`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) }); return { http: r.status, ...await r.json().catch(() => ({})) }; };
 const enter = async (phone, password) => { const c = client(), { data, error } = await c.auth.signInWithPassword({ email: `${phone}@gnplus.invalid`, password }); return { c, error, token: data?.session?.access_token, role: error ? null : (await c.rpc('whoami')).data?.role }; };
 const secret = () => 'T' + crypto.randomUUID(), num = i => `2010000007${String(i).padStart(2, '0')}`;
-const TABLES = ['people', 'groups', 'members', 'sessions', 'ledger', 'courses', 'course_groups', 'files', 'file_groups', 'study', 'study_days', 'requests', 'invites'];
+const TABLES = ['people', 'groups', 'members', 'sessions', 'ledger', 'courses', 'course_groups', 'files', 'file_groups', 'study', 'study_days', 'requests', 'invites', 'academies', 'course_people', 'news', 'settings', 'pushes', 'rung'];
 
 /* ---- the office ---- */
 ok('a made-up link is refused', (await accounts({ do: 'hello', code: 'f'.repeat(32) })).error === 'link', await accounts({ do: 'hello', code: 'f'.repeat(32) }));
@@ -24,9 +24,9 @@ const pass = secret(), got = await accounts({ do: 'claim', code: CODE, password:
 const A = await enter(got.phone, pass); ok('signing in with a number and a password works', A.role === 'admin', A.error);
 if (A.role !== 'admin') { console.log(`${n - bad} of ${n}: stopped here`); process.exit(1); }
 const admin = A.c, must = ({ data, error }) => { if (error) throw error; return data; };
-const before = must(await admin.rpc('admin_all')), count = s => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v.length]));
+const before = must(await admin.rpc('admin_all')), count = s => Object.fromEntries(Object.entries(s).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.length]));
 
-const made = { people: [], groups: [], courses: [], files: [], paths: [] };
+const made = { people: [], groups: [], courses: [], files: [], paths: [], academies: [], news: [], events: [] };
 const person = async (kind, name, i, more) => { const p = must(await admin.from('people').insert({ kind, name, phone: num(i), ...more }).select().single()); made.people.push(p.id); return p; };
 const put = async (title, kind, type, body, audience, groups, more) => {
   const path = `${crypto.randomUUID()}.${type.split('/')[1].slice(0, 4)}`, r = await fetch(`${URL_}/storage/v1/object/files/${path}`, { method: 'POST', headers: { apikey: KEY, authorization: `Bearer ${A.token}`, 'content-type': type, 'cache-control': 'max-age=3600' }, body });
@@ -41,6 +41,7 @@ async function clear() {
   if (made.courses.length) await admin.from('courses').delete().in('id', made.courses);
   if (made.groups.length) await admin.from('groups').delete().in('id', made.groups);
   if (made.people.length) await admin.from('people').delete().in('id', made.people);
+  for (const t of ['academies', 'news', 'events']) if (made[t].length) await admin.from(t).delete().in('id', made[t]);
 }
 
 try {
@@ -66,10 +67,10 @@ try {
     for (const t of TABLES) { const r = await c.from(t).select('*').limit(5); ok(`${name} reads nothing from ${t}`, !!r.error || r.data.length === 0, r.data); }
     ok(`${name} cannot add a person`, !!(await c.from('people').insert({ name: 'فحص دخيل', kind: 'admin' }).select()).error);
     ok(`${name} cannot become the office`, !(await c.from('people').update({ kind: 'admin' }).eq('id', S1.id).select()).data?.length && must(await admin.from('people').select('kind').eq('id', S1.id).single()).kind === 'student');
-    for (const [fn, a] of [['admin_all', {}], ['approve', { request: S1.id, as_kind: 'student' }], ['make_invite', { person: S1.id }], ['loose_login', { number: num(2) }], ['arrange_files', { ids: [F1.id] }]]) ok(`${name} cannot run ${fn}`, !!(await c.rpc(fn, a)).error);
+    for (const [fn, a] of [['admin_all', {}], ['peek', { person: S1.id }], ['approve', { request: S1.id, as_kind: 'student' }], ['make_invite', { person: S1.id }], ['loose_login', { number: num(2) }], ['arrange_files', { ids: [F1.id] }]]) ok(`${name} cannot run ${fn}`, !!(await c.rpc(fn, a)).error);
     ok(`${name} cannot upload`, !!(await c.storage.from('files').upload(`x-${crypto.randomUUID()}.txt`, new Blob(['x']))).error);
     await c.storage.from('files').remove(made.paths); ok(`${name} cannot delete files`, (await admin.storage.from('files').download(F1.path)).data?.size > 0);
-    for (const b of [{ do: 'remove', person: S2.id }, { do: 'phone', person: S2.id }]) ok(`${name} cannot ${b.do} a login`, (await accounts(b, name === 'student' ? S.token : name === 'instructor' ? I.token : undefined)).error === 'not-allowed');
+    for (const b of [{ do: 'remove', person: S2.id }, { do: 'phone', person: S2.id }, { do: 'set', person: S2.id, password: secret() }]) ok(`${name} cannot ${b.do} a login`, (await accounts(b, name === 'student' ? S.token : name === 'instructor' ? I.token : undefined)).error === 'not-allowed');
   }
   ok('a stranger has no home', !!(await anon.c.rpc('home')).error); ok('the wake-up question is open to all', (await anon.c.rpc('ping')).data === 'ok');
 
@@ -90,6 +91,17 @@ try {
   ok('instructor: own group with names', hi.groups.length === 1 && hi.groups[0].members.map(m => m.name).join() === S1.name, hi.groups); ok('instructor: no numbers, notes or money', !/سر المكتب|20100000|"rate"|"phone"|1500/.test(hit)); ok('instructor: sees the result', hi.study.some(s => s.person_id === S1.id && s.quizzes[0]?.s === 7));
   ok('instructor: files of the group and of the staff', await open(I.c, F1) === page && await open(I.c, F3) === 'plan' && await open(I.c, F2) === null && await open(I.c, F5) === 'answers' && await open(I.c, F6) === null);
   const s1 = (await I.c.rpc('save_session', { g: G1.id, d: day, mins: 90, about: 'فحص', marks: { [S1.id]: 'p' } })); ok('instructor: takes attendance', s1.data?.minutes === 90 && !('rate' in s1.data), s1); ok('instructor: not in another group', !!(await I.c.rpc('save_session', { g: G2.id, d: day, mins: 90, about: '', marks: {} })).error); ok('the pay is worked out', +must(await admin.from('sessions').select('rate').eq('group_id', G1.id).single()).rate === 200);
+
+  /* ---- kinds of accounts, news, a calendar of one's own ---- */
+  const LOGO = 'data:image/png;base64,iVBORw0KGgo=', K = must(await admin.from('academies').insert({ slug: 'fahs-' + crypto.randomUUID().slice(0, 6), name: 'فحص أكاديمية', logo: LOGO, codes: 'fhs', pay: 321, listed: false }).select().single()); made.academies.push(K.id);
+  const front = must(await anon.c.rpc('door', { want: K.slug, logos: true })), hid = must(await anon.c.rpc('door')); ok('the front door knows an academy by its link, and no more than its sign', front.academies.find(a => a.slug === K.slug)?.logo === LOGO && !/321|"codes"|"pay"/.test(JSON.stringify(front))); ok('one that is not listed stays out of the list', !hid.academies.some(a => a.slug === K.slug));
+  must(await admin.from('people').update({ academy_id: K.id }).eq('id', S1.id).select()); must(await admin.from('courses').update({ academies: [K.id] }).eq('id', C2.id).select()); made.news.push(must(await admin.from('news').insert({ text: 'فحص إعلان', audience: 'groups', academies: [K.id] }).select().single()).id);
+  const hk = must(await S.c.rpc('home')); ok('student: sign, courses and news of the academy', hk.me.academy.logo === LOGO && hk.courses.some(c => c.id === C2.id) && hk.news.some(n => n.text === 'فحص إعلان'), hk.me); must(await admin.from('courses').update({ academies: [] }).eq('id', C2.id).select()); ok('and closed again', !must(await S.c.rpc('home')).courses.some(c => c.id === C2.id));
+  const day0 = new Date().toISOString().slice(0, 10), ev = (person_id, title) => ({ person_id, title, day: day0, t: '11:00', m: 60, rule: { f: 'w', n: 1, d: [1, 3] }, alarm: null }), mine = must(await admin.rpc('whoami')).id;
+  made.events.push(must(await admin.from('events').insert(ev(mine, 'فحص ميعاد')).select().single()).id); ok('instructor: a calendar of her own', !(await I.c.from('events').insert(ev(T.id, 'فحص خاص')).select()).error && must(await I.c.from('events').select('title')).map(e => e.title).join() === 'فحص خاص'); ok('nobody writes in another one, students keep none', !!(await I.c.from('events').insert(ev(mine, 'x')).select()).error && !!(await S.c.from('events').insert(ev(S1.id, 'x')).select()).error);
+  ok('the office does not see hers', !JSON.stringify(must(await admin.rpc('admin_all'))).includes('فحص خاص') && must(await admin.from('events').select('title')).every(e => e.title !== 'فحص خاص')); const eyes = must(await admin.rpc('peek', { person: S1.id })); ok('the office sees what a student sees', eyes.me.name === S1.name && JSON.stringify(eyes.courses) === JSON.stringify(must(await S.c.rpc('home')).courses));
+  const push = `https://fcm.googleapis.com/fcm/send/fahs-${crypto.randomUUID()}`; ok('reminders can be asked for, and only from a real push service', !(await S.c.rpc('save_push', { endpoint: push, key: 'B'.repeat(87), auth: 'a'.repeat(22) })).error && must(await S.c.rpc('home')).push === true && !!(await S.c.rpc('save_push', { endpoint: 'https://example.com/x', key: 'B'.repeat(87), auth: 'a'.repeat(22) })).error); ok('and stopped', !(await S.c.rpc('drop_push', { endpoint: push })).error && must(await S.c.rpc('home')).push === false);
+  const p2 = secret(); ok('the office picks a password', (await accounts({ do: 'set', person: S2.id, password: p2 }, A.token)).phone === S2.phone && (await enter(S2.phone, p2)).role === 'student');
 
   /* ---- signing up, forgetting, stopping ---- */
   const p4 = secret(), j = await accounts({ do: 'join', kind: 'student', name: 'فحص تسجيل', phone: '0' + num(4).slice(2), password: p4, level: 'A1', note: '' }); ok('anybody can ask for an account', j.ok, j);

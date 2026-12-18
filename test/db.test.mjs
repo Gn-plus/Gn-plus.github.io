@@ -3,6 +3,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { phoneOf } from '../db/accounts.js';
+import { falls, shift } from '../src/agenda.js';
 
 const sql = f => readFileSync(new URL(f, import.meta.url), 'utf8');
 const db = new PGlite();
@@ -67,17 +68,17 @@ await role('boss', 'admin'); await role('reham', 'instructor'); await role('sara
 await no(null, 'whoami', 'select whoami()'); await yes(null, 'ping', 'select ping() p', [], r => r[0].p === 'ok');
 
 /* ---- tables: the office only ---- */
-const TABLES = ['people', 'groups', 'members', 'sessions', 'ledger', 'courses', 'course_groups', 'files', 'file_groups', 'study', 'study_days', 'requests', 'invites'];
+const TABLES = ['people', 'groups', 'members', 'sessions', 'ledger', 'courses', 'course_groups', 'files', 'file_groups', 'study', 'study_days', 'requests', 'invites', 'academies', 'course_people', 'news', 'settings', 'pushes', 'rung'];
 for (const t of TABLES) for (const w of [null, 'reham', 'sara', 'paused', 'waiting', 'nobody']) {
   await no(w, `read ${t}`, `select * from ${t}`); await no(w, `delete ${t}`, `delete from ${t}`);
 }
-await no('boss', 'read invites', 'select * from invites');
+await no('boss', 'read invites', 'select * from invites'); await no('boss', 'read the phones that get reminders', 'select * from pushes'); await no('boss', 'read what was said', 'select * from rung');
 for (const w of [null, 'reham', 'sara', 'nobody']) {
   await no(w, 'become admin', "update people set kind='admin' where true"); await no(w, 'add a person', "insert into people(kind,name) values ('admin','x x')");
   await no(w, 'pay himself', "insert into ledger(person_id,type,amount) values ($1,'payment',1)", [P.sara]); await no(w, 'open a file to himself', "update files set audience='all' where true"); await no(w, 'open a course to himself', "update courses set audience='all' where true"); await no(w, 'add his group to a course', 'insert into course_groups values ($1,$2)', [C.a2, G.a1]); await no(w, 'arrange files', 'select arrange_files($1) is null as t where (select arrange_files($1)) is not null', [[F.a1]]);
   await no(w, 'join a group', 'insert into members(group_id,person_id) values ($1,$2)', [G.a2, P.sara]);
 }
-for (const t of ['people', 'groups', 'members', 'ledger', 'courses', 'course_groups', 'files', 'file_groups', 'requests']) await yes('boss', `read ${t}`, `select * from ${t}`);
+for (const t of ['people', 'groups', 'members', 'ledger', 'courses', 'course_groups', 'files', 'file_groups', 'requests', 'academies', 'settings']) await yes('boss', `read ${t}`, `select * from ${t}`);
 await yes('boss', 'add a student', "insert into people(name,phone) values ('جديد','01000000077') returning id"); await yes('boss', 'edit', 'update people set level=$1 where id=$2 returning id', ['A1', P.sara]);
 await no('boss', 'two people with one number', "insert into people(name,phone) values ('تاني','+201000000077')"); await no('boss', 'a javascript link', "insert into files(kind,title,url) values ('link','x','javascript:alert(1)')");
 await no('boss', 'remove the last admin', 'delete from people where id=$1', [P.boss]); await no('boss', 'demote the last admin', "update people set kind='student' where id=$1", [P.boss]); await no('boss', 'pause the last admin', "update people set status='paused' where id=$1", [P.boss]);
@@ -151,6 +152,82 @@ r2 = await again('201000000004', 'instructor'); await no('boss', 'turn a student
 r2 = await again('201000000004', 'student'); await yes('boss', 'tie to the record he has', 'select approve($1,$2) p', [r2, 'student'], r => r[0].p === P.nologin);
 check('the name from the office stays', (await db.query('select name from people where id=$1', [P.nologin])).rows[0].name === 'من غير حساب');
 await as('boss', 'delete from people where id=$1', [P.omar]); await role('omar', null);
+
+/* ================================================================ account types, a calendar, switches */
+await db.query("insert into academies(slug,name,color,codes,pos) values ('tulp','Tulp','#6B3FA0','tu',2),('duin','Duin','#B4500F','du',3),('molen','Molen','#0B7A75','mo8 mol8',4)");
+const one = async (q, a) => (await db.query(q, a)).rows[0], home = async w => (await as(w, 'select home() h'))[0].h, titles = l => l.map(x => x.title).sort().join();
+const ac = Object.fromEntries((await db.query('select id, slug from academies')).rows.map(r => [r.slug, r.id]));
+check('five kinds to begin with, plain ones first', (await db.query("select string_agg(slug, ',' order by pos) t from academies")).rows[0].t === 'student,gn,tulp,duin,molen'); check('everybody begins as a plain student', (await one('select count(*)::int c from people where academy_id <> $1', [ac.student])).c === 0);
+
+/* the front door */
+await db.query("update academies set listed=false where slug='duin'"); await db.query("update academies set logo='data:image/png;base64,iVBORw0KGgo=' where slug='tulp'");
+const d1 = (await yes(null, 'read the front door', 'select door() d', [], r => r[0].d.academies.map(a => a.slug).join() === 'student,gn,tulp,molen'))[0].d; check('without pictures unless asked', !JSON.stringify(d1).includes('base64') && !JSON.stringify(d1).includes('pay'));
+await yes(null, 'follow a link to an academy that is not listed', "select door('duin', true) d", [], r => r[0].d.academies.some(a => a.slug === 'duin') && r[0].d.academies.find(a => a.slug === 'tulp').logo.startsWith('data:image/png')); await db.query("update academies set listed=true where slug='duin'");
+for (const bad of ['data:image/svg+xml;base64,PHN2Zz4=', 'https://x.nl/a.png', 'data:image/png;base64,"><script>']) await no('boss', 'use as a logo ' + bad.slice(0, 20), 'update academies set logo=$1 where slug=$2', [bad, 'gn']);
+await no('boss', 'remove the plain kind', "delete from academies where slug='student'"); await no('boss', 'an academy called instructor', "insert into academies(slug,name) values ('instructor','x')");
+
+/* a course for an academy, and for one student */
+await db.query('update people set academy_id=$1 where id=$2', [ac.tulp, P.sara]);
+const X = {}; for (const [k, aud, list] of [['free', 'groups', [ac.tulp]], ['duin', 'groups', [ac.duin]], ['plain', 'groups', [ac.student]], ['shut', 'groups', []], ['crew', 'staff', [ac.tulp]]]) {
+  X[k] = (await one("insert into courses(title,audience,academies) values ($1,$2,$3) returning id", ['x-' + k, aud, list])).id; F['x-' + k] = (await one("insert into files(kind,title,path,audience,course_id) values ('html',$1,$1,'all',$2) returning id", ['x-' + k, X[k]])).id; await db.query("insert into storage.objects(bucket_id,name) values ('files',$1)", ['x-' + k]);
+}
+F['l-free'] = (await one("insert into files(kind,title,path,audience,academies) values ('file','l-free','l-free','groups',$1) returning id", [[ac.tulp]])).id; await db.query("insert into storage.objects(bucket_id,name) values ('files','l-free')");
+const xs = async w => titles((await home(w)).courses.filter(c => c.title.startsWith('x-'))), xf = async w => titles((await home(w)).files.filter(f => /^[xl]-/.test(f.title))), store = async w => (await as(w, "select name from storage.objects where name ~ '^[xl]-' order by name")).map(r => r.name).join();
+check('a Tulp student gets the Tulp course', await xs('sara') === 'x-free' && await xf('sara') === 'l-free,x-free' && await store('sara') === 'l-free,x-free', [await xs('sara'), await xf('sara'), await store('sara')]);
+check('a plain one gets his', await xs('waiting') === 'x-plain' && await store('waiting') === 'x-plain', await xs('waiting')); check('her instructor sees what she can open', await xs('reham') === 'x-crew,x-free,x-plain' && (await store('reham')).includes('l-free'), await xs('reham')); check('another instructor does not', await xs('karim') === 'x-crew', await xs('karim'));
+await db.query('insert into course_people values ($1,$2,app.today()),($3,$2,app.today()-1),($4,$2,null)', [X.duin, P.sara, X.plain, X.crew]);
+check('one course for one student, up to its last day; never the one for instructors', await xs('sara') === 'x-duin,x-free' && await store('sara') === 'l-free,x-duin,x-free', await xs('sara')); check('she is told when it closes, and only where it does', (await home('sara')).courses.find(c => c.title === 'x-duin').until === (await one('select app.today()::text d')).d && (await home('sara')).courses.find(c => c.title === 'x-free').until === null);
+check('her instructor sees that one as well', (await xs('reham')).includes('x-duin')); await db.query('update courses set shown=false where id=$1', [X.duin]); check('hidden is hidden', await xs('sara') === 'x-free'); await db.query('update courses set shown=true where id=$1', [X.duin]);
+for (const w of [null, 'reham', 'sara', 'waiting']) { await no(w, 'give himself a course', 'insert into course_people values ($1,$2)', [X.shut, P.sara]); await no(w, 'change his own kind', 'update people set academy_id=$1', [ac.gn]); await no(w, 'flip a switch', "update settings set data='{\"s_balance\":true}'"); await no(w, 'look as somebody else', 'select peek($1)', [P.sara]); await no(w, 'make news', "insert into news(text) values ('x')"); }
+
+/* what an academy leaves behind */
+const gone = (await one("insert into academies(slug,name) values ('tmp','Tmp') returning id")).id; await db.query('update people set academy_id=$1 where id=$2', [gone, P.waiting ?? P.nologin]); await db.query('update courses set academies=array[$1::uuid,$2::uuid] where id=$3', [gone, ac.gn, X.shut]); await yes('boss', 'remove an academy', 'delete from academies where id=$1 returning id', [gone]);
+check('its students become plain, its name leaves the lists', (await one('select academy_id a from people where id=$1', [P.waiting ?? P.nologin])).a === ac.student && (await one('select academies a from courses where id=$1', [X.shut])).a.join() === ac.gn);
+
+/* signing up for an academy */
+await db.query('update people set user_id=null, academy_id=$1 where id=$2', [ac.student, P.nologin]); await db.query("insert into requests(user_id,kind,name,phone,academy_id) values ($1,'student','س س','201000000004',$2)", [U.nobody, ac.duin]);
+check('while she waits she sees its sign', (await as('nobody', 'select whoami() w'))[0].w.academy.slug === 'duin'); await as('boss', "select approve((select id from requests),'student')"); check('and belongs to it when accepted', (await one('select academy_id a from people where id=$1', [P.nologin])).a === ac.duin && (await as('nobody', 'select whoami() w'))[0].w.academy.name === 'Duin');
+await db.query('update people set user_id=null, academy_id=$1 where id=$2', [ac.gn, P.nologin]); await db.query("insert into requests(user_id,kind,name,phone,academy_id) values ($1,'student','س س','201000000004',$2)", [U.nobody, ac.duin]); await as('boss', "select approve((select id from requests),'student')"); check('but what the office wrote counts', (await one('select academy_id a from people where id=$1', [P.nologin])).a === ac.gn);
+check('the office sees who was here', !!(await as('boss', 'select admin_all() a'))[0].a.people.find(p => p.id === P.sara).seen_at);
+
+await db.query('update people set user_id=null where id=$1', [P.nologin]); await db.query("insert into requests(user_id,kind,name,phone,academy_id) values ($1,'student','وجه جديد','201000000066',$2)", [U.nobody, ac.molen]); await as('boss', "select approve((select id from requests),'student')"); check('somebody new comes in with the academy of the sign-up', (await one("select academy_id a from people where phone='201000000066'")).a === ac.molen);
+
+/* the switches */
+const set = d => db.query('update settings set data=$1', [d]); await db.query("update groups set link='https://zoom.us/j/1', slots='[{\"d\":1,\"t\":\"19:00\",\"m\":120}]' where id=$1", [G.a1]); let h = await home('sara');
+check('to begin with: lessons, attendance and results, no balance', h.show.lessons && h.groups[0].link === 'https://zoom.us/j/1' && h.groups[0].slots.length === 1 && h.show.attendance && h.show.results && h.balance === null && h.groups[0].sessions.length === 2);
+await set({ s_lessons: false, s_attendance: false, s_results: false, s_balance: true }); h = await home('sara'); check('switched off is not sent at all', !h.show.lessons && h.groups[0].link === '' && h.groups[0].slots.length === 0 && h.groups[0].sessions.length === 0 && h.files.every(f => !f.study || (!f.study.quizzes.length && !Object.keys(f.study.misses).length)) && h.files.some(f => f.study)); check('the balance is, when switched on', +h.balance === 1000, h.balance);
+check('an instructor gets no numbers and no pay', !/phone|2010000/.test(JSON.stringify(await home('reham'))) && (await home('reham')).pay === null); await set({ i_phones: true, i_pay: true, i_results: false }); h = await home('reham'); check('unless it is switched on', h.groups[0].members.find(m => m.name === 'سارة عادل').phone === '201000000001' && +h.pay.left > 0 && h.study.length === 0, JSON.stringify(h.pay)); check('a student still gets none', !/2010000/.test(JSON.stringify(await home('sara')))); await set({ join_student: false, s_balance: 'x' }); check('the door follows', (await as(null, 'select door() d'))[0].d.join.student === false && (await as(null, 'select door() d'))[0].d.join.instructor === true); check('nonsense in a switch is ignored', (await home('sara')).balance === null); await set({});
+
+/* news */
+for (const [t, aud, acs, gs, until] of [['n-all', 'all', [], [], null], ['n-free', 'groups', [ac.tulp], [], null], ['n-a2', 'groups', [], [G.a2], null], ['n-crew', 'staff', [], [], null], ['n-old', 'all', [], [], '2020-01-01']]) await db.query('insert into news(text,audience,academies,groups,until) values ($1,$2,$3,$4,$5)', [t, aud, acs, gs, until]);
+const hears = async w => (await home(w)).news.map(n => n.text).sort().join(); check('news reaches those it is for', await hears('sara') === 'n-all,n-free' && await hears('waiting') === 'n-all' && await hears('karim') === 'n-a2,n-all,n-crew' && await hears('reham') === 'n-all,n-crew,n-free', [await hears('sara'), await hears('waiting'), await hears('karim'), await hears('reham')]);
+
+/* looking as somebody else */
+for (const w of ['sara', 'reham']) { const { push, events, ...mine } = await home(w); check(`the office sees exactly what ${w} sees`, JSON.stringify((await as('boss', 'select peek($1) h', [P[w]]))[0].h) === JSON.stringify(mine)); }
+await no('boss', 'look as the office', 'select peek($1)', [P.boss]);
+
+/* a calendar of one's own */
+const E = "insert into events(person_id,title,day,t,m,rule,alarm) values ($1,$2,$3,$4,$5,$6,$7) returning id";
+await yes('boss', 'write in his calendar', E, [P.boss, 'Tu.A1.On', '2026-12-19', '11:00', 120, { f: 'w', n: 1, d: [6, 0] }, 30]); await yes('reham', 'write in hers', E, [P.reham, 'private', '2026-12-19', '12:00', 60, null, 60]);
+for (const w of ['sara', 'waiting', 'nobody', null]) await no(w, 'keep a calendar', E, [P.sara, 'x', '2026-12-19', '12:00', 60, null, null]); await no('reham', 'write in his calendar', E, [P.boss, 'x', '2026-12-19', '12:00', 60, null, null]); await no('boss', 'write in hers', E, [P.reham, 'x', '2026-12-19', '12:00', 60, null, null]);
+check('nobody reads another calendar, the office neither', (await as('boss', 'select title from events')).map(x => x.title).join() === 'Tu.A1.On' && (await as('reham', 'select title from events')).map(x => x.title).join() === 'private' && (await as('karim', 'select * from events')).length === 0 && !JSON.stringify((await as('boss', 'select admin_all() a'))[0].a).includes('private') && !JSON.stringify((await as('boss', 'select peek($1) h', [P.reham]))[0].h).includes('private'));
+await no('reham', 'give her event away', 'update events set person_id=$1', [P.boss]); check('own events come along at the start', (await home('reham')).events.length === 1 && (await as('boss', 'select admin_all() a'))[0].a.events[0].title === 'Tu.A1.On' && (await home('sara')).events === null);
+for (const [what, rule] of [['every nothing', { f: 'w', n: 0, d: [1] }], ['a week without days', { f: 'w', n: 1, d: [] }], ['an unknown rhythm', { f: 'x', n: 1 }]]) await no('boss', 'repeat ' + what, E, [P.boss, 'x', '2026-12-19', '12:00', 60, rule, null]);
+let seed = 7; const rnd = k => (seed = seed * 16807 % 2147483647) % k, sample = Array.from({ length: 4000 }, () => { const day = shift('2026-01-01', rnd(900)), d = shift(day, rnd(800) - 20), f = 'dwmy'[rnd(4)], rule = rnd(6) ? { f, n: 1 + rnd(4), ...(f === 'w' ? { d: [...new Set([rnd(7), rnd(7), rnd(7)])] } : {}), ...(rnd(3) ? {} : { until: shift(day, rnd(500)) }) } : null; return { day, rule, skip: rnd(9) ? [] : [d], d: rnd(5) ? d : day }; });
+const inDb = (await db.query("select app.falls((x->>'day')::date, nullif(x->'rule','null'::jsonb), array(select jsonb_array_elements_text(x->'skip'))::date[], (x->>'d')::date) f from jsonb_array_elements($1::jsonb) with ordinality as e(x,n) order by n", [JSON.stringify(sample)])).rows.map(r => r.f); check('the page and the database repeat alike', inDb.every((f, i) => f === falls(sample[i], sample[i].d)) && inDb.filter(Boolean).length > 200, JSON.stringify(sample[inDb.findIndex((f, i) => f !== falls(sample[i], sample[i].d))]) + inDb.filter(Boolean).length);
+
+/* reminders */
+const K = 'B'.repeat(87), A = 'a'.repeat(22), PUSH = 'select save_push($1,$2,$3)', fcm = k => 'https://fcm.googleapis.com/fcm/send/' + k, due = async at => (await db.query('select app.due($1::timestamptz) d', [at])).rows[0].d || [];
+for (const w of ['boss', 'reham', 'sara']) await as(w, PUSH, [fcm(w), K, A]); for (const w of ['nobody2', null]) if (w === null) await no(w, 'ask for reminders', PUSH, [fcm('x'), K, A]); await no('sara', 'send reminders somewhere else', PUSH, ['https://evil.example/x', K, A]); await no('sara', 'send reminders to a look-alike', PUSH, ['https://fcm.googleapis.com.evil.example/x', K, A]);
+check('nothing before its time', (await due('2026-12-19T08:29:00Z')).length === 0); let r = await due('2026-12-19T08:31:00Z'); check('half an hour before, on his phone only', r.length === 1 && r[0].endpoint === fcm('boss') && r[0].title === 'Tu.A1.On' && r[0].body === 'بعد 30 دقيقة، 11 ص', JSON.stringify(r)); check('once', (await due('2026-12-19T08:32:00Z')).length === 0); check('again the next day', (await due('2026-12-20T08:30:30Z')).length === 1); check('in summer too, by the clock on the wall', (await due('2027-06-05T07:30:30Z')).length === 1 && (await due('2027-06-06T08:30:30Z')).length === 0);
+await db.query("update events set skip=array['2026-12-26'::date] where title='Tu.A1.On'"); check('not on a day it was taken out', (await due('2026-12-26T08:30:30Z')).length === 0); check('late is late', (await due('2026-12-27T08:45:00Z')).length === 0);
+await db.query("update groups set slots='[{\"d\":1,\"t\":\"19:00\",\"m\":120},{\"d\":4,\"t\":\"19:00\",\"m\":120}]', moves='[{\"day\":\"2026-12-21\",\"t\":\"19:00\",\"to\":{\"day\":\"2026-12-22\",\"t\":\"18:00\",\"m\":120}},{\"day\":\"2026-12-24\",\"t\":\"19:00\",\"to\":null}]' where id=$1", [G.a1]);
+check('a lesson that moved is announced where it went', (await due('2026-12-21T16:30:30Z')).length === 0 && (await due('2026-12-22T15:30:30Z')).map(x => x.endpoint.split('/').at(-1)).sort().join() === 'reham,sara'); check('a cancelled one is not', (await due('2026-12-24T16:30:30Z')).length === 0); check('the next one is', (await due('2026-12-28T16:30:30Z')).length === 2); await set({ s_lessons: false }); check('students whose lessons are switched off are left alone', (await due('2026-12-31T16:30:30Z')).map(x => x.endpoint).join() === fcm('reham')); await set({});
+await db.query('update groups set academy_id=$1 where id=$2', [ac.tulp, G.a1]); await db.query("insert into events(person_id,title,academy_id,day,t,m,rule,alarm) values ($1,'same lesson',$2,'2026-12-01','19:00',120,'{\"f\":\"w\",\"n\":1,\"d\":[1]}',30)", [P.reham, ac.tulp]); r = await due('2027-01-04T16:30:30Z'); check('a lesson written down twice rings once', r.filter(x => x.endpoint === fcm('reham')).length === 1 && r.length === 2, JSON.stringify(r));
+await db.query("update groups set moves='[{\"day\":\"2027-01-11\",\"t\":\"19:00\",\"to\":null}]' where id=$1", [G.a1]); check('and not at all when the group cancels it', (await due('2027-01-11T16:30:30Z')).length === 0); await db.query("delete from events where title='same lesson'"); await db.query("update groups set academy_id=default, moves='[]' where id=$1", [G.a1]);
+await db.query("insert into news(text,audience,academies) values ('خبر','groups',$1)", [[ac.tulp]]); r = await due(new Date(Date.now() + 1000).toISOString()); check('news goes to those it is for', r.filter(x => x.body === 'خبر').map(x => x.endpoint.split('/').at(-1)).sort().join() === 'reham,sara', JSON.stringify(r.map(x => [x.endpoint, x.body])));
+for (let i = 0; i < 8; i++) await as('sara', PUSH, [fcm('sara' + i), K, A]); check('no more than six phones each', (await one('select count(*)::int c from pushes where person_id=$1', [P.sara])).c === 6); await as('reham', 'select drop_push($1)', [fcm('boss')]); check('nobody switches off another phone', (await one('select count(*)::int c from pushes where person_id=$1', [P.boss])).c === 1); await as('boss', 'select drop_push($1)', [fcm('boss')]); check('but his own', (await one('select count(*)::int c from pushes where person_id=$1', [P.boss])).c === 0);
+for (const w of ['boss', 'reham', 'sara', null]) await no(w, 'call the bell', 'select app.due()'); for (const w of ['reham', 'sara']) await no(w, 'build a home for somebody', 'select app.home_of(p) from people p');
 
 console.log(`${n - bad} of ${n} database checks passed`);
 process.exit(bad ? 1 : 0);

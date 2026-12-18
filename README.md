@@ -2,7 +2,7 @@
 
 # منصة GN+
 
-منصة الأكاديمية: حساب لكل طالب وانستراكتور، كورسات جواها وحدات وملفات، المجموعات والمواعيد، الحضور، والفلوس.
+منصة الأكاديمية: حساب لكل طالب وانستراكتور بشعار أكاديميته، كورسات جواها وحدات وملفات، تقويم وتذكير، المجموعات والحضور، والفلوس.
 
 - **الموقع:** https://mahmoudsparrow1.github.io
 - **تجربة ببيانات وهمية:** [الإدارة](https://mahmoudsparrow1.github.io/?demo=admin) · [انستراكتور](https://mahmoudsparrow1.github.io/?demo=instructor) · [طالب](https://mahmoudsparrow1.github.io/?demo=student)

@@ -1,5 +1,7 @@
 /* Pieces used by the office, the instructors and the students alike. */
-import { h, draw, icon, at, iso, dayFrom, DAY, longDay, mins, mount, nm, natural, link, W, pick, field, form, doer, button, toast } from './ui.js';
+import { inkOn } from './picture.js';
+import { h, draw, icon, iso, dayFrom, longDay, mins, mount, nm, say, plus, natural, link, W, pick, field, form, doer, button, toast, ago } from './ui.js';
+import { lessons } from './agenda.js';
 import LOGO from './logo.svg';
 
 export const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -13,6 +15,25 @@ export function readCourse(text) {
 }
 let copies = 0;                                                        // two logos on one page may not share the name of their clip
 export const logo = () => { const e = draw(LOGO.replace(/\blg\b/g, 'lg' + ++copies)); e.setAttribute('role', 'img'); e.setAttribute('aria-label', 'GN+'); e.classList.add('logo'); return e; };
+
+/* the sign of an academy: its own picture, or its name on a plate as long as there is none */
+export function crest(a, cls = '') {
+  if (!a || a.plain) return null;
+  const pic = a.logo ? h('img', { src: a.logo, alt: '' }) : a.slug === 'gn' ? logo() : h('b', { vars: { n: Math.max(4, [...a.name].length), t: inkOn(a.color) } }, nm(a.name));
+  return h('span.crest', { role: 'img', 'aria-label': `شعار ${a.name}`, cls, vars: { c: a.color } }, pic);
+}
+/* words from the office; whoever has read one can put it away on this phone */
+export function newsList(list) {
+  const KEY = 'gn:read'; let read = []; try { read = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
+  const fresh = list.filter(n => !read.includes(n.id)).slice(0, 3); if (!fresh.length) return null;
+  return h('div.newsbox', null, fresh.map(n => { const e = h('div.notice.word', null, icon('horn'), h('div.grow', null, h('p.pre', null, say(n.text)), h('small', null, ago(n.created_at))), h('button.icon', { type: 'button', 'aria-label': 'قريته، اخفيه', onclick: () => { e.remove(); try { localStorage.setItem(KEY, JSON.stringify([n.id, ...read].slice(0, 60))); read = [n.id, ...read]; } catch {} } }, icon('x'))); return e; }));
+}
+/* what a lesson or a group belongs to: the plain kind means "my own" there */
+/* one student of that kind, and all of them */
+export const oneOf = a => !a ? 'طالب' : a.plain ? 'طالب عادي' : `طالب ${plus(a.name)}`;
+export const pupilsOf = a => a.plain ? 'الطلاب العاديين' : `طلاب ${plus(a.name)}`;
+export const belongs = a => !a ? 'شخصي' : a.plain ? 'خاص' : plus(a.name);
+export const dot = a => h('i.dot', { vars: { c: a?.color || '#8A94A6' }, 'aria-hidden': 'true' });
 
 /* the sign of a group: a Delft tile with its level */
 const CORNER = '<path class="k" d="M0 0C7 .8 11 4.5 11.5 11.5 4.5 11 .8 7 0 0z"/><path class="l" d="M0 15c4.5 0 8.5-1.5 9.5-4M15 0c0 4.5-1.5 8.5-4 9.5"/><circle class="k" cx="14.5" cy="14.5" r="1.2"/>';
@@ -35,12 +56,7 @@ export function when(slots) {
   for (const s of [...slots].sort(byWeek)) by.set(s.t, [...(by.get(s.t) || []), DAYS[s.d]]);
   return [...by].map(([t, d]) => `${d.join(' و')} ${clock(t)}`).join('، ');
 }
-/* every lesson a group has on the given days: [{day, t, m}] */
-export function lessonsOn(g, from, to) {
-  const out = [];
-  for (let d = at(from); iso(d) <= to; d = new Date(+d + DAY)) for (const s of g.slots || []) if (s.d === d.getDay()) out.push({ day: iso(d), t: s.t, m: s.m || 120 });
-  return out.sort((a, b) => (a.day + a.t).localeCompare(b.day + b.t));
-}
+export const lessonsOn = lessons;                                         // every lesson a group has on the given days: [{day, t, m}]
 export function nextLesson(g) {
   const now = iso() + new Date().toTimeString().slice(0, 5);
   return lessonsOn(g, iso(), dayFrom(8)).find(l => {
@@ -63,7 +79,7 @@ export const strip = list => h('ol.strip', null, list.map(([day, m]) => h('li', 
 export function attendance({ group, members, sessions, day, save, back }) {
   const on = field('اليوم', { type: 'date', value: day, required: true, max: dayFrom(1) });
   const known = d => sessions.find(s => s.day === d);
-  const planned = d => group.slots?.find(s => s.d === at(d).getDay())?.m || 120;
+  const planned = d => lessons(group, d, d)[0]?.m || 120;
   const len = field('المدة بالدقايق', { type: 'number', min: 10, max: 720, step: 5, inputMode: 'numeric', required: true });
   const about = field('اتشرح إيه', { maxLength: 200, placeholder: 'Thema 2: De school' });
   const list = h('ul.marks'), note = h('p.note');

@@ -3,9 +3,10 @@
    People sign in with their mobile number. Behind it sits an address on ".invalid",
    a domain that can never receive mail, so nothing can be reset by e-mail.
 
-   join    anybody: ask for an account                {kind,name,phone,password,level,note}
+   join    anybody: ask for an account                {kind,name,phone,password,level,note,academy}
    hello   anybody with a link: whose link is this?   {code}
    claim   anybody with a link: choose a password     {code,password}
+   set     office: choose a password for somebody      {person,password}
    phone   office: the number changed                 {person}
    remove  office: take a login away                  {person} or {request} */
 
@@ -62,10 +63,26 @@ export function handler({ url, secret }) {
     if (typeof code !== 'string' || !/^[0-9a-f]{32}$/.test(code)) stop(404, 'link');
     const [i] = await rows(`invites?select=person_id,expires_at&hash=eq.${await sha(code)}`);
     if (!i || Date.parse(i.expires_at) < Date.now()) stop(404, 'link');
-    const [p] = await rows(`people?select=id,name,phone,user_id,status&id=eq.${i.person_id}`);
+    const [p] = await rows(`people?select=id,kind,name,phone,user_id,status,academy_id&id=eq.${i.person_id}`);
     if (!p?.phone) stop(404, 'link');
     return p;
   }
+  /* gives a person a login with this password, or the login that is there a new password */
+  async function open(p, pass) {
+    let id = p.user_id;
+    if (!id) {
+      /* maybe the same person signed up as well and is still waiting */
+      const [r] = await rows(`requests?select=id,user_id&phone=eq.${p.phone}`);
+      id = r?.user_id;
+      if (!id) id = await newLogin(p.phone, pass, p.name);
+      await call(`/rest/v1/people?id=eq.${p.id}`, 'PATCH', { user_id: id });
+      if (r) await call(`/rest/v1/requests?id=eq.${r.id}`, 'DELETE');
+    } else await free(p.phone);
+    await call(`/auth/v1/admin/users/${id}`, 'PUT', { password: pass, email: LOGIN(p.phone), email_confirm: true });
+    await call(`/rest/v1/invites?person_id=eq.${p.id}`, 'DELETE');
+  }
+  const uuid = v => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v ?? '');
+  const plain = async id => (await rows(`academies?select=plain&id=eq.${id}`))[0]?.plain;
 
   const act = {
     async join(b) {
@@ -73,29 +90,35 @@ export function handler({ url, secret }) {
       const d = { kind: b.kind === 'instructor' ? 'instructor' : 'student', name: clean(b.name, 80), phone: phoneOf(b.phone), level: clean(b.level, 60), note: clean(b.note, 300) };
       if (d.name.length < 2) stop(400, 'name');
       if (!/^\d{8,15}$/.test(d.phone)) stop(400, 'phone');
-      const pass = await password(b.password);
+      const pass = await password(b.password), switches = (await rows('settings?select=data'))[0]?.data || {};
+      if (switches['join_' + d.kind] === false) stop(403, 'closed');
+      if (d.kind === 'student' && uuid(b.academy) && (await rows(`academies?select=id&id=eq.${b.academy}`)).length) d.academy_id = b.academy;
       if ((await rows(`people?select=id&user_id=not.is.null&phone=eq.${d.phone}`)).length) stop(409, 'has-account');
       if ((await rows(`requests?select=id&phone=eq.${d.phone}`)).length) stop(409, 'waiting');
       if ((await rows('requests?select=id&limit=300')).length >= 300) stop(429, 'busy');
+      /* the office can let in by itself whoever it wrote down with this number */
+      const [known] = switches.auto === true ? await rows(`people?select=id,kind,name,phone,user_id,academy_id&status=eq.active&kind=eq.${d.kind}&phone=eq.${d.phone}`) : [];
+      if (known) {
+        await open(known, pass);
+        if (d.academy_id && await plain(known.academy_id)) await call(`/rest/v1/people?id=eq.${known.id}`, 'PATCH', { academy_id: d.academy_id });
+        return { ok: true, open: true };
+      }
       const user_id = await newLogin(d.phone, pass, d.name);
       try { await call('/rest/v1/requests', 'POST', { ...d, user_id }); }
       catch (e) { await call(`/auth/v1/admin/users/${user_id}`, 'DELETE').catch(() => {}); throw e; }
       return { ok: true };
     },
-    async hello(b) { const p = await invited(b.code); return { name: p.name, phone: p.phone, again: !!p.user_id }; },
-    async claim(b) {
-      const pass = await password(b.password), p = await invited(b.code);
-      let id = p.user_id;
-      if (!id) {
-        /* maybe the same person signed up as well and is still waiting */
-        const [r] = await rows(`requests?select=id,user_id&phone=eq.${p.phone}`);
-        id = r?.user_id;
-        if (!id) id = await newLogin(p.phone, pass, p.name);
-        await call(`/rest/v1/people?id=eq.${p.id}`, 'PATCH', { user_id: id });
-        if (r) await call(`/rest/v1/requests?id=eq.${r.id}`, 'DELETE');
-      } else await free(p.phone);
-      await call(`/auth/v1/admin/users/${id}`, 'PUT', { password: pass, email: LOGIN(p.phone), email_confirm: true });
-      await call(`/rest/v1/invites?person_id=eq.${p.id}`, 'DELETE');
+    async hello(b) {
+      const p = await invited(b.code), [academy] = p.kind === 'student' ? await rows(`academies?select=id,slug,name,color,logo,plain&id=eq.${p.academy_id}`) : [];
+      return { name: p.name, phone: p.phone, again: !!p.user_id, academy: academy || null };
+    },
+    async claim(b) { const pass = await password(b.password), p = await invited(b.code); await open(p, pass); return { phone: p.phone }; },
+    async set(b, req) {
+      const me = await office(req), pass = await password(b.password), [p] = uuid(b.person) ? await rows(`people?select=id,name,phone,user_id&id=eq.${b.person}`) : [];
+      if (!p) stop(404, 'gone');
+      if (p.id === me.id) stop(400, 'self');
+      if (!p.phone) stop(400, 'phone');
+      await open(p, pass);
       return { phone: p.phone };
     },
     async phone(b, req) {

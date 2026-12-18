@@ -1,5 +1,6 @@
 /* Start here: who is this, and what do they get to see?
-   #new, #new-instructor   ask for an account
+   #new, #new-gn, #new-instructor   ask for an account: the list of kinds, or one of them
+   #door, #door-gn         the office looks at those pages
    #go-<code>              pick a password with a link from the office
    ?demo=admin|instructor|student   the same screens with made-up people */
 import { real } from './api.js';
@@ -8,22 +9,24 @@ import { office } from './office.js';
 import { desk } from './people.js';
 import { lesson } from './lesson.js';
 import { player, playable } from './player.js';
-import { door } from './gate.js';
+import { door, keepCard } from './gate.js';
 import { shell, morePage } from './shell.js';
 import { viewable } from './shared.js';
-import { $, h, link, toast, errText, limit, sheet, button } from './ui.js';
+import { bellOff, bellSync } from './remind.js';
+import { $, h, link, nm, toast, errText, limit, sheet, button, no } from './ui.js';
 
 const app = $('#app'), conf = window.GN_CONFIG, want = new URLSearchParams(location.search).get('demo');
 const ROLES = [['admin', 'شاشة الإدارة'], ['instructor', 'الانستراكتور'], ['student', 'الطالب']];
 const api = want !== null ? demo(ROLES.some(r => r[0] === want) ? want : 'admin') : conf?.url ? real(conf) : null;
 const OFFICE = { name: 'Meneer Mahmoud Alaswany', phone: '201092444750' };
-let uid, who = null, view = null, open = null, run = 0, fresh = 0, poll;
+let uid, who = null, view = null, open = null, run = 0, fresh = 0, poll, mask = null;      // mask: the person through whose eyes the office is looking
 const hash = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; } };
 const clearHash = () => history.replaceState(null, '', location.pathname + location.search);
 
 const demoBar = () => api?.demo && h('aside.demo', { 'aria-label': 'نسخة تجربة' }, h('span', null, 'نسخة تجربة، كل البيانات وهمية.'), ROLES.map(([r, t]) => h('a', { href: `?demo=${r}`, 'aria-current': api.role === r ? 'true' : null }, t)));
-async function out() { if (open) { const o = open; open = null; await o.leave().catch(() => {}); } clearHash(); await api.signOut(); }
-const gate = door({ app, api, office: OFFICE, bar: demoBar, enter, clearHash, name: () => who?.name || '',
+const maskBar = () => h('aside.demo.mask', { 'aria-label': 'وضع المشاهدة' }, h('span', null, 'بتشوف المنصة زي ما ', h('b', null, nm(mask.name)), ' شايفها.'), button('sm', 'ارجع للإدارة', async () => { const to = `${mask.role}/${mask.id}`; mask = null; history.replaceState(null, '', '#' + to); await enter(); }));
+async function out() { if (open) { const o = open; open = null; await o.leave().catch(() => {}); } clearHash(); if (!api.demo) await limit(bellOff(api), 4000).catch(() => {}); await api.signOut(); }
+const gate = door({ app, api, office: OFFICE, bar: demoBar, enter, clearHash, who: () => who, away: () => { location.hash = 'accounts'; },
   async leave() { if (uid && !api.demo) { await api.signOut(); uid = null; } who = view = null; } });
 
 /* ---- inside ---- */
@@ -33,12 +36,12 @@ async function enter() {
   gate.loading();
   try {
     const w = await limit(api.who()); if (mine !== run) return;
-    who = w;
+    who = w; mask = null; if (w.role && !api.demo) keepCard(w.academy);
     if (w.role === 'waiting') return wait();
     if (w.role === 'stopped') return gate.stopped();
     if (!w.role) { who = null; await api.signOut(); toast('الحساب ده مش موجود دلوقتي. سجّل من جديد أو كلم الإدارة.', true); return; }
-    const v = await (w.role === 'admin' ? office : desk)({ api, me: w, openFile, out, redraw: () => draw(false) }); if (mine !== run) return;
-    view = v; fresh = Date.now(); if (/^new/.test(hash())) clearHash();
+    const v = await (w.role === 'admin' ? office : desk)({ api, me: w, openFile, out, lookAs, redraw: () => draw(false) }); if (mine !== run) return;
+    view = v; fresh = Date.now(); if (/^new/.test(hash())) clearHash(); bellSync(api, v.push?.()).catch(() => {});
     await route();
   } catch (e) { if (mine === run) gate.trouble(e); }
 }
@@ -47,9 +50,16 @@ function wait() {
   clearInterval(poll); poll = setInterval(() => { if (document.visibilityState === 'visible') look().catch(() => {}); }, 30000);
   gate.waiting(look);
 }
-const frame = (tab, body) => shell(app, { bar: demoBar, nav: view.nav(), tab, body, who, out, me: view.me });
+/* the office puts on the glasses of one person: the same screens, but nothing can be changed */
+async function lookAs(p) {
+  const only = () => no('انت بتتفرج بس. ارجع للإدارة عشان تعدّل.'), mine = ++run;
+  const v = await desk({ api: { ...api, home: () => api.peek(p.id), markDone: async () => only(), saveSession: async () => only(), put: async () => only(), del: async () => only(), many: async () => only(), track: async () => {} }, me: { id: p.id }, openFile, out: () => {}, redraw: () => draw(false), glasses: true });
+  if (mine !== run) return;
+  mask = { role: p.kind, id: p.id, name: p.name, academy: v.academy }; view = v; if (hash()) location.hash = ''; else draw(true);
+}
+const frame = (tab, body) => shell(app, { bar: mask ? maskBar : demoBar, nav: view.nav(), tab, body, who: mask || who, out: mask ? null : out, me: view.me });
 function draw(top) {
-  const y = scrollY, r = hash(), { tab, body } = r === 'more' ? { tab: 'more', body: morePage(view.nav(), who, out) } : view.page(r);
+  const y = scrollY, r = hash(), { tab, body } = r === 'more' ? { tab: 'more', body: morePage(view.nav(), mask || who, mask ? null : out) } : view.page(r);
   frame(tab, body);
   const t = $('main h1'); document.title = (t ? t.textContent + ' | ' : '') + 'GN+\u200e';
   if (!top) { scrollTo(0, y); return; }
@@ -59,9 +69,10 @@ function draw(top) {
 async function route() {
   const r = hash(), id = r.startsWith('open/') ? r.slice(5) : null;
   if (open && open.id === id) return;
-  if (open) { const o = open; open = null; await o.leave().catch(() => {}); if (who?.role === 'student') await view?.reload().catch(() => {}); if (!view || hash() !== r) return; }
+  if (open) { const o = open; open = null; await o.leave().catch(() => {}); if (who?.role === 'student' && !mask) await view?.reload().catch(() => {}); if (!view || hash() !== r) return; }
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
   if (!view) return;
+  if (who.role === 'admin' && !mask && /^door(-[a-z0-9-]+)?$/.test(r)) return gate.signUp(r.slice(5), true);       // how the sign-up page looks to others
   if (!id) return draw(true);
   const f = view.file(id), home = f && view.place(f);
   if (!f || (f.kind !== 'html' && !playable(f))) { location.replace('#library'); return; }
@@ -95,7 +106,7 @@ async function openFile(f) {
 /* ---- keep up with what others changed ---- */
 async function catchUp() {
   if (document.visibilityState !== 'visible') { open?.flush(); return; }
-  if (!view || open || Date.now() - fresh < 60000 || $('dialog[open]') || /^(mark|import|account|settings)/.test(hash()) || document.activeElement?.matches('input,textarea,select')) return;
+  if (!view || open || mask || Date.now() - fresh < 60000 || $('dialog[open]') || /^(mark|import|account|settings|door)/.test(hash()) || document.activeElement?.matches('input,textarea,select')) return;
   fresh = Date.now();
   try { const r = hash(), still = () => hash() === r && !$('dialog[open]') && !document.activeElement?.matches('input,textarea,select'); if (await view.reload(still)) draw(false); } catch (e) { if (e?.code === '42501') enter(); }
 }
@@ -105,7 +116,7 @@ else {
   const boot = () => {
     const r = hash();
     if (/^go-/.test(r)) return gate.claim(r.slice(3));
-    if (!uid && (r === 'new' || r === 'new-instructor')) { ++run; return gate.signUp(r === 'new' ? 'student' : 'instructor'); }
+    if (!uid && /^new(-[a-z0-9-]+)?$/.test(r)) { ++run; return gate.signUp(r.slice(4)); }
     return enter();
   };
   api.on(id => { if (id === uid) return; uid = id; if (!id && open) { open.leave().catch(() => {}); open = null; } view = null; boot(); });

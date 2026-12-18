@@ -1,23 +1,40 @@
-/* Everybody's way in: who asked for an account, who still needs a link, and who is in already. */
-import { h, mount, button, doer, field, sheet, ask, tag, empty, kv, icon, toast, copy, link, wa, showPhone, first, W, ago, errText, avatar, meter } from './ui.js';
+/* Everybody's way in: the kinds of accounts with their signs and sign-up links, who asked for one,
+   who still needs a link, and who is in already. */
+import { h, mount, button, doer, field, form, chips, sheet, ask, tag, empty, kv, icon, toast, copy, link, wa, showPhone, first, nm, W, ago, errText, avatar, meter } from './ui.js';
+import { crest, oneOf } from './shared.js';
+import { logoOf } from './picture.js';
 
 const ROOT = location.origin + location.pathname;
 const KIND = { student: 'طالب', instructor: 'انستراكتور', admin: 'إدارة' };
-const JOIN = `أهلًا بيك في GN+\u200e.\nاعمل حسابك على المنصة من هنا:\n${ROOT}#new\n\nاكتب بياناتك واختار باسورد، وأول ما نوافق هتلاقي كورساتك ومواعيدك.`;
+const JOIN = `أهلًا بيك.\nاعمل حسابك على منصة GN+\u200e من هنا:\n${ROOT}#new\n\nاختار نوع حسابك واكتب بياناتك، وأول ما نوافق هتلاقي كورساتك ومواعيدك.`;
+const joinAs = a => `أهلًا بيك.\nاعمل حسابك ${a ? a.plain ? '' : `كطالب ${a.name} ` : 'كانستراكتور '}على منصة GN+\u200e من هنا:\n${ROOT}#new-${a ? a.slug : 'instructor'}\n\nاكتب بياناتك واختار باسورد، وأول ما نوافق هتلاقي ${a ? 'كورساتك ومواعيدك' : 'مجموعاتك'}.`;
 const letter = (p, url) => p.login ? `أهلًا يا ${first(p.name)}، ده لينك تختار منه باسورد جديد لحسابك على منصة GN+\u200e:\n${url}\n\nاللينك شخصي وشغال 14 يوم.`
   : `أهلًا يا ${first(p.name)}، حسابك على منصة GN+\u200e جاهز. افتح اللينك واختار باسورد:\n${url}\n\nبعد كده الدخول برقم موبايلك والباسورد. اللينك شخصي وشغال 14 يوم.`;
+const WORDS = 'tulp kaas fiets molen water appel bloem school zomer winter groen oranje haven brug vogel boot lamp tafel trein markt'.split(' ');
+const easy = () => { const [a, b] = crypto.getRandomValues(new Uint32Array(2)); return `${WORDS[a % WORDS.length]}-${String(b % 1e6).padStart(6, '0')}`; };
+/* a short name for the link: "Call Center Academy" becomes call-center-academy */
+const slugOf = (name, taken) => { const s = name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 20).replace(/-+$/, '') || 'a' + Math.random().toString(36).slice(2, 6); let out = s; for (let i = 2; taken.includes(out) || ['instructor', 'student', 'gn'].includes(out); i++) out = `${s}-${i}`; return out; };
 
 export function accounts(X) {
-  const { api, redraw, go, drop, az, G } = X, S = () => X.S;
+  const { api, redraw, go, put, drop, az, G, A } = X, S = () => X.S;
   const known = r => S().people.find(p => p.phone === r.phone), fits = r => { const k = known(r); return !k || k.kind === r.kind; };
   const make = async p => { const url = `${ROOT}#go-${await api.invite(p.id)}`; p.invited = new Date().toISOString(); return url; };
   const lack = () => S().people.filter(p => p.status === 'active' && !p.login).sort(az);
+  const send = (title, text, about, ...more) => { const d = sheet(title, about && h('p', null, about), h('p.letter', null, text), h('div.row', null, more)); d.classList.add('small'); return d; };
 
   /* the link with which somebody picks a password */
   async function sendLink(p) {
     const text = letter(p, await make(p));
-    sheet(`لينك ${first(p.name)}`, h('p', null, `اللينك ده لـ ${first(p.name)} بس. بيفتح صفحة اختيار الباسورد، وبيشتغل مرة واحدة.`), h('p.letter', null, text),
-      h('div.row', null, link(wa(p.phone, text), 'btn pri', icon('chat'), 'ابعته على واتساب'), button('', 'انسخ الرسالة', () => copy(text, 'الرسالة اتنسخت')))).classList.add('small');
+    send(`لينك ${first(p.name)}`, text, `اللينك ده لـ ${first(p.name)} بس. بيفتح صفحة اختيار الباسورد، وبيشتغل مرة واحدة.`, link(wa(p.phone, text), 'btn pri', icon('chat'), 'ابعته على واتساب'), button('', 'انسخ الرسالة', () => copy(text, 'الرسالة اتنسخت')));
+  }
+  /* or the office picks it, for whoever does not get along with links */
+  function setPassword(p) {
+    const word = field('الباسورد', { dir: 'ltr', required: true, minLength: 8, maxLength: 72, autocomplete: 'off', value: easy() }, '8 حروف أو أكتر. تقدر تكتب غيره.');
+    const d = sheet(`باسورد ${first(p.name)}`, p.login && h('p', null, 'الباسورد القديم هيبطل يشتغل.'), form('احفظه', async () => {
+      const pass = word.value; await api.account('set', { person: p.id, password: pass }); p.login = true; p.invited = null; d.close(); redraw();
+      const text = `أهلًا يا ${first(p.name)}، دي بيانات دخولك على منصة GN+\u200e:\n${ROOT}\n\nالرقم: ${p.phone.replace(/^20(1\d{9})$/, '0$1')}\nالباسورد: ${pass}\n\nتقدر تغيّر الباسورد من «حسابي».`;
+      send('الحساب جاهز', text, null, link(wa(p.phone, text), 'btn pri', icon('chat'), 'ابعتها على واتساب'), button('', 'انسخها', () => copy(text, 'الرسالة اتنسخت')));
+    }, word)); d.classList.add('small');
   }
   /* WhatsApp takes one person at a time, so the next one is ready when you come back */
   function sendAll(list) {
@@ -37,14 +54,55 @@ export function accounts(X) {
   }
   const batch = list => list.filter(p => p.phone && !p.login && p.status === 'active');
 
+  /* ---- the kinds of accounts ---- */
+  const pupils = a => S().people.filter(p => p.kind === 'student' && p.status !== 'left' && p.academy_id === a.id);
+  const which = (value, label = 'نوع الحساب') => field(label, { tag: 'select', options: S().academies.map(a => [a.id, oneOf(a)]), value: value ?? S().academies.find(a => a.plain)?.id });
+  function joinLink(a) {
+    const text = joinAs(a), url = `${ROOT}#new-${a ? a.slug : 'instructor'}`;
+    const d = send(a ? `لينك تسجيل ${a.plain ? 'الطلاب العاديين' : 'طلاب ' + a.name}` : 'لينك تسجيل الانستراكتورز', text, !a ? 'الطلب بيظهرلك هنا عشان توافق.' : a.plain ? 'اللي يفتحه بيلاقي خانات التسجيل على طول. الطلب بيظهرلك هنا عشان توافق.' : `اللي يفتحه بيلاقي شعار ${a.name} وخانات التسجيل. الطلب بيظهرلك هنا عشان توافق.`,
+      link(`https://wa.me/?text=${encodeURIComponent(text)}`, 'btn pri', icon('chat'), 'ابعته على واتساب'), button('', 'انسخ الرسالة', () => copy(text, 'الرسالة اتنسخت')), button('', 'انسخ اللينك بس', () => copy(url, 'اللينك اتنسخ')), button('text', [icon('eye'), 'شوف الصفحة'], () => { d.close(); go(`door-${a ? a.slug : 'instructor'}`); }));
+  }
+  function kinds() {
+    const card = (sign, t, n, a) => h('li.kind', null, h('div.kind-top', null, sign, a && h('button.icon', { type: 'button', 'aria-label': `عدّل ${t}`, onclick: () => editAcademy(a) }, icon('edit'))), h('b', null, nm(t)), h('small', null, n, a && !a.listed && '، مش ظاهر في التسجيل'), button('sm', [icon('link'), 'لينك التسجيل'], () => joinLink(a)));
+    return h('section', null, h('div.head', null, h('h2', null, 'أنواع الحسابات'), button('sm', [icon('plus'), 'ضيف أكاديمية'], () => editAcademy())),
+      h('p.under', null, 'كل نوع له لينك تسجيل. طالب الأكاديمية بيلاقي شعارها وهو بيسجل، وبعدها فوق في المنصة.'),
+      h('ul.kindset', null, S().academies.map(a => { const n = pupils(a).length; return card(crest(a) || h('span.sign', null, icon('user')), oneOf(a), h('a', { href: `#students/${a.slug}~` }, n ? W.student(n) : 'لسه مفيش'), a); }),
+        card(h('span.sign.lesson', null, icon('teacher')), 'انستراكتور', h('a', { href: '#instructors' }, S().people.some(p => p.kind === 'instructor') ? W.teacher(S().people.filter(p => p.kind === 'instructor' && p.status !== 'left').length) : 'لسه مفيش'), null)),
+      h('div.row', null, link(`https://wa.me/?text=${encodeURIComponent(JOIN)}`, 'btn sm', icon('chat'), 'ابعت لينك واحد للكل'), button('sm', 'انسخ رسالته', () => copy(JOIN, 'الرسالة اتنسخت')), h('span.note', null, 'وكل واحد يختار نوعه بنفسه.')));
+  }
+  function editAcademy(a) {
+    let art = null, logo = a?.logo ?? null, touched = !!a; const gn = a?.slug === 'gn';
+    const name = field('اسم الأكاديمية', { required: true, maxLength: 40, value: a?.name ?? '', autocomplete: 'off', placeholder: 'الاسم زي ما الطلبة عارفينه' });
+    const color = field('لون الأكاديمية', { type: 'color', value: a?.color ?? '#21468B' }, 'بيظهر في التقويم، وورا الشعار لو الشعار أبيض.'), tips = h('div.swatches'); color.append(tips);
+    const pic = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/svg+xml', hidden: true, onchange: async () => { const x = pic.files[0]; pic.value = ''; if (!x) return; try { art = await logoOf(x); if (!touched && art.colours[0]) color.value = art.colours[0]; face(); } catch (e) { console.error(e); toast(e.say || 'الصورة دي مفتحتش. جرّب صورة PNG أو JPG.', true); } } });
+    const show = h('div.crestbox'), face = () => {
+      if (art) logo = art.draw(color.value);
+      mount(show, crest({ slug: a?.slug, name: name.value || 'الاسم', color: color.value, logo }, 'big'), h('div.row', null, button('sm', [icon('image'), logo ? 'غيّر الشعار' : 'ارفع الشعار'], () => pic.click()), logo && button('text sm', gn ? 'رجّع شعار GN+\u200e' : 'شيله', () => { art = logo = null; face(); })));
+      mount(tips, (art?.colours || []).map(c => h('button', { type: 'button', vars: { c }, 'aria-label': `لون من الشعار ${c}`, onclick: () => { color.value = c; touched = true; face(); } })));
+    };
+    color.input.addEventListener('input', () => { touched = true; face(); }); name.input.addEventListener('input', face); face();
+    const codes = field('بتكتبها إزاي في التقويم', { dir: 'ltr', maxLength: 80, value: a?.codes ?? '', autocomplete: 'off', placeholder: 'Fr' }, 'الاختصار اللي في أول عنوان الميعاد. لو أكتر من واحد، سيب بينهم مسافة.'), pay = field('سعر ساعتك هناك بالجنيه', { type: 'number', min: 0, step: 'any', inputMode: 'decimal', value: +a?.pay || '' }, 'التقويم بيحسب بيه شغلك. محدش بيشوفه غير الإدارة.');
+    const listed = h('input', { type: 'checkbox', checked: a?.listed ?? true }), shelf = S().courses.filter(c => c.audience === 'groups'), had = a ? shelf.filter(c => c.academies.includes(a.id)).map(c => c.id) : [], cs = shelf.length > 0 && chips('الكورسات المفتوحة للنوع ده', shelf.map(c => ({ id: c.id, name: nm(c.title) })), had, { hint: 'أي طالب من النوع ده بيفتحها، حتى لو مش في مجموعة.' });
+    const d = sheet(a ? a.plain ? 'الطلاب العاديين' : `عدّل ${a.name}` : 'أكاديمية جديدة', form('احفظ', async () => {
+      const row = put(S().academies, await api.put('academies', { ...(a ? { id: a.id } : { slug: slugOf(name.value, S().academies.map(x => x.slug)), pos: Math.max(0, ...S().academies.map(x => x.pos)) + 1 }), ...(a?.plain ? {} : { name: name.value, color: color.value, logo, codes: codes.value.toLowerCase() }), pay: +pay.value || 0, listed: listed.checked }));
+      if (cs) for (const c of shelf) { const on = cs.value.includes(c.id); if (on !== had.includes(c.id)) put(S().courses, await api.put('courses', { id: c.id, academies: on ? [...c.academies, row.id] : c.academies.filter(x => x !== row.id) })); }
+      d.close(); toast(a ? 'اتحفظ' : 'الأكاديمية اتضافت'); redraw(); if (!a) joinLink(row);
+    }, !a?.plain && [show, pic, name, color], cs, !a?.plain && codes, pay, h('label.check', null, listed, h('span', null, 'يظهر في صفحة التسجيل', h('small', null, 'لو شلت العلامة، التسجيل بيبقى باللينك بتاعه بس.')))),
+      a && !a.plain && !gn && button('text', [icon('trash'), 'امسح الأكاديمية'], async () => {
+        const n = pupils(a).length; if (!await ask(`تمسح ${a.name}؟`, n ? `طلابها (${n}) هيفضلوا، بس هيبقوا طلاب عاديين. مواعيدك معاها هتفضل في التقويم من غير لونها.` : 'الشعار ولينك التسجيل هيتمسحوا.', 'امسحها', true)) return;
+        try { await api.del('academies', { id: a.id }); d.close(); await X.reload(); toast('اتمسحت'); redraw(); } catch (e) { toast(errText(e), true); }
+      }));
+  }
+
   /* ---- people who asked for an account ---- */
   function request(r) {
-    const k = known(r), gs = r.kind === 'student' && S().groups.some(g => g.open) && field('المجموعة', { tag: 'select', options: [['', 'من غير مجموعة دلوقتي'], ...S().groups.filter(g => g.open).sort(az).map(g => [g.id, g.name])] });
-    return h('li.req', null, h('div.whois', null, avatar(r.name), h('div.grow', null, h('h3', null, r.name), h('p.under', null, KIND[r.kind], r.level && `، ${r.level}`, `، سجل ${ago(r.created_at)}`))),
+    const k = known(r), pupil = r.kind === 'student', noted = k && !A(k.academy_id)?.plain, gs = pupil && !k && S().groups.some(g => g.open) && field('المجموعة', { tag: 'select', options: [['', 'من غير مجموعة دلوقتي'], ...S().groups.filter(g => g.open).sort(az).map(g => [g.id, g.name])] }), type = pupil && which(noted ? k.academy_id : r.academy_id);
+    return h('li.req', null, h('div.whois', null, avatar(r.name), h('div.grow', null, h('h3', null, r.name), h('p.under', null, pupil ? nm(oneOf(A(r.academy_id))) : KIND[r.kind], r.level && `، ${r.level}`, `، سجل ${ago(r.created_at)}`)), pupil && crest(A(r.academy_id))),
       kv([['الموبايل', showPhone(r.phone)], r.note && ['كتب', r.note]]),
-      k && h('p.note', null, fits(r) ? ['الرقم ده عندك باسم ', h('b', null, k.name), '، وهيتربط ببياناته.'] : `الرقم ده عندك باسم ${k.name} كـ${KIND[k.kind]}. لو ده حد تاني، عدّل الرقم القديم الأول.`), !k && gs,
+      k && h('p.note', null, fits(r) ? ['الرقم ده عندك باسم ', h('b', null, k.name), '، وهيتربط ببياناته.'] : `الرقم ده عندك باسم ${k.name} كـ${KIND[k.kind]}. لو ده حد تاني، عدّل الرقم القديم الأول.`), fits(r) && h('div.two', null, type, gs),
       h('div.row', null, doer('pri', 'اقبل', async () => {
-        const id = await api.approve(r.id, r.kind, gs && !k ? gs.value : null); await X.reload(); redraw();
+        const id = await api.approve(r.id, r.kind, gs ? gs.value : null); await X.reload();
+        if (type && X.P(id)?.academy_id !== type.value) put(S().people, await api.put('people', { id, academy_id: type.value })); redraw();
         const d = sheet('اتقبل', h('p', null, `حساب ${r.name} اتفتح.`), h('div.row', null, link(wa(r.phone, `أهلًا يا ${first(r.name)}، حسابك على منصة GN+\u200e اتفعّل. ادخل من هنا: ${ROOT}`), 'btn pri', icon('chat'), 'ابعت رسالة على واتساب'), button('', 'افتح الصفحة', () => { d.close(); go(`${r.kind}/${id}`); }))); d.classList.add('small');
       }, { disabled: !fits(r) }), button('', 'ارفض', async () => {
         if (await ask(`ترفض ${r.name}؟`, 'الطلب والحساب هيتمسحوا.', 'ارفض', true)) try { await api.account('remove', { request: r.id }); drop(S().requests, x => x.id === r.id); toast('اترفض'); redraw(); } catch (e) { toast(errText(e), true); }
@@ -57,20 +115,19 @@ export function accounts(X) {
   /* ---- the page ---- */
   let some = '';
   function page() {
-    const reqs = [...S().requests].sort((a, b) => b.created_at.localeCompare(a.created_at)), safe = reqs.filter(r => known(r) && fits(r)), off = lack(), ready = off.filter(p => p.phone), mute = off.filter(p => !p.phone), inn = S().people.filter(p => p.login && p.status === 'active').sort(az);
-    const open = S().groups.filter(g => g.open && ready.some(p => g.members.includes(p.id))).sort(az); if (some !== 'crew' && !open.some(g => g.id === some)) some = '';
-    const list = ready.filter(p => !some || (some === 'crew' ? p.kind !== 'student' : G(some).members.includes(p.id))), chip = (v, t) => h('button.chip', { type: 'button', 'aria-pressed': String(some === v), onclick: () => { some = v; redraw(); } }, t);
-    return [h('h1', null, 'الحسابات'), h('p', null, 'كل طالب وكل انستراكتور بيدخل برقم موبايله وباسورد يختاره بنفسه.'),
+    const reqs = [...S().requests].sort((a, b) => b.created_at.localeCompare(a.created_at)), safe = reqs.filter(r => known(r) && fits(r)), off = lack(), ready = off.filter(p => p.phone), mute = off.filter(p => !p.phone), inn = S().people.filter(p => p.login && p.status === 'active').sort((a, b) => (b.seen_at || '').localeCompare(a.seen_at || '') || az(a, b));
+    const open = S().groups.filter(g => g.open && ready.some(p => g.members.includes(p.id))).sort(az), types = S().academies.filter(a => ready.some(p => p.kind === 'student' && p.academy_id === a.id)), crew = ready.some(p => p.kind !== 'student'); if (some !== 'crew' && ![...open, ...types].some(g => g.id === some)) some = '';
+    const list = ready.filter(p => !some || (some === 'crew' ? p.kind !== 'student' : G(some) ? G(some).members.includes(p.id) : p.kind === 'student' && p.academy_id === some)), chip = (v, t) => h('button.chip', { type: 'button', 'aria-pressed': String(some === v), onclick: () => { some = v; redraw(); } }, t);
+    return [h('h1', null, 'الحسابات'), h('p', null, 'كل طالب وكل انستراكتور بيدخل برقم موبايله وباسورد.'),
       h('dl.sums', null, [['حسابات شغالة', inn.length], ['لسه من غير حساب', off.length], ['طلبات مستنية', reqs.length]].map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, v)))),
       reqs.length > 0 && h('section', null, h('div.head', null, h('h2', null, 'طلبات مستنية موافقتك'), safe.length > 1 && doer('sm', `اقبل الـ ${safe.length} اللي أرقامهم عندي`, () => approveKnown(safe))), h('ul.list', null, reqs.map(request))),
-      ready.length > 0 && h('section', null, h('div.head', null, h('h2', null, 'ابعت لينك الدخول'), list.length > 0 && button('pri sm', [icon('chat'), list.length === 1 ? 'ابعته' : `ابعت لـ ${list.length} ورا بعض`], () => sendAll(list))), h('p.under', null, 'كل واحد بيوصله لينك باسمه يختار منه الباسورد.'),
-        (open.length > 0 || ready.some(p => p.kind !== 'student')) && h('div.filter', { role: 'group', 'aria-label': 'فلتر' }, chip('', 'الكل'), ready.some(p => p.kind !== 'student') && chip('crew', 'الانستراكتورز'), open.map(g => chip(g.id, g.name))),
-        h('ul.list', null, list.map(p => h('li.file', null, avatar(p.name), h('a.grow', { href: `#${p.kind === 'student' ? 'student' : 'instructor'}/${p.id}` }, h('b', null, p.name), h('small', null, KIND[p.kind], p.invited ? `، آخر لينك ${ago(p.invited)}` : '، لسه من غير لينك')), doer(p.invited ? 'sm' : 'pri sm', p.invited ? 'لينك جديد' : 'ابعت', () => sendLink(p)))))),
-      h('section.panel', null, h('h2', null, 'أو خليهم يسجلوا بنفسهم'), h('p', null, 'ابعت الرسالة دي في جروب الواتساب. كل واحد يكتب بياناته ويختار باسورد، وطلبه يظهرلك هنا عشان توافق.'),
-        h('div.row', null, link(`https://wa.me/?text=${encodeURIComponent(JOIN)}`, 'btn pri', icon('chat'), 'ابعتها على واتساب'), button('', 'انسخ رسالة الطلبة', () => copy(JOIN, 'الرسالة اتنسخت')), button('', 'انسخ لينك الانستراكتورز', () => copy(`${ROOT}#new-instructor`, 'اللينك اتنسخ')))),
+      kinds(),
+      ready.length > 0 && h('section', null, h('div.head', null, h('h2', null, 'ابعت لينك الدخول'), list.length > 0 && button('pri sm', [icon('chat'), list.length === 1 ? 'ابعته' : `ابعت لـ ${list.length} ورا بعض`], () => sendAll(list))), h('p.under', null, 'للي انت ضفتهم بنفسك: كل واحد بيوصله لينك باسمه يختار منه الباسورد.'),
+        (open.length > 0 || types.length > 1 || crew) && h('div.filter', { role: 'group', 'aria-label': 'فلتر' }, chip('', 'الكل'), crew && chip('crew', 'الانستراكتورز'), types.length > 1 && types.map(a => chip(a.id, a.plain ? 'عاديين' : nm(a.name))), open.map(g => chip(g.id, nm(g.name)))),
+        h('ul.list', null, list.map(p => h('li.file', null, avatar(p.name), h('a.grow', { href: `#${p.kind === 'student' ? 'student' : 'instructor'}/${p.id}` }, h('b', null, p.name), h('small', null, p.kind === 'student' ? nm(oneOf(A(p.academy_id))) : KIND[p.kind], p.invited ? `، آخر لينك ${ago(p.invited)}` : '، لسه من غير لينك')), doer(p.invited ? 'sm' : 'pri sm', p.invited ? 'لينك جديد' : 'ابعت', () => sendLink(p)))))),
       mute.length > 0 && h('section', null, h('h2', null, 'ناقصهم رقم موبايل'), h('ul.list', null, mute.map(p => h('li.file', null, avatar(p.name), h('span.grow', null, h('b', null, p.name), h('small', null, KIND[p.kind])), button('sm', 'ضيف الرقم', () => X.editPerson(p.kind, p)))))),
-      inn.length > 0 && h('details', null, h('summary', null, `الحسابات الشغالة (${inn.length})`), h('ul.list', null, inn.map(p => h('li.file', null, avatar(p.name), h('span.grow', null, h('b', null, p.name), h('small', null, KIND[p.kind], p.phone && ['، ', showPhone(p.phone)])), p.id === X.me.id ? tag('انت') : p.phone && doer('sm', 'باسورد جديد', () => sendLink(p)))))),
-      !reqs.length && !off.length && inn.length < 2 && empty('لسه مفيش حد غيرك. ضيف الطلبة والانستراكتورز، وارجع هنا تبعت لكل واحد لينك دخوله.', h('div.row', null, h('a.btn', { href: '#import' }, 'استورد الطلبة من Excel'), h('a.btn', { href: '#instructors' }, 'ضيف انستراكتور')))];
+      inn.length > 0 && h('details', null, h('summary', null, `الحسابات الشغالة (${inn.length})`), h('ul.list', null, inn.map(p => h('li.file', null, avatar(p.name), h(p.kind === 'admin' ? 'span.grow' : 'a.grow', p.kind === 'admin' ? null : { href: `#${p.kind}/${p.id}` }, h('b', null, p.name), h('small', null, p.kind === 'student' ? nm(oneOf(A(p.academy_id))) : KIND[p.kind], p.seen_at ? `، آخر دخول ${ago(p.seen_at)}` : '، لسه مدخلش')), p.id === X.me.id ? tag('انت') : p.phone && doer('sm', 'باسورد جديد', () => sendLink(p)))))),
+      !reqs.length && !off.length && inn.length < 2 && empty('لسه مفيش حد غيرك. ابعت لينك التسجيل لكل نوع، أو ضيف الطلبة بنفسك وابعت لكل واحد لينك دخوله.', h('div.row', null, h('a.btn', { href: '#import' }, 'استورد الطلبة من Excel'), h('a.btn', { href: '#instructors' }, 'ضيف انستراكتور')))];
   }
-  return { page, sendLink, sendAll, batch, lack };
+  return { page, sendLink, sendAll, setPassword, batch, lack, which };
 }

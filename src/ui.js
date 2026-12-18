@@ -37,6 +37,7 @@ const I = {
   wallet: '<path d="M18 8V4H6.5a2.2 2.2 0 0 0 0 4.4H20V20H6.5a2.2 2.2 0 0 1-2.2-2.2V6.2M16 14.2h.01"/>', gear: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.6-4.5 3.6-7 8-7s7.4 2.5 8 7"/>', chart: '<path d="M5 20v-8M12 20V4M19 20v-5"/>',
   out: '<path d="M13 4h6v16h-6M14 12H4M8 8l-4 4 4 4"/>', folder: '<path d="M3.5 5.5v13h17v-10H12L9.8 5.5z"/>', lesson: '<path d="M3.5 5h17v11.5h-17zM8.5 20.5h7"/><path d="m10.5 8.2 4 2.5-4 2.5z"/>', doc: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>', audio: '<path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3"/>',
   video: '<path d="M3.5 6.5h12v11h-12zM15.5 10.5l5-3v9l-5-3"/>', image: '<path d="M3.5 5h17v14h-17zM4 17l5-4 3.5 2.5L16 12l4.5 4"/><circle cx="9" cy="9.5" r="1.3"/>', sheet: '<path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14"/>', link: '<path d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.7-5.7l-1.3 1.3M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/>', box: '<path d="M4.5 9v11h15V9M3 4h18v5H3zM10 13h4"/>',
+  calendar: '<path d="M4 5.5h16V20H4zM4 10h16M8 3v4M16 3v4"/>', bell: '<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15zM10 21h4"/>', horn: '<path d="M4 10v4h3l9 4.5V5.5L7 10zM19 9.5v5M7.5 14l1.5 6h2.5"/>', badge: '<path d="M5 4h14v16H5z"/><circle cx="12" cy="10" r="2.5"/><path d="M8 17c.5-2 2-3 4-3s3.5 1 4 3"/>',
   lock: '<path d="M5 10.5h14v10H5zM8 10.5V8a4 4 0 0 1 8 0v2.5"/>', phone: '<path d="M7 2.5h10v19H7zM11 18.5h2"/>', chat: '<path d="m4 20 1.3-4A8 8 0 1 1 8.3 19z"/>', alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/>', sound: '<path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
 };
 export const icon = n => draw(`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`);
@@ -47,6 +48,7 @@ export const W = {
   student: n => count(n, 'طالب واحد', 'طالبين', 'طلبة', 'طالب'), teacher: n => count(n, 'انستراكتور واحد', '2 انستراكتورز', 'انستراكتورز', 'انستراكتور'),
   group: n => count(n, 'مجموعة واحدة', 'مجموعتين', 'مجموعات', 'مجموعة'), file: n => count(n, 'ملف واحد', 'ملفين', 'ملفات', 'ملف'),
   session: n => count(n, 'حصة واحدة', 'حصتين', 'حصص', 'حصة'), time: n => count(n, 'مرة واحدة', 'مرتين', 'مرات', 'مرة'),
+  event: n => count(n, 'ميعاد واحد', 'ميعادين', 'مواعيد', 'ميعاد'),
   course: n => count(n, 'كورس واحد', 'كورسين', 'كورسات', 'كورس'), unit: n => count(n, 'وحدة واحدة', 'وحدتين', 'وحدات', 'وحدة'), quiz: n => count(n, 'محاولة واحدة', 'محاولتين', 'محاولات', 'محاولة'),
 };
 export const mins = n => n < 1 ? 'أقل من دقيقة' : n < 60 ? count(n, 'دقيقة', 'دقيقتين', 'دقايق', 'دقيقة')
@@ -73,7 +75,7 @@ export function phoneOf(t) {
 export const showPhone = p => p ? h('bdi', { dir: 'ltr' }, /^201\d{9}$/.test(p) ? p.slice(1) : '+' + p) : '';
 export const wa = (phone, text) => `https://wa.me/${phoneOf(phone)}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 export const link = (href, cls, ...kids) => h('a', { href, cls, target: '_blank', rel: 'noopener' }, ...kids);
-const plus = s => typeof s === 'string' ? s.replace(/GN\+(?!\u200e)/g, 'GN+\u200e') : s;                     // the plus stays behind GN
+export const plus = s => typeof s === 'string' ? s.replace(/GN\+(?!\u200e)/g, 'GN+\u200e') : s;                     // the plus stays behind GN
 export const nm = s => h('bdi', { dir: 'auto' }, plus(s));                                                // a title may be Dutch or Arabic
 export const say = s => /[\u0621-\u064a]/.test(s) ? h('span', null, plus(s)) : nm(s);                       // a sentence: Arabic leads, also when it opens with a Dutch name
 export const natural = (a, b) => a.localeCompare(b, 'nl', { numeric: true, sensitivity: 'base' });      // Thema 2 before Thema 10
@@ -97,8 +99,8 @@ const OFFLINE = 'مفيش اتصال. اتأكد من النت وجرّب تان
 const ERR = {
   invalid_credentials: 'الرقم أو الباسورد غلط.', weak_password: 'الباسورد ضعيف. خليه 8 حروف أو أكتر.', same_password: 'ده نفس الباسورد القديم. اختار واحد جديد.',
   over_request_rate_limit: 'محاولات كتير ورا بعض. استنى شوية وجرّب تاني.', 'has-account': 'الرقم ده عليه حساب قبل كده. ادخل بيه من «دخول».', waiting: 'طلبك موجود عندنا ومستني الموافقة. ادخل بنفس الرقم والباسورد.',
-  link: 'اللينك ده انتهى أو اتستخدم قبل كده. اطلب لينك جديد من الإدارة.', password: 'الباسورد لازم 8 حروف أو أكتر.', name: 'اكتب الاسم بالكامل.', phone: 'رقم الموبايل ناقص. راجعه.', busy: 'الطلبات كتير دلوقتي. جرّب بعد شوية.',
-  self: 'مينفعش تمسح حسابك انت.', '42501': 'الحساب ده مش مسموحله بالخطوة دي.', '23505': 'الرقم ده متسجل قبل كده لحد تاني.', '23514': 'فيه خانة مكتوبة غلط. راجع البيانات.', P0001: 'لازم يفضل حساب إدارة واحد على الأقل.',
+  closed: 'التسجيل مقفول دلوقتي. كلم الإدارة.', link: 'اللينك ده انتهى أو اتستخدم قبل كده. اطلب لينك جديد من الإدارة.', password: 'الباسورد لازم 8 حروف أو أكتر.', name: 'اكتب الاسم بالكامل.', phone: 'رقم الموبايل ناقص. راجعه.', busy: 'الطلبات كتير دلوقتي. جرّب بعد شوية.',
+  gone: 'مش موجود. حدّث الصفحة.', self: 'مينفعش تعمل كده في حسابك انت.', '42501': 'الحساب ده مش مسموحله بالخطوة دي.', '23505': 'الرقم ده متسجل قبل كده لحد تاني.', '23514': 'فيه خانة مكتوبة غلط. راجع البيانات.', P0001: 'لازم يفضل حساب إدارة واحد على الأقل.',
   P0002: 'الطلب ده اتعمل فيه حاجة قبل كده. حدّث الصفحة.', 'too-big': 'الملف أكبر من 50 ميجا. ارفعه على Drive أو YouTube وضيفه كلينك.', missing: 'الملف مش موجود. كلم الإدارة.', slow: OFFLINE,
 };
 /* a check in a form that did not pass: say it there and stop */
@@ -142,14 +144,14 @@ export function field(label, props, hint) {
   return e;
 }
 const group = (label, box, hint) => { const id = 'g' + (++n); box.setAttribute('aria-labelledby', id); return h('div.field', null, h('span.lab', { id }, label), box, hint && h('p.hint', null, hint)); };
-/* pick many; `solo` are choices that stand alone, like "everyone" */
-export function chips(label, options, chosen, { solo = [], change, hint } = {}) {
+/* pick many; `solo` are choices that stand alone, like "everyone"; `one`: there is always exactly one */
+export function chips(label, options, chosen, { solo = [], one, change, hint } = {}) {
   const on = new Set(chosen), all = [];
   const paint = () => all.forEach(([id, b]) => b.setAttribute('aria-pressed', on.has(id)));
   const box = h('div.chips', { role: 'group' }, options.map(o => {
     const b = h('button.chip', { type: 'button', onclick() {
-      if (on.has(o.id)) on.delete(o.id);
-      else { if (solo.includes(o.id)) on.clear(); else solo.forEach(x => on.delete(x)); on.add(o.id); }
+      if (on.has(o.id)) { if (one) return; on.delete(o.id); }
+      else { if (one || solo.includes(o.id)) on.clear(); else solo.forEach(x => on.delete(x)); on.add(o.id); }
       paint(); change?.([...on]);
     } }, o.name);
     all.push([o.id, b]); return b;
@@ -182,6 +184,12 @@ export function form(submit, work, ...kids) {
     finally { go.disabled = false; go.removeAttribute('aria-busy'); }
   } }, kids, err, go);
   return f;
+}
+
+/* a switch that saves itself; `work` gets the new state */
+export function toggle(text, sub, on, work) {
+  const i = h('input', { type: 'checkbox', role: 'switch', checked: on, onchange: async () => { i.disabled = true; try { await work(i.checked); } catch (e) { i.checked = !i.checked; if (!e?.error) console.error(e); toast(errText(e), true); } finally { i.disabled = false; } } });
+  return h('label.toggle', null, h('span.grow', null, h('b', null, text), sub && h('small', null, sub)), i);
 }
 
 /* ---- dialogs ---- */

@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import QR from 'qrcode';
 
-/* where the platform lives: the code for the camera carries this address. After a move change it here, in app/ and in db/accounts.js */
+/* where the platform lives: the code for the camera carries this address. What else changes after a move is in CLAUDE.md */
 const SITE = 'https://mahmoudsparrow1.github.io/';
 
 const at = p => new URL('../' + p, import.meta.url), path = p => at(p).pathname;

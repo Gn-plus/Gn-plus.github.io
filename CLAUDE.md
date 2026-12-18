@@ -18,6 +18,12 @@ Owner: Mahmoud (not a developer; speaks Egyptian Arabic; works from his phone). 
 - `api.js` the only file that talks to Supabase · `demo.js` same functions, made-up people · `shared.js`, `ui.js` building blocks.
 - `gn-a1-a2/`: the first GN+ lesson, published in the open before the platform existed.
 
+## The app as a file for Android
+`gn-plus.apk` is this site with an icon of its own, full screen in Chrome's engine (a Trusted Web Activity, package `com.gnplus.academy`). Nothing of the platform is inside, so a new version of the platform needs no new file. Students get the link `#app`; the file is for the owner, and for Google Play if he ever wants that. The office finds it on the page "الحسابات".
+- The source is the branch `android` of this repository; its README says how. A push there builds it on GitHub and leaves the unsigned result on the branch `android-out`. A signed copy in `signed/` is tried on a pretend phone, which leaves notes and pictures on `android-seen`.
+- The key it is signed with is not in the repository: the owner has it as a zip, sent to him on 18 Dec 2026. Without that key a new file cannot take the place of an installed one. Never commit it.
+- `.well-known/assetlinks.json` carries the fingerprint of the key: site and file vouch for each other, otherwise an address bar shows.
+
 ## Kinds of accounts
 `academies` holds every kind of student: one row is `plain` (an ordinary student, cannot be removed), `gn` is the house itself, the others are academies the owner teaches for, each with a logo, a colour, codes for calendar titles and his own hourly pay. A student has exactly one (`people.academy_id`), a group too. Sign-up: `#new` (list), `#new-<slug>` (form under that logo, also when not `listed`), `#new-instructor`.
 The names and logos of real academies are in the live database only. In this repository and in the demo they are made up (Tulp, Duin, Molen): keep it so.
@@ -39,7 +45,7 @@ Who may open it: `courses.audience` is `all`, `groups` (with `course_groups` and
 - People sign in with mobile number + password. Behind it is `<number>@gnplus.invalid`, an address that can never receive mail, so there is no e-mail reset: the office sends a one-time link (`#go-<code>`, 14 days, only its hash is stored) or picks a password (`accounts`, `set`).
 - Whoever forgot the password (`#forgot`) helps himself with the fingerprint: `accounts` `challenge` asks, the phone signs, `touch` checks and gives a code of ten minutes for `#go-…` (`invites.own`) and a token that signs in directly; when the token fails the page falls back on the code. Without a fingerprint, `forgot` marks the person (`people.forgot_at`) and the office sees it under "محتاج منك"; the answer never tells a stranger whether a number is known.
 - `fingers` holds public keys only and is read by the server alone. Switching one on is as heavy as changing the password: the session must have begun with the password less than 15 minutes ago (`amr` in the token), otherwise it is asked once more. A link or a password from the office puts all fingerprints of that person off; a code of one's own does not.
-- **A fingerprint and an installed app belong to one web address.** When the platform moves: `SITE` in `tools/build.mjs`, `homes` in `db/accounts.js` (and deploy it), the address in `.github/workflows/awake.yml` and `db/ring.js`; everybody installs the app and switches the fingerprint on again. So move before students come.
+- **A fingerprint and an installed app belong to one web address.** When the platform moves: `SITE` in `tools/build.mjs`, `homes` in `db/accounts.js` (and deploy it), the address in `.github/workflows/awake.yml` and `db/ring.js`, and the file for Android (`site` in `app/build.gradle` on its branch, a higher `versionCode`, the same key, `assetlinks.json` at the new address); everybody installs the app and switches the fingerprint on again. So move before students come.
 - The office cannot send itself a link. If the owner is locked out without a fingerprint, put a hash in `invites` for his own row (one day) and give him the link in the chat.
 
 ## State
@@ -49,7 +55,7 @@ A real upload by the owner worked on the live site (18 Dec).
 Still open:
 - `test/rehearsal.sql` with the new parts passed 45 of 45 here; on the real database it has not run yet: the connector asks the owner to confirm it, so do it while he is there.
 - Reminders: the code is in, the clock is not. Apply `db/reminders.sql`, deploy `db/ring.js` as `ring`, then put `push: true` in `config.js`. Until then the pages say nothing about reminders.
-- The app has been installed by Chromium here (no complaints, offered at once, opens without a connection, takes a newer version), not yet on a real iPhone.
+- The app has been installed by Chromium here (no complaints, offered at once, opens without a connection, takes a newer version). On a pretend phone (Android 15) both ways work: Chrome offers and installs it, and the file opens full screen, takes links to the platform and starts without a connection. Not yet on a real iPhone.
 - A fingerprint on a real phone has not been tried yet (only the browser's pretend reader, and answers made in software). The function itself ran all its checks in the Deno version of the project.
 - Not yet tried on the real project: a student signing up and coming in, and the same checks over the web. `GN_CODE=<code of a spare office account> node test/live.mjs` does all of it, but needs the project's host on the session's allowed domains.
 - Does `*.supabase.co` open on Egyptian Wi-Fi and mobile data? It does for the owner. (`*.netlify.app` does not.)

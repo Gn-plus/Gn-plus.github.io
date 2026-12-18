@@ -3,16 +3,16 @@
 import { h, mount, button, icon, toast, copy, link, sheet, nm } from './ui.js';
 
 const UA = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(UA) || (/macintosh/i.test(UA) && navigator.maxTouchPoints > 1), android = /android/i.test(UA), phone = ios || android;
-/* the little browser inside a chat or a feed cannot install anything */
-const inside = /FBA[NV]|Instagram|Line\/|Snapchat|TikTok|musical_ly|; wv\)/i.test(UA) || (ios && !/Safari\//.test(UA));
+/* the little browser inside a chat or a feed cannot install anything, nor can the browsers that some phones come with */
+const inside = /FBA[NV]|Instagram|Line\/|Snapchat|TikTok|musical_ly|; wv\)|MiuiBrowser|HeyTapBrowser|VivoBrowser|UCBrowser|PHX\//i.test(UA) || (ios && !/Safari\//.test(UA));
 export const alone = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true || document.referrer.startsWith('android-app://');
 const PLUS = 'GN+\u200e', LINK = location.origin + location.pathname + '#app', CHROME = `intent://${location.host}${location.pathname}#app#Intent;scheme=https;package=com.android.chrome;end`;
 
-/* what the browser offers, and whether the app is there already */
-let offer = null, has = false; const watch = new Set(), tell = () => { for (const f of watch) if (f() === false) watch.delete(f); };
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; has = false; tell(); });
+/* what the browser offers, and whether the app is there already (`file`: the one for Android that did not come from the browser) */
+let offer = null, has = false, file = false; const watch = new Set(), tell = () => { for (const f of watch) if (f() === false) watch.delete(f); };
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; has = file; tell(); });
 addEventListener('appinstalled', () => { offer = null; has = true; tell(); toast(`التطبيق اتثبّت. هتلاقي أيقونة ${PLUS} مع تطبيقاتك`); });
-if (phone && !alone()) navigator.getInstalledRelatedApps?.().then(l => { if (l.length) { has = true; tell(); } }).catch(() => {});
+if (phone && !alone()) navigator.getInstalledRelatedApps?.().then(l => { if (l.length) { has = true; file = l.some(a => a.platform === 'play'); tell(); } }).catch(() => {});
 async function install() {
   const o = offer; if (!o) { location.hash = 'app'; return; }
   offer = null; await o.prompt(); await o.userChoice; tell();          // one offer is good for one answer
@@ -25,7 +25,7 @@ export function installer() {
     const word = t => h('p', null, t);
     mount(box, has ? word(`التطبيق متثبّت على الجهاز ده. افتحه من أيقونة ${PLUS}.`)
       : offer ? button('pri wide', [icon('install'), phone ? 'ثبّت التطبيق' : 'ثبّته على الكمبيوتر'], install)
-      : inside && android ? [word('المتصفح اللي فاتح بيه مش بيثبّت تطبيقات.'), h('a.btn.pri.wide', { href: CHROME }, 'افتح الصفحة في Chrome')]
+      : inside && android ? [word('عشان التطبيق يتثبّت، لازم الصفحة دي تتفتح في Chrome.'), h('a.btn.pri.wide', { href: CHROME }, 'افتح الصفحة في Chrome')]
       : inside ? [word('المتصفح اللي فاتح بيه مش بيثبّت تطبيقات. انسخ اللينك وافتحه في Safari.'), button('pri wide', 'انسخ اللينك', () => copy(LINK, 'اللينك اتنسخ'))]
       : ios ? [steps([['share', 'دوس زرار المشاركة في Safari. لو مش ظاهر، دوس ••• الأول.'], ['addbox', 'انزل واختار «إضافة إلى الشاشة الرئيسية».'], ['check', `دوس «إضافة». أيقونة ${PLUS} هتظهر مع تطبيقاتك.`]]), h('p.hint', null, 'أول مرة تفتحها هتسجل دخولك مرة واحدة.')]
       : android ? steps([['dots', 'افتح قايمة المتصفح من النقط اللي فوق.'], ['install', 'اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'], ['check', `دوس «تثبيت». أيقونة ${PLUS} هتظهر مع تطبيقاتك.`]])
@@ -47,12 +47,13 @@ export function appNotice(demo) {
 /* the same on the account page */
 export const appPanel = demo => demo || alone() ? null : h('section.panel', null, h('h2', null, `تطبيق ${PLUS}`), h('p', null, 'بيفتح بأيقونة لوحده زي أي تطبيق، ومش بياخد مساحة.'), installer());
 
-/* the office hands it out: one link for every kind of phone */
+/* the office hands it out: one link for every kind of phone. Android also has a file (branch `android` of this repository) */
 const LETTER = `نزّل تطبيق ${PLUS} على موبايلك من هنا:\n${LINK}\n\nشغال على الأندرويد والآيفون، ومن غير متجر.`;
 export const appShare = () => h('section', null, h('h2', null, `تطبيق ${PLUS}`), h('p.under', null, 'لينك واحد للأندرويد والآيفون. اللي يفتحه بيلاقي طريقة التثبيت على موبايله.'),
   h('div.row', null, link(`https://wa.me/?text=${encodeURIComponent(LETTER)}`, 'btn', icon('chat'), 'ابعت لينك التطبيق'), button('', 'انسخ اللينك', () => copy(LINK, 'اللينك اتنسخ')), button('', [icon('qr'), 'كود للكاميرا'], () => {
     const d = sheet(`تطبيق ${PLUS}`, h('p', null, 'اعرضه في الحصة على الشاشة. اللي يوجّه كاميرا موبايله عليه بيفتحله صفحة التطبيق.'), h('img.qrbig', { src: 'assets/qr.svg', alt: 'كود بيفتح صفحة التطبيق', width: 280, height: 280 }), h('p.hint', { dir: 'ltr' }, nm(LINK))); d.classList.add('small');
-  })));
+  })),
+  h('p.hint', null, 'محتاج التطبيق كملف؟ ', h('a', { href: 'gn-plus.apk', download: 'gn-plus.apk' }, 'نزّل ملف الأندرويد (APK)'), '. للطلبة اللينك أسهل.'));
 
 /* a newer version is taken when somebody comes back to the app and is not in the middle of something */
 export function keepFresh(idle) {

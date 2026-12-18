@@ -28,7 +28,7 @@ begin
   insert into public.files (kind, title, path, course_id) values ('file', 'Rehearsal elsewhere', p[4], c2) returning id into f4;
   perform public.arrange_files(array[f2, f1]);
   -- kinds of accounts, a course for one kind and one for a single student, news, switches, a calendar of his own
-  insert into public.academies (slug, name, color, logo, codes, pay) values ('rehearsal', 'Rehearsal academy', '#112233', 'data:image/png;base64,aGk=', 'reh', 321) returning id into a;
+  insert into public.academies (slug, name, color, logo, codes, pay) values ('rehearsal', 'Rehearsal academy', '#112233', 'data:image/png;base64,aGk=', 'reh', 54321) returning id into a;
   update public.people set academy_id = a where id = s;
   insert into public.courses (title, academies) values ('Rehearsal for a kind', array[a]) returning id into c3;
   insert into public.courses (title) values ('Rehearsal for one') returning id into c4;
@@ -52,7 +52,7 @@ begin
   perform public.save_study(f1, '{"a":"b"}', 5); perform public.mark_done(f2, true);
   j := public.home();
   o := o || jsonb_build_object('student: role', public.whoami() ->> 'role' = 'student', 'student: own group and course', jsonb_array_length(j -> 'groups') = 1 and j #>> '{groups,0,instructor}' = 'Rehearsal instructor' and (select array_agg(e ->> 'title' order by e ->> 'title') from jsonb_array_elements(j -> 'courses') e where (e ->> 'id')::uuid in (c, c2, c3, c4)) = array['Rehearsal course', 'Rehearsal for a kind', 'Rehearsal for one'],
-    'student: the sign of the academy', public.whoami() #>> '{academy,logo}' = 'data:image/png;base64,aGk=' and j #>> '{me,academy,name}' = 'Rehearsal academy' and j::text !~ '321|"codes"|"pay": *[0-9]',
+    'student: the sign of the academy', public.whoami() #>> '{academy,logo}' = 'data:image/png;base64,aGk=' and j #>> '{me,academy,name}' = 'Rehearsal academy' and j::text !~ '54321|"codes"|"pay": *[0-9]',
     'student: news', (select array_agg(e ->> 'text') from jsonb_array_elements(j -> 'news') e where e ->> 'text' like 'Rehearsal%') = array['Rehearsal news'], 'student: switches', (j ->> 'balance')::numeric = 1500 and not (j #>> '{show,attendance}')::boolean and (j #>> '{show,lessons}')::boolean, 'student: a cancelled lesson', j #> '{groups,0,moves,0,to}' = 'null' and j -> 'events' = 'null',
     'student: own files', (select array_agg(e ->> 'title' order by e ->> 'title') from jsonb_array_elements(j -> 'files') e where e ->> 'title' like 'Rehearsal%') = array['Rehearsal lesson', 'Rehearsal sound'],
     'student: nothing private', j::text !~ 'secret-note|9990000|Rehearsal private|staff news|"rate"|"phone"', 'student: work', public.load_study(f1) ->> 'data' = '{"a":"b"}',
@@ -94,7 +94,7 @@ begin
   -- somebody without a login
   execute 'reset role'; perform set_config('request.jwt.claims', '{"role":"anon"}', true); execute 'set local role anon';
   j := public.door('rehearsal', true);
-  o := o || jsonb_build_object('anybody: ping', public.ping() = 'ok', 'anybody: the front door', j -> 'academies' @> '[{"slug":"rehearsal","logo":"data:image/png;base64,aGk="}]' and j #>> '{office,hello}' = 'Rehearsal hello' and (j #>> '{join,student}')::boolean, 'anybody: no more than that', j::text !~ '321|"codes"|"pay"|s_balance');
+  o := o || jsonb_build_object('anybody: ping', public.ping() = 'ok', 'anybody: the front door', j -> 'academies' @> '[{"slug":"rehearsal","logo":"data:image/png;base64,aGk="}]' and j #>> '{office,hello}' = 'Rehearsal hello' and (j #>> '{join,student}')::boolean, 'anybody: no more than that', j::text !~ '54321|"codes"|"pay"|s_balance');
   foreach q in array array['select public.home()', 'select public.whoami()', 'select public.admin_all()', 'select count(*) from public.people', 'select count(*) from public.courses', 'select count(*) from public.academies', 'select count(*) from public.settings', 'select count(*) from public.events', format('select public.peek(%L)', s), format('select public.mark_done(%L, true)', f1)] loop
     begin execute q; o := o || jsonb_build_object('anybody COULD ' || q, false); exception when insufficient_privilege then null; end;
   end loop;

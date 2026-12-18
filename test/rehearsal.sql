@@ -12,11 +12,12 @@ begin
   insert into public.people (kind, name, phone, user_id, rate, note) values ('instructor', 'Rehearsal instructor', '99900000002', ui, 200, 'secret-note') returning id into i;
   insert into public.people (kind, name, phone, user_id, note) values ('student', 'Rehearsal student', '99900000003', us, 'secret-note') returning id into s;
   insert into public.people (kind, name, phone) values ('student', 'Rehearsal other', '99900000004') returning id into x;
+  insert into public.devices (person_id, key, ok, session_id) select id, 'rehearsal', true, ua from public.people where user_id = ua;
   insert into public.fingers (id, person_id, key, alg) values ('rehearsal-finger-1', s, repeat('k', 60), -7);
   update public.people set forgot_at = now() where id = x;
 
   -- the office
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', ua, 'role', 'authenticated')::text, true); execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', ua, 'role', 'authenticated', 'session_id', ua)::text, true); execute 'set local role authenticated';
   insert into public.groups (name, instructor_id, slots) values ('Rehearsal 1', i, '[{"d":1,"t":"19:00","m":90}]') returning id into g;
   insert into public.groups (name) values ('Rehearsal 2') returning id into g2;
   insert into public.members (group_id, person_id) values (g, s), (g2, x);
@@ -92,7 +93,7 @@ begin
   begin perform public.home(); o := o || '{"stranger COULD open home": false}'; exception when insufficient_privilege then null; end;
 
   -- the office does not look into the calendar of somebody else
-  execute 'reset role'; perform set_config('request.jwt.claims', jsonb_build_object('sub', ua, 'role', 'authenticated')::text, true); execute 'set local role authenticated'; j := public.admin_all();
+  execute 'reset role'; perform set_config('request.jwt.claims', jsonb_build_object('sub', ua, 'role', 'authenticated', 'session_id', ua)::text, true); execute 'set local role authenticated'; j := public.admin_all();
   o := o || jsonb_build_object('office: not the calendar of somebody else', (select count(*) from public.events where person_id = i) = 0 and j::text !~ 'Rehearsal hers' and public.peek(i)::text !~ 'Rehearsal hers');
 
   -- somebody without a login

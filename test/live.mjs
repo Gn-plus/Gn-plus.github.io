@@ -14,7 +14,7 @@ let n = 0, bad = 0;
 const ok = (what, yes, more) => { n++; if (!yes) { bad++; console.log('FAIL', what, more === undefined ? '' : JSON.stringify(more).slice(0, 400)); } };
 const client = () => createClient(URL_, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const accounts = async (body, token) => { const r = await fetch(`${URL_}/functions/v1/accounts`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) }); return { http: r.status, ...await r.json().catch(() => ({})) }; };
-const enter = async (phone, password) => { const c = client(), { data, error } = await c.auth.signInWithPassword({ email: `${phone}@gnplus.invalid`, password }); return { c, error, token: data?.session?.access_token, role: error ? null : (await c.rpc('whoami')).data?.role }; };
+const enter = async (phone, password) => { const c = client(), { data, error } = await c.auth.signInWithPassword({ email: `${phone}@gnplus.invalid`, password }); if (!error) await c.rpc('knock', { secret: 'ab'.repeat(32), called: 'test' }); return { c, error, token: data?.session?.access_token, role: error ? null : (await c.rpc('whoami')).data?.role }; };
 const secret = () => 'T' + crypto.randomUUID(), num = i => `2010000007${String(i).padStart(2, '0')}`;
 const TABLES = ['people', 'groups', 'members', 'sessions', 'ledger', 'courses', 'course_groups', 'files', 'file_groups', 'study', 'study_days', 'requests', 'invites', 'academies', 'course_people', 'news', 'settings', 'pushes', 'rung', 'fingers'];
 

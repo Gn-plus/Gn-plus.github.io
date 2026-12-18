@@ -13,6 +13,7 @@ import { calendar } from './calendar.js';
 import { fingerNotice, fingerPanel } from './finger.js';
 import { bellPanel } from './remind.js';
 import { appNotice, appPanel } from './phone.js';
+import { devicePanel } from './device.js';
 
 const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
@@ -405,7 +406,7 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
         h('section.panel', null, h('h2', null, 'الإدارة'), h('p', null, 'اللي يقدروا يشوفوا ويعدلوا كل حاجة. التقويم بتاع كل واحد بيفضل ليه لوحده.'), h('ul.plain', null, admins.map(p => h('li.line', null, h('span.grow', null, p.name, h('small', null, p.login ? 'الحساب شغال' : 'لسه من غير حساب')), p.id === me.id ? tag('انت') : doer('sm', 'لينك دخول', () => acc.sendLink(p))))), button('', [icon('plus'), 'ضيف حد للإدارة'], () => {
           const n = field('الاسم بالكامل', { required: true, minLength: 2 }), ph = field('رقم الموبايل', { type: 'tel', dir: 'ltr', required: true }), d = sheet('حد جديد في الإدارة', h('p', null, 'حساب الإدارة بيشوف ويعدل كل حاجة، ومعاها الفلوس.'), form('ضيفه', async () => { const v = phoneOf(ph.value); if (!/^\d{8,15}$/.test(v)) throw { error: 'phone' }; const x = put(S.people, await api.put('people', { kind: 'admin', name: n.value, phone: v })); d.close(); redraw(); await acc.sendLink(x); }, n, ph)); d.classList.add('small');
         })),
-        bellPanel(api, 'قبل مواعيدك اللي في التقويم.'), fingerPanel(api, me, 'شغّلها على الموبايل والكمبيوتر، لأن حساب الإدارة مفيش حد يبعتله لينك جديد.'),
+        devicePanel(api), bellPanel(api, 'قبل مواعيدك اللي في التقويم.'), fingerPanel(api, me, 'شغّلها على الموبايل والكمبيوتر، لأن حساب الإدارة مفيش حد يبعتله لينك جديد.'),
         h('section.panel', null, h('h2', null, 'الباسورد بتاعك'), passwordForm(api)),
         h('section.panel', null, h('h2', null, 'نسخة من البيانات'), h('p', null, 'نزّلها كل فترة واحتفظ بيها عندك.'), h('div.row', null, button('', [icon('sheet'), 'الطلبة والانستراكتورز (Excel)'], exportPeople), button('', 'كل البيانات', () => save(JSON.stringify(S, null, 1), `gn-plus-${iso()}.json`, 'application/json')))), appPanel(api.demo)))];
   }

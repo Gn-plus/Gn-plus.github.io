@@ -170,7 +170,7 @@ export function weak(yes) { soft = yes; try { yes ? localStorage.setItem(WEAK, '
 export const weigh = (api, password) => api.account('weigh', { password }).then(() => weak(false), e => { if (/^password-/.test(e?.error)) weak(true); });
 export function passNotice(api, page) {
   if (api.demo) return null;
-  const l = h('div.notice', { hidden: !soft, role: 'status' }, icon('lock'), h('p.grow', null, h('b', null, 'الباسورد بتاعك سهل يتخمّن.'), ' موجود في قوايم الباسوردات اللي اتسرقت قبل كده.'), h('a.btn.pri.sm', { href: '#' + page }, 'غيّره')); requestAnimationFrame(() => lines.add(l)); return l;
+  const l = h('div.notice', { hidden: !soft, role: 'status' }, icon('lock'), h('p.grow', null, h('b', null, 'الباسورد بتاعك سهل يتخمّن.'), ' موجود في قوايم الباسوردات اللي اتسرقت قبل كده.'), h('a.btn.pri.sm', { href: '#' + page }, 'غيّره')); requestAnimationFrame(() => { l.hidden = !soft; lines.add(l); }); return l;
 }
 
 export function passwordForm(api) {

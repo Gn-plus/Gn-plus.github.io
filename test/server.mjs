@@ -70,12 +70,12 @@ async function rest(req, url, c, body) {
 }
 
 const userOut = u => ({ id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, user_metadata: u.meta || {}, app_metadata: {}, created_at: u.created_at });
-const began = new Map(), session = (u, how) => { const exp = (Date.now() / 1000 | 0) + 3600; if (how) began.set(u.id, [{ method: how, timestamp: exp - 3600 }]); return { access_token: jwt({ sub: u.id, role: 'authenticated', email: u.email, exp, session_id: u.id, amr: began.get(u.id) || [] }), token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'r.' + u.id, user: userOut(u) }; };
+const began = new Map(), session = (u, how, sid = crypto.randomUUID()) => { const exp = (Date.now() / 1000 | 0) + 3600; if (how) began.set(sid, [{ method: how, timestamp: exp - 3600 }]); return { access_token: jwt({ sub: u.id, role: 'authenticated', email: u.email, exp, session_id: sid, amr: began.get(sid) || [] }), token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: `r.${u.id}.${sid}`, user: userOut(u) }; };
 async function auth(req, url, c, body) {
   const p = url.pathname.slice('/auth/v1/'.length), one = async (q, a) => (await db.query(q, a)).rows[0];
   if (p === 'token') {
-    const word = url.searchParams.get('grant_type') === 'password', u = word ? await one('select * from auth.users where email=$1 and pass=$2', [body.email, body.password]) : await one('select * from auth.users where id=$1', [String(body.refresh_token).slice(2)]);
-    return u ? [200, session(u, word && 'password')] : [400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' }];
+    const word = url.searchParams.get('grant_type') === 'password', u = word ? await one('select * from auth.users where email=$1 and pass=$2', [body.email, body.password]) : await one('select * from auth.users where id=$1', [String(body.refresh_token).split('.')[1]]);
+    return u ? [200, session(u, word && 'password', word ? undefined : String(body.refresh_token).split('.')[2])] : [400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' }];
   }
   if (p === 'logout') return [204, null];
   if (p === 'verify') { const id = tokens.get(body.token_hash); tokens.delete(body.token_hash); const u = id && body.type === 'email' && await one('select * from auth.users where id=$1', [id]); return u ? [200, session(u, 'otp')] : [403, { code: 403, error_code: 'otp_expired', msg: 'Email link is invalid or has expired' }]; }

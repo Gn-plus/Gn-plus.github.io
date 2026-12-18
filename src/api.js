@@ -2,6 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { phoneOf } from './ui.js';
 import { viewable } from './shared.js';
+import { knock } from './device.js';
 
 const must = ({ data, error }) => { if (error) throw error; return data; };
 const cut = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n));      // an address can only be so long
@@ -33,9 +34,10 @@ export function real({ url, key }) {
     async signInWith(token) { must(await sb.auth.verifyOtp({ token_hash: token, type: 'email' })); },      // what a fingerprint brought
     signOut: () => sb.auth.signOut({ scope: 'local' }),
     /* the same person once more, with the password */
-    async again(password) { const { data } = await sb.auth.getSession(); must(await sb.auth.signInWithPassword({ email: data.session.user.email, password })); },
+    async again(password) { const { data } = await sb.auth.getSession(); must(await sb.auth.signInWithPassword({ email: data.session.user.email, password })); await knock(rpc); },      // a new session on the same device
     /* asks for the current one first: a phone left open should not be enough to take an account over */
     async newPassword(now, next) { await this.again(now); await fn('accounts', { do: 'weigh', password: next }); must(await sb.auth.updateUser({ password: next })); },
+    knock: () => knock(rpc), devices: () => rpc('my_devices'), answerDevice: (device, yes) => rpc('answer_device', { device, yes }),
     account: (what, body) => fn('accounts', { do: what, ...body }),
 
     /* reminders on this phone */

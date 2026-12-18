@@ -132,9 +132,14 @@ export function door({ app, api, office, bar, enter, leave, clearHash, who, away
     paint({ sign: who()?.academy }, h('h1', null, 'طلبك وصل'), h('ol.steps', null, [['done', 'سجلت بياناتك'], ['now', 'الإدارة بتراجع الطلب'], ['', 'المنصة بتفتح هنا لوحدها']].map(([c, t]) => h('li', { cls: c }, h('span', { 'aria-hidden': 'true' }, c === 'done' && icon('check')), t))),
       h('div.stack', null, link(say(`أهلًا، أنا ${name()}. سجلت على منصة GN+\u200e ومستني الموافقة.`), 'btn pri wide', icon('chat'), 'فكّر الإدارة على واتساب'), doer('wide', 'شوف لو وافقوا', () => look(true)), button('text', 'ادخل بحساب تاني', () => api.signOut())));
   }
+  function held({ state, code }) {
+    const out = button('text', 'ادخل بحساب تاني', () => api.signOut());
+    if (state === 'refused') return paint({}, h('h1', null, 'الجهاز ده مقفول'), h('p.lead', null, 'اتقفل من جهاز تاني على نفس الحساب.'), h('div.stack', null, out));
+    paint({}, h('h1', null, 'الجهاز ده محتاج موافقة'), h('p.lead', null, 'افتح المنصة على جهاز داخل بحسابك، ووافق من هناك. لازم تلاقي نفس الرقم ده:'), h('p.match', { role: 'status' }, code), h('p.note', null, 'الصفحة هتفتح لوحدها بعد الموافقة.'), h('div.stack', null, out));
+  }
   const stopped = () => paint({ sign: who()?.academy }, h('h1', null, 'حسابك واقف دلوقتي'), h('p.lead', null, 'كلم الإدارة عشان يرجع. شغلك كله محفوظ.'), h('div.stack', null, link(say(`أهلًا، أنا ${name()}. حسابي على منصة GN+\u200e واقف.`), 'btn pri wide', icon('chat'), 'كلم الإدارة على واتساب'), button('text', 'ادخل بحساب تاني', () => api.signOut())));
   const soon = roles => paint({}, h('h1', null, 'منصة GN+\u200e'), h('p.lead', null, 'المنصة لسه بتتجهز. شوف شكلها ببيانات وهمية:'), h('div.stack', null, roles.map(([r, t], i) => h('a.btn.wide', { href: `?demo=${r}`, cls: i ? '' : 'pri' }, t))));
   const loading = () => { if ($('.front', app)) return; mount(app, h('div.load', { role: 'status' }, logo(), h('p', null, 'ثانية واحدة…'))); };
   const trouble = e => { const cut = offline(e); if (!cut) console.error(e); paint({ sign: card() }, h('h1', null, cut ? 'مفيش اتصال' : 'الصفحة مفتحتش'), h('p.lead', null, cut ? 'المنصة هتفتح لوحدها أول ما النت يرجع.' : errText(e)), h('div.stack', null, button('pri wide', 'جرّب تاني', () => cut ? location.reload() : enter()))); };
-  return { signIn, signUp, forgot, getApp, claim, waiting, stopped, soon, loading, trouble, toast };
+  return { signIn, signUp, forgot, getApp, claim, waiting, held, stopped, soon, loading, trouble, toast };
 }

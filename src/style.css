@@ -534,6 +534,8 @@ input[type=file]{padding:6px}
 input::placeholder,textarea::placeholder{color:#7486A6;opacity:1}
 .hint{margin-top:4px}
 .row+.hint{margin-top:10px}
+/* two digits that two screens have to share */
+.match{margin:14px 0;padding:10px;border:3px solid var(--voeg);border-radius:var(--R);color:var(--kobalt);font:700 3rem/1.2 var(--disp);letter-spacing:.12em;text-align:center;direction:ltr}
 .signed{position:relative}
 .signed>.ic{position:absolute;z-index:1;inset-block:0;inset-inline-start:13px;margin:auto 0;color:var(--mist);pointer-events:none}
 .signed input{padding-inline-start:44px}

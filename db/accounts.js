@@ -12,6 +12,7 @@
    touch      anybody with a fingerprint we know: come in     {id,data,auth,sig}
    enrol      after signing in: know me by this fingerprint   {id,key,alg}
    unlearn    after signing in: forget my fingerprints
+   weigh      after signing in: is this password a safe one?  {password}
    set        office: choose a password for somebody          {person,password}
    phone      office: the number changed                      {person}
    remove     office: take a login away                       {person} or {request} */
@@ -55,7 +56,7 @@ function unwrap(der) {
 }
 
 /* homes: the addresses of the platform. A fingerprint belongs to one address, so after a move everybody switches it on again */
-export function handler({ url, secret, homes = [] }) {
+export function handler({ url, secret, homes = [], lists = 'https://api.pwnedpasswords.com/range/' }) {
   /* new-style keys (sb_secret_…) go in "apikey" only, the older ones are tokens as well */
   const own = { apikey: secret, 'content-type': 'application/json', ...(secret.startsWith('sb_') ? {} : { authorization: `Bearer ${secret}` }) };
   async function call(path, method = 'GET', body, headers = own) {
@@ -67,8 +68,18 @@ export function handler({ url, secret, homes = [] }) {
   const rows = q => call('/rest/v1/' + q);
   const exists = e => /email_exists|already been registered/.test(JSON.stringify(e.data ?? ''));
 
-  async function password(p) {
+  /* Passwords that were ever stolen somewhere are the first ones a thief tries. Of this one only five letters of a scrambled
+     form leave here, and the answer is a page of endings. When the list does not answer, nobody has to wait for it */
+  async function stolen(p) {
+    const h = hex(new Uint8Array(await crypto.subtle.digest('SHA-1', utf(p)))).toUpperCase();
+    try { const r = await fetch(lists + h.slice(0, 5), { headers: { 'add-padding': 'true' }, signal: AbortSignal.timeout(2500) }); return r.ok && new RegExp(`^${h.slice(5)}:0*[1-9]`, 'm').test(await r.text()); }
+    catch (e) { console.error('the list of stolen passwords: ' + e.message); return false; }
+  }
+  /* phone: whose password it becomes. The number is on every list of students, so it does not belong in there */
+  async function password(p, phone) {
     if (typeof p !== 'string' || p.length < 8 || p.length > 72) stop(400, 'password');
+    if (phone && p.replace(/\D/g, '').includes(phone.slice(-8))) stop(400, 'password-own');
+    if (await stolen(p)) stop(400, 'password-known');
     return p;
   }
   /* a login with this number that belongs to nobody is cleared out of the way, open sessions and all */
@@ -143,12 +154,13 @@ export function handler({ url, secret, homes = [] }) {
       const d = { kind: b.kind === 'instructor' ? 'instructor' : 'student', name: clean(b.name, 80), phone: phoneOf(b.phone), level: clean(b.level, 60), note: clean(b.note, 300) };
       if (d.name.length < 2) stop(400, 'name');
       if (!/^\d{8,15}$/.test(d.phone)) stop(400, 'phone');
-      const pass = await password(b.password), switches = (await rows('settings?select=data'))[0]?.data || {};
+      const switches = (await rows('settings?select=data'))[0]?.data || {};
       if (switches['join_' + d.kind] === false) stop(403, 'closed');
       if (d.kind === 'student' && uuid(b.academy) && (await rows(`academies?select=id&id=eq.${b.academy}`)).length) d.academy_id = b.academy;
       if ((await rows(`people?select=id&user_id=not.is.null&phone=eq.${d.phone}`)).length) stop(409, 'has-account');
       if ((await rows(`requests?select=id&phone=eq.${d.phone}`)).length) stop(409, 'waiting');
       if ((await rows('requests?select=id&limit=300')).length >= 300) stop(429, 'busy');
+      const pass = await password(b.password, d.phone);
       /* the office can let in by itself whoever it wrote down with this number */
       const [known] = switches.auto === true ? await rows(`people?select=id,kind,name,phone,user_id,academy_id&status=eq.active&kind=eq.${d.kind}&phone=eq.${d.phone}`) : [];
       if (known) {
@@ -165,7 +177,7 @@ export function handler({ url, secret, homes = [] }) {
       const p = await invited(b.code), [academy] = p.kind === 'student' ? await rows(`academies?select=id,slug,name,color,logo,plain&id=eq.${p.academy_id}`) : [];
       return { name: p.name, phone: p.phone, again: !!p.user_id, academy: academy || null };
     },
-    async claim(b) { const pass = await password(b.password), p = await invited(b.code); await open(p, pass, p.own); return { phone: p.phone }; },
+    async claim(b) { const p = await invited(b.code), pass = await password(b.password, p.phone); await open(p, pass, p.own); return { phone: p.phone }; },
     /* the answer is always the same: a stranger does not learn who has an account */
     async forgot(b) {
       const phone = phoneOf(b.phone); if (!/^\d{8,15}$/.test(phone)) stop(400, 'phone');
@@ -194,12 +206,17 @@ export function handler({ url, secret, homes = [] }) {
       return { ok: true };
     },
     async unlearn(b, req) { const me = await who(req); if (!me?.id) stop(403, 'not-allowed'); await unlearn(me.id); return { ok: true }; },
+    /* for whoever signs in with a password from before this rule, or is about to take another one */
+    async weigh(b, req) {
+      const me = await who(req), [p] = me?.id ? await rows(`people?select=phone&id=eq.${me.id}`) : []; if (!me?.role) stop(403, 'not-allowed');
+      await password(b.password, p?.phone); return { ok: true };
+    },
     async set(b, req) {
-      const me = await office(req), pass = await password(b.password), [p] = uuid(b.person) ? await rows(`people?select=id,name,phone,user_id&id=eq.${b.person}`) : [];
+      const me = await office(req), [p] = uuid(b.person) ? await rows(`people?select=id,name,phone,user_id&id=eq.${b.person}`) : [];
       if (!p) stop(404, 'gone');
       if (p.id === me.id) stop(400, 'self');
       if (!p.phone) stop(400, 'phone');
-      await open(p, pass);
+      await open(p, await password(b.password, p.phone));
       return { phone: p.phone };
     },
     async phone(b, req) {

@@ -16,4 +16,5 @@ grant select, insert, update, delete on storage.objects to authenticated, servic
 grant select on storage.objects to anon;
 -- Supabase hands new tables and functions to everybody by default: the schema has to take that back itself
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;

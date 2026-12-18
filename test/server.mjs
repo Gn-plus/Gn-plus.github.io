@@ -3,7 +3,7 @@
      node test/server.mjs [port]
    POST /_test/reset   GET /_test/sql?q=…   GET /_test/offline?on=1   GET /_test/fail?uploads=1 (the next uploads break off)   GET /_test/slow?ms=500 (uploads take their time)   GET /_test/rang (what went to phones)   GET /_test/nolink?on=1 (no tokens to sign in with)   GET /_test/next?v=2 (the site as if a newer version was published) */
 import { createServer } from 'node:http';
-import { createHmac } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
@@ -16,7 +16,11 @@ const b64 = s => Buffer.from(s).toString('base64url'), sign = s => createHmac('s
 const jwt = c => { const h = b64('{"alg":"HS256","typ":"JWT"}') + '.' + b64(JSON.stringify(c)); return h + '.' + sign(h); };
 const claims = t => { const [h, c, s] = t.split('.'); if (s !== sign(h + '.' + c)) throw Object.assign(new Error('bad token'), { code: 401 }); const x = JSON.parse(Buffer.from(c, 'base64url')); if (x.exp && x.exp < Date.now() / 1000) throw Object.assign(new Error('JWT expired'), { code: 401 }); return x; };
 const ANON = jwt({ role: 'anon' }), SERVICE = jwt({ role: 'service_role' });
-const accounts = handler({ url: BASE, secret: SERVICE, homes: [`http://localhost:${PORT}`] });      // a fingerprint belongs to a name, not to a number: open the site as localhost to try it
+const accounts = handler({ url: BASE, secret: SERVICE, homes: [`http://localhost:${PORT}`], lists: BASE + '/_test/leaks/' });      // a fingerprint belongs to a name, not to a number: open the site as localhost to try it
+/* passwords that were stolen before, as far as this machine is concerned */
+const STOLEN = ['12345678', 'password1', 'mahmoud123'].map(x => createHash('sha1').update(x).digest('hex').toUpperCase());
+/* the page names the real addresses; here they are on this machine */
+const CONF = read('config.js'), REAL = [/url: '(https:\/\/[^/']+)/.exec(CONF)[1], /stage: '(https:\/\/[^/']+)/.exec(CONF)[1]], here = t => t.replaceAll(REAL[0], BASE).replaceAll(REAL[1], `http://127.0.0.1:${PORT + 1}`);
 const rang = [], vault = { bell: 'test-bell', vapid: null };
 const ring = bell({ url: BASE, secret: SERVICE, subject: BASE, send: async (u, o) => { rang.push({ to: u, size: o.body.length }); return new Response('', { status: 201 }); } });
 let db, blobs, offline = false, broken = 0, slow = 0, nolink = false, next = ''; const tokens = new Map();
@@ -127,7 +131,8 @@ createServer(async (req, res) => {
     if (p === '/_test/next') { next = url.searchParams.get('v') || ''; return send(res, 200, {}); }
     if (p === '/_test/rang') return send(res, 200, rang.splice(0));
     if (p === '/_test/offline') { offline = url.searchParams.get('on') === '1'; return send(res, 200, {}); }
-    if (p === '/config.js') { res.writeHead(200, { 'content-type': MIME['.js'], 'cache-control': 'no-store' }); return res.end(`window.GN_CONFIG={url:${JSON.stringify(BASE)},key:${JSON.stringify(ANON)},push:true}`); }
+    if (p.startsWith('/_test/leaks/')) { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end([...STOLEN.filter(x => x.startsWith(p.slice(13))).map(x => x.slice(5) + ':42'), '0'.repeat(35) + ':0'].join('\r\n')); }
+    if (p === '/config.js') { res.writeHead(200, { 'content-type': MIME['.js'], 'cache-control': 'no-store' }); return res.end(`window.GN_CONFIG={url:${JSON.stringify(BASE)},key:${JSON.stringify(ANON)},push:true,stage:'http://127.0.0.1:${PORT + 1}/stage/'}`); }
     if (/^\/(rest|auth|storage|functions)\//.test(p)) {
       if (offline) return req.socket.destroy();
       if (slow && req.method === 'POST' && /^\/storage\/v1\/object\/files\//.test(p)) await new Promise(r => setTimeout(r, slow));
@@ -141,6 +146,7 @@ createServer(async (req, res) => {
     let f = new URL('.' + decodeURIComponent(p), ROOT);
     if (existsSync(f) && statSync(f).isDirectory()) f = new URL('.' + p.replace(/\/?$/, '/index.html'), ROOT);
     if (!existsSync(f)) { res.writeHead(404); return res.end('not found'); }
+    if (/\/(index\.html)$/.test(f.pathname)) { const t = here(readFileSync(f, 'utf8')); res.writeHead(200, { 'content-type': MIME['.html'], 'cache-control': 'no-store' }); return res.end(next ? t.replace(/(app\.js\?v=\w+)/g, '$1' + next) : t); }
     const newer = next && /\/(index\.html|sw\.js)$/.test(f.pathname) && readFileSync(f, 'utf8').replace(/(app\.js\?v=\w+)/g, '$1' + next).replace(/(SHELL = 'gn-\w+)/, '$1' + next);
     res.writeHead(200, { 'content-type': MIME[extname(f.pathname)] || 'application/octet-stream', 'cache-control': 'no-store' }); res.end(newer || readFileSync(f));
   } catch (e) {
@@ -149,3 +155,9 @@ createServer(async (req, res) => {
     send(res, http, { code: String(e.code || 500), message: e.message, details: e.detail || null, hint: null });
   }
 }).listen(PORT, '127.0.0.1', () => console.log(BASE));
+/* the second address, where lessons are played. It belongs to whichever name this site was opened with */
+createServer((req, res) => {
+  const from = /^http:\/\/(localhost|127\.0\.0\.1):\d+/.exec(req.headers.referer || '')?.[0] || BASE; if (!/^\/stage\/(\?|$)/.test(req.url)) { res.writeHead(404); return res.end(); }
+  if (offline) return req.socket.destroy();
+  res.writeHead(200, { 'content-type': MIME['.html'], 'cache-control': 'no-store' }); res.end(read('src/stage.txt').replace(/const HOME = '[^']+'/, `const HOME = '${from}'`));
+}).listen(PORT + 1, '127.0.0.1');

@@ -244,5 +244,10 @@ await db.query("insert into news(text,audience,academies) values ('خبر','grou
 for (let i = 0; i < 8; i++) await as('sara', PUSH, [fcm('sara' + i), K, A]); check('no more than six phones each', (await one('select count(*)::int c from pushes where person_id=$1', [P.sara])).c === 6); await as('reham', 'select drop_push($1)', [fcm('boss')]); check('nobody switches off another phone', (await one('select count(*)::int c from pushes where person_id=$1', [P.boss])).c === 1); await as('boss', 'select drop_push($1)', [fcm('boss')]); check('but his own', (await one('select count(*)::int c from pushes where person_id=$1', [P.boss])).c === 0);
 for (const w of ['boss', 'reham', 'sara', null]) await no(w, 'call the bell', 'select app.due()'); for (const w of ['reham', 'sara']) await no(w, 'build a home for somebody', 'select app.home_of(p) from people p');
 
+/* what is made later */
+await db.exec("create table public.later (id int); create sequence public.later_n; create function public.later_f() returns int language sql security definer as 'select 1'; create function app.later_g() returns int language sql security definer as 'select 1'");
+const later = await one(`select (select bool_or(has_table_privilege(r, 'public.later', v)) from unnest(array['anon','authenticated']) r, unnest(array['select','insert','update','delete','truncate']) v) t, (select bool_or(has_sequence_privilege(r, 'public.later_n', 'usage')) from unnest(array['anon','authenticated']) r) s, (select bool_or(has_function_privilege(r, f, 'execute')) from unnest(array['anon','authenticated']) r, unnest(array['public.later_f()','app.later_g()']) f) f, has_table_privilege('service_role', 'public.later', 'select') own`);
+check('whatever is made later starts closed for everybody', !later.t && !later.s && !later.f && later.own, JSON.stringify(later)); await db.exec('drop table public.later; drop sequence public.later_n; drop function public.later_f(); drop function app.later_g()');
+
 console.log(`${n - bad} of ${n} database checks passed`);
 process.exit(bad ? 1 : 0);

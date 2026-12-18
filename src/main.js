@@ -22,7 +22,7 @@ const app = $('#app'), conf = window.GN_CONFIG, want = new URLSearchParams(locat
 const ROLES = [['admin', 'شاشة الإدارة'], ['instructor', 'الانستراكتور'], ['student', 'الطالب']];
 const api = want !== null ? demo(ROLES.some(r => r[0] === want) ? want : 'admin') : conf?.url ? real(conf) : null;
 const OFFICE = { name: 'Meneer Mahmoud Alaswany', phone: '201092444750' };
-let uid, who = null, view = null, open = null, run = 0, fresh = 0, poll, mask = null, stuck = false;      // stuck: there was no connection to open with; mask: the person through whose eyes the office is looking
+let uid, who = null, view = null, open = null, run = 0, fresh = 0, poll, mask = null, stuck = false, turn = 0;      // turn: the page that was asked for last; stuck: there was no connection to open with; mask: the person through whose eyes the office is looking
 const hash = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; } };
 const clearHash = () => history.replaceState(null, '', location.pathname + location.search);
 
@@ -72,7 +72,8 @@ function draw(top) {
 async function route() {
   const r = hash(), id = r.startsWith('open/') ? r.slice(5) : null;
   if (open && open.id === id) return;
-  if (open) { const o = open; open = null; await o.leave().catch(() => {}); if (who?.role === 'student' && !mask) await view?.reload().catch(() => {}); if (!view || hash() !== r) return; }
+  const mine = ++turn, live = () => mine === turn;
+  if (open) { const o = open; open = null; await o.leave().catch(() => {}); if (who?.role === 'student' && !mask) await view?.reload().catch(() => {}); if (!view || !live()) return; }
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
   if (!view) return;
   if (who.role === 'admin' && !mask && /^door(-[a-z0-9-]+)?$/.test(r)) return gate.signUp(r.slice(5), true);       // how the sign-up page looks to others
@@ -81,11 +82,11 @@ async function route() {
   if (!f || (f.kind !== 'html' && !playable(f))) { location.replace('#library'); return; }
   app.replaceChildren(h('div.load', { role: 'status' }, h('p', null, 'بفتح الملف…')));
   try {
-    const ctx = { api, f, who: who.id, track: who.role === 'student', close: () => { location.hash = home; }, lost: () => enter() };
+    const ctx = { api, f, who: who.id, track: who.role === 'student', close: () => { location.hash = home; }, lost: () => enter(), live };
     const o = await (f.kind === 'html' ? lesson(app, ctx) : player(app, ctx));
-    if (hash() !== r) { await o.leave(); draw(true); } else open = o;
+    if (o) open = o;                                                  // nothing comes back when somebody went elsewhere in the meantime
   } catch (e) {
-    if (hash() !== r) return;
+    if (!live()) return;
     console.error(e); frame('library', [h('h1', null, 'الملف مفتحش'), h('p', null, errText(e)), h('div.row', null, button('pri', 'جرّب تاني', () => route()), h('a.btn', { href: '#' + home }, 'رجوع'))]);
   }
 }

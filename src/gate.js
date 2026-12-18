@@ -1,7 +1,7 @@
 /* The front door: signing in, asking for an account, a forgotten password, picking a new one, waiting for the office.
    Beside it hangs a tile tableau that follows the clock: painted by day, lit up at night. */
 import { $, h, mount, field, form, button, doer, link, wa, first, toast, errText, offline, limit, phoneOf, showPhone, icon, nm, no } from './ui.js';
-import { logo, crest } from './shared.js';
+import { logo, crest, weak, weigh } from './shared.js';
 import { tableau } from './tableau.js';
 import { able, known, ready, touch } from './finger.js';
 import { alone, appCard, installer } from './phone.js';
@@ -46,13 +46,13 @@ export function door({ app, api, office, bar, enter, leave, clearHash, who, away
     mount($('.door-in', f), menu && h('nav.switch', { 'aria-label': 'الدخول أو حساب جديد' }, [['', 'دخول', 'in'], ['new', 'حساب جديد', 'new']].map(([r, t, k]) => h('a', { href: '#' + r, 'aria-current': k === menu ? 'page' : null }, t))), body);
     if (!fresh) { scrollTo(0, 0); const t = $('.door h1', f); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); } }
   }
-  const passField = (label, isNew) => field(label, { type: 'password', sign: 'lock', autocomplete: isNew ? 'new-password' : 'current-password', required: true, dir: 'ltr', ...(isNew ? { minLength: 8, maxLength: 72 } : {}) }, isNew && '8 حروف أو أرقام على الأقل.');
+  const passField = (label, isNew) => field(label, { type: 'password', sign: 'lock', autocomplete: isNew ? 'new-password' : 'current-password', required: true, dir: 'ltr', ...(isNew ? { minLength: 8, maxLength: 72 } : {}) }, isNew && '8 حروف أو أكتر. مثلا 3 كلمات ورا بعض.');
   const phoneField = () => field('رقم الموبايل', { type: 'tel', sign: 'phone', inputMode: 'tel', autocomplete: 'username', name: 'username', required: true, dir: 'ltr', maxLength: 22, placeholder: '01012345678' });
 
   function signIn() {
-    trial = false;
+    trial = false; weak(false);
     const tel = phoneField(), pass = passField('الباسورد'), hello = h('p.notice', { hidden: true }), finger = known();
-    const word = form('دخول', () => api.signIn(tel.value, pass.input.value), tel, pass); if (finger) { ready(api).catch(() => {}); word.lastChild.classList.remove('pri'); }      // one main button on a page
+    const word = form('دخول', async () => { await api.signIn(tel.value, pass.input.value); if (!api.demo) weigh(api, pass.input.value); }, tel, pass); if (finger) { ready(api).catch(() => {}); word.lastChild.classList.remove('pri'); }      // one main button on a page
     paint({ menu: 'in', sign: card() }, h('h1', null, 'أهلًا وسهلًا في GN+\u200e'), h('p.lead', null, finger ? 'ادخل ببصمتك، أو برقم موبايلك والباسورد.' : 'ادخل برقم موبايلك والباسورد.'), hello,
       finger && [h('div.quickly', null, form([icon('finger'), 'ادخل بالبصمة'], async () => {
         const r = await touch(api); if (r.token) try { return await api.signInWith(r.token); } catch (e) { console.error(e); }

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>GN+</title>
+<style>html,body{height:100%;margin:0;overflow:hidden;background:#fff}iframe{display:block;width:100%;height:100%;border:0}</style>
+</head>
+<body>
+<script>
+/* Where a lesson is played. This page stands at another address than the platform on purpose: a lesson is a page with code of
+   its own, and from here it cannot reach the platform, the login of whoever opened it, or anybody's data. The two only talk
+   through the messages below. The platform keeps this file as .txt, because at its own address it must never run. */
+(() => {
+  const HOME = 'https://gn-plus.github.io';
+  if (parent === self || origin === HOME) return;
+
+  /* What the lesson itself gets: its localStorage is a copy that belongs to this student and this lesson, and it can report
+     results. A browser that keeps questions (confirm) away from a page like this gets them as a line on the page: a second tap is a yes */
+  const BRIDGE = `<script>(()=>{const B=parent.__mm,m=B.state,has=k=>Object.prototype.hasOwnProperty.call(m,k);
+const api={getItem:k=>has(k=String(k))?m[k]:null,setItem(k,v){B.set(String(k),String(v))},removeItem(k){B.del(String(k))},clear(){B.clear()},
+key:i=>Object.keys(m)[i]??null,get length(){return Object.keys(m).length}};
+const box=new Proxy(api,{get:(t,k)=>k in t?t[k]:typeof k==='string'&&has(k)?m[k]:undefined,set:(t,k,v)=>(t.setItem(k,v),true),
+deleteProperty:(t,k)=>(t.removeItem(k),true),has:(t,k)=>k in t||has(k),ownKeys:()=>Object.keys(m),getOwnPropertyDescriptor:(t,k)=>has(k)?{value:m[k],writable:true,enumerable:true,configurable:true}:undefined});
+try{Object.defineProperty(window,'localStorage',{configurable:true,get:()=>box})}catch(e){}
+window.MM={report:o=>B.report(o)};
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(a&&/^https?:/.test(a.getAttribute('href'))&&!a.target)a.target='_blank'},true);
+let line,off,asked='',when=0;const tell=window.alert,ask=window.confirm,quick=f=>{const t=performance.now(),r=f();return[r,performance.now()-t<30]};
+const note=t=>{if(!line){line=document.createElement('div');line.attachShadow({mode:'open'}).innerHTML='<p role="alert" style="all:initial;position:fixed;inset:auto 12px 12px;z-index:2147483647;display:block;padding:14px 16px;border-radius:6px;background:#0F2350;color:#fff;font:600 16px/1.6 system-ui,sans-serif;white-space:pre-line;direction:rtl"></p>'}
+line.shadowRoot.firstChild.textContent=t;(document.body||document.documentElement).append(line);clearTimeout(off);off=setTimeout(()=>line.remove(),8000)};
+window.alert=t=>{if(quick(()=>tell.call(window,t))[1])note(String(t??''))};
+window.confirm=t=>{t=String(t??'');const[yes,shut]=quick(()=>ask.call(window,t));if(yes||!shut)return yes;
+if(asked===t&&Date.now()-when<8000){asked='';line.remove();return true}asked=t;when=Date.now();note(t+'\\nلو متأكد، دوس تاني.');return false};
+})()<\/script>`;
+
+  const say = o => parent.postMessage({ gn: 1, ...o }, HOME), mine = Object.create(null); let page, frame, wrote = 0, used = 0;
+  window.__mm = {
+    state: mine,
+    set(k, v) { mine[k] = v; say({ do: 'set', k, v }); },
+    del(k) { delete mine[k]; say({ do: 'del', k }); },
+    clear() { for (const k in mine) delete mine[k]; say({ do: 'clear' }); },
+    report(o) { say({ do: 'report', o: JSON.parse(JSON.stringify(o || {})) }); },
+  };
+  function write() {
+    wrote = Date.now(); const d = frame.contentDocument; d.open(); d.write(page); d.close();
+    for (const ev of ['pointerdown', 'keydown', 'touchstart', 'scroll', 'wheel']) frame.contentWindow.addEventListener(ev, () => { used = Date.now(); }, { passive: true, capture: true });
+  }
+  function play({ html, state, title }) {
+    for (const k in mine) delete mine[k];
+    Object.assign(mine, state); page = /<head(\s[^>]*)?>/i.test(html) ? html.replace(/<head(\s[^>]*)?>/i, m => m + BRIDGE) : BRIDGE + html;
+    frame = document.createElement('iframe'); frame.title = title; frame.allow = 'microphone; autoplay; clipboard-write; fullscreen'; document.body.replaceChildren(frame); write();
+    /* a page that reloads itself comes back empty: give it its content again */
+    frame.addEventListener('load', () => { let there = true; try { there = !!frame.contentWindow.MM; } catch {} if (!there && Date.now() - wrote > 300) write(); });
+  }
+  addEventListener('message', e => {
+    if (e.source !== parent || e.origin !== HOME || e.data?.gn !== 1) return;
+    if (e.data.do === 'lesson') play(e.data); else if (e.data.do === 'bye') say({ do: 'bye' });
+  });
+  /* somebody is busy with it, or it is reading aloud */
+  setInterval(() => { let aloud = false; try { aloud = frame.contentWindow.speechSynthesis.speaking; } catch {} if (aloud || Date.now() - used < 5000) say({ do: 'alive' }); }, 5000);
+  say({ do: 'ready' });
+})();
+</script>
+</body>
+</html>

@@ -6,9 +6,9 @@ import { limit } from './ui.js';
 
 const text = v => String(v ?? '').slice(0, 80);
 
-export async function lesson(host, { api, f, who, track, close, lost }) {
+export async function lesson(host, { api, f, who, track, close, lost, live }) {
   const key = `gn:s:${who}:${f.id}`, keep = track && !api.demo;
-  const [html, cloud] = await limit(Promise.all([api.text(f), track ? api.loadStudy(f.id).catch(() => null) : null]), 60000);
+  const [html, cloud] = await limit(Promise.all([api.text(f), track ? api.loadStudy(f.id).catch(() => null) : null]), 60000); if (!live()) return null;
   let cached = null;
   if (keep) try { cached = JSON.parse(localStorage.getItem(key)); } catch {}
   const from = cached && cached.at > (cloud?.at || 0) ? cached : cloud;
@@ -47,7 +47,7 @@ export async function lesson(host, { api, f, who, track, close, lost }) {
     return saving;
   }
 
-  const v = show(host, {
+  const v = await show(host, {
     title: f.title, html, state, onClose: close,
     onTouch() { if (!track) return; if (!dirty) { dirty = true; later(6000); } put(); },
     onMinute(n) { if (!track) return; t.min = (t.min || 0) + n; hold(); flush(); },
@@ -61,6 +61,8 @@ export async function lesson(host, { api, f, who, track, close, lost }) {
       if (o.quiz) later(800); else if (!dirty) later(6000);
     },
   });
+  const leave = async () => { left = true; clearTimeout(timer); await v.close(); await flush(); clearTimeout(timer); };
+  if (!live()) { await leave(); return null; }
   flush();
-  return { id: f.id, flush, async leave() { left = true; clearTimeout(timer); v.close(); await flush(); clearTimeout(timer); } };
+  return { id: f.id, flush, leave };
 }

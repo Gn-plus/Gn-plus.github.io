@@ -5,7 +5,7 @@ import { appNotice, appPanel } from './phone.js';
 import { calendar } from './calendar.js';
 import { bellPanel } from './remind.js';
 import { fingerNotice, fingerPanel } from './finger.js';
-import { LANG, tile, tiles, when, clock, lessonsOn, nextLesson, dayWord, MARK, rate, strip, attendance, best, mistakes, ranked, zoom, passwordForm, sign, kindOf, units, isDone, byLevel, courseCard, inOrder, crest, newsList } from './shared.js';
+import { LANG, tile, tiles, when, clock, lessonsOn, nextLesson, dayWord, MARK, rate, strip, attendance, best, mistakes, ranked, zoom, passwordForm, passNotice, sign, kindOf, units, isDone, byLevel, courseCard, inOrder, crest, newsList } from './shared.js';
 
 /* glasses: the office is looking through this person's eyes, so there is nothing to press */
 export async function desk({ api, me, openFile, out, redraw, glasses }) {
@@ -17,7 +17,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
   const gone = () => [h('h1', null, 'مش موجود'), h('p', null, 'ممكن يكون اتقفل أو اتمسح.'), h('a.btn.pri', { href: '#' }, 'الرئيسية')];
   const coming = () => H.groups.map(g => [g, nextLesson(g)]).filter(x => x[1]).sort((a, b) => (a[1].day + a[1].t).localeCompare(b[1].day + b[1].t));
   const mine = H.me.academy, kind = !pupil ? 'انستراكتور' : !mine || mine.plain ? 'طالب' : `طالب ${mine.name}`;
-  const hello = () => [h('div.hello', null, h('h1', null, `أهلًا يا ${first(H.me.name)}`), h('p.under', null, mine && !mine.plain && [nm(kind), '، '], longDay(now))), !glasses && (appNotice(api.demo) || fingerNotice(api, me)), newsList(H.news)];
+  const hello = () => [h('div.hello', null, h('h1', null, `أهلًا يا ${first(H.me.name)}`), h('p.under', null, mine && !mine.plain && [nm(kind), '، '], longDay(now))), !glasses && [passNotice(api, 'account'), appNotice(api.demo) || fingerNotice(api, me)], newsList(H.news)];
   const go = r => { if (location.hash.slice(1) === r) redraw(); else location.hash = r; };
 
   /* ---- courses and files ---- */

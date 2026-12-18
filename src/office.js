@@ -4,7 +4,7 @@ import {
   h, mount, button, doer, field, chips, pick, form, sheet, ask, actions, toggle, tag, empty, kv, icon, toast, link, nm, say, ltr, wa, showPhone, phoneOf, first,
   W, mins, money, iso, dayFrom, at, DAY, longDay, shortDay, monthName, ago, errText, limit, no, avatar, meter,
 } from './ui.js';
-import { DAYS, LANG, tile, tiles, when, clock, lessonsOn, rate, strip, attendance, activity, lastDays, ranked, best, mistakes, zoom, passwordForm, sign, byLevel, langOf, crest, oneOf, belongs } from './shared.js';
+import { DAYS, LANG, tile, tiles, when, clock, lessonsOn, rate, strip, attendance, activity, lastDays, ranked, best, mistakes, zoom, passwordForm, passNotice, sign, byLevel, langOf, crest, oneOf, belongs } from './shared.js';
 import { spread, shift } from './agenda.js';
 import { rowsOf, tidy, csv, guess } from './sheet.js';
 import { library } from './library.js';
@@ -90,7 +90,7 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
         g ? done ? h('a.tag.good', { href: `#mark/${g.id}/${now}` }, 'الحضور اتسجل') : h('a.btn.pri.sm', { href: `#mark/${g.id}/${now}` }, 'سجّل الحضور') : o.link && link(o.link, 'btn sm', 'ادخل'));
     };
     return [
-      h('div.hello', null, h('h1', null, `أهلًا يا ${first(me.name)}`), h('p.under', null, longDay(now))), appNotice(api.demo) || fingerNotice(api, me),
+      h('div.hello', null, h('h1', null, `أهلًا يا ${first(me.name)}`), h('p.under', null, longDay(now))), passNotice(api, 'settings'), appNotice(api.demo) || fingerNotice(api, me),
       h('div.quick', null, lib.picker('', 'ارفع ملفات'), button('', [icon('people'), 'ضيف طالب'], () => editPerson('student')), button('', [icon('calendar'), 'ميعاد جديد'], () => cal.edit({ day: now })), button('', [icon('horn'), 'نزّل إعلان'], () => writeNews()), button('', [icon('wall'), 'مجموعة جديدة'], () => editGroup()), h('a.btn', { href: '#accounts' }, icon('key'), 'الحسابات')),
       setup(),
       h('div.duo', null,

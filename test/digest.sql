@@ -22,5 +22,8 @@ select string_agg(line, e'\n' order by line collate "C") as lines from (
   union all
   select 'bucket ' || id || case when public then ' PUBLIC ' else ' private ' end || coalesce(file_size_limit::text, '-') from storage.buckets
   union all
+  select 'made later in public, by the owner of all this, ' || case d.defaclobjtype when 'r' then 'tables' when 'f' then 'functions' else 'sequences' end || ': ' || coalesce((select string_agg(distinct g, ',' order by g) from (select pg_get_userbyid(a.grantee) g from aclexplode(d.defaclacl) a where a.grantee <> 0) y where g in ('anon', 'authenticated')), 'nobody')
+  from pg_default_acl d where d.defaclnamespace = 'public'::regnamespace and d.defaclrole = (select nspowner from pg_namespace where nspname = 'app') and d.defaclobjtype in ('r', 'f', 'S')
+  union all
   select 'schema app: ' || coalesce((select string_agg(r, ',' order by r collate "C") from unnest(array['anon', 'authenticated', 'service_role']) r where has_schema_privilege(r, 'app', 'usage')), 'nobody')
 ) x;

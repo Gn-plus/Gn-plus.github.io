@@ -5,8 +5,8 @@ import { ext, embed } from './shared.js';
 const KIND = { mp3: 'audio', m4a: 'audio', wav: 'audio', ogg: 'audio', aac: 'audio', mp4: 'video', webm: 'video', mov: 'video', jpg: 'image', jpeg: 'image', png: 'image', webp: 'image', gif: 'image' };
 export const playable = f => f.kind === 'link' ? !!embed(f.url) : f.kind === 'file' && !!KIND[ext(f.name)];
 
-export async function player(host, { api, f, track, close, lost }) {
-  const web = f.kind === 'link' && embed(f.url), kind = web ? 'web' : KIND[ext(f.name)], src = web ? web.src : await limit(api.url(f));
+export async function player(host, { api, f, track, close, lost, live }) {
+  const web = f.kind === 'link' && embed(f.url), kind = web ? 'web' : KIND[ext(f.name)], src = web ? web.src : await limit(api.url(f)); if (!live()) return null;
   let done = !!(f.study?.finished || f.study?.pct >= 1), sec = 0, left = false, t = { open: 1 };
   const flush = async () => {
     if (!track || !Object.keys(t).length) return;

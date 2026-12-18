@@ -15,7 +15,7 @@ Owner: Mahmoud (not a developer; speaks Egyptian Arabic; works from his phone). 
 - `finger.js` the fingerprint (a passkey) on the own device: signing in, and a new password for who forgot it. The server's half is in `db/accounts.js`.
 - `picture.js` makes a logo ready. `crest()` in `shared.js` draws the sign of an academy.
 - `office.js` admin · `library.js` courses, units, files, bulk upload · `intake.js` zips, folders, titles, which unit · `accounts.js` kinds of accounts, requests and sign-in links. They share the context `X`.
-- `people.js` instructors and students · `lesson.js` + `viewer.js` HTML lessons · `player.js` sound, video, pictures, YouTube, Drive · `sheet.js` Excel/CSV import.
+- `people.js` instructors and students · `lesson.js` + `viewer.js` HTML lessons, played at another address by `stage.txt` (see Lessons) · `player.js` sound, video, pictures, YouTube, Drive · `sheet.js` Excel/CSV import.
 - `api.js` the only file that talks to Supabase · `demo.js` same functions, made-up people · `shared.js`, `ui.js` building blocks.
 - The first GN+ lesson, published in the open before the platform existed, stays at the old address: `gn-a1-a2/` in `Mahmoudsparrow1/mahmoudsparrow1.github.io`.
 
@@ -47,19 +47,23 @@ Who may open it: `courses.audience` is `all`, `groups` (with `course_groups` and
 - People sign in with mobile number + password. Behind it is `<number>@gnplus.invalid`, an address that can never receive mail, so there is no e-mail reset: the office sends a one-time link (`#go-<code>`, 14 days, only its hash is stored) or picks a password (`accounts`, `set`).
 - Whoever forgot the password (`#forgot`) helps himself with the fingerprint: `accounts` `challenge` asks, the phone signs, `touch` checks and gives a code of ten minutes for `#go-…` (`invites.own`) and a token that signs in directly; when the token fails the page falls back on the code. Without a fingerprint, `forgot` marks the person (`people.forgot_at`) and the office sees it under "محتاج منك"; the answer never tells a stranger whether a number is known.
 - `fingers` holds public keys only and is read by the server alone. Switching one on is as heavy as changing the password: the session must have begun with the password less than 15 minutes ago (`amr` in the token), otherwise it is asked once more. A link or a password from the office puts all fingerprints of that person off; a code of one's own does not.
-- **A fingerprint and an installed app belong to one web address.** When the platform moves: `SITE` in `tools/build.mjs`, `homes` in `db/accounts.js` (and deploy it), the address in `.github/workflows/awake.yml` and `db/ring.js`, and the file for Android (`site` in `app/build.gradle` on its branch, a higher `versionCode`, the same key, `assetlinks.json` at the new address); everybody installs the app and switches the fingerprint on again. So move before students come.
+- A password is refused when it was ever stolen somewhere (`stolen()` in `accounts` asks the list of haveibeenpwned.com with five letters of its SHA-1; no answer means yes) or holds the own number. `weigh` tells whoever signs in with an older one like that, and the first page says so (`passNotice`). Five lines do this because the same switch at Supabase costs money.
+- The page has a Content-Security-Policy, made in `tools/build.mjs`: code only from here, data only from our database, outside pages only for lessons, YouTube and Drive. Something new from outside has to be added there, or the browser refuses it (`e2e.py` fails on any refusal).
+- **A fingerprint and an installed app belong to one web address.** When the platform moves: `SITE` in `tools/build.mjs`, `HOME` in `src/stage.txt` (and publish it), `homes` in `db/accounts.js` (and deploy it), the address in `.github/workflows/awake.yml` and `db/ring.js`, and the file for Android (`site` in `app/build.gradle` on its branch, a higher `versionCode`, the same key, `assetlinks.json` at the new address); everybody installs the app and switches the fingerprint on again. So move before students come.
 - The office cannot send itself a link. If the owner is locked out without a fingerprint, put a hash in `invites` for his own row (one day) and give him the link in the chat.
 
 ## State
 Live since 18 Dec 2026 on the free project `gn-plus` (`lygloqbpqlwxtdopxlwq`, Frankfurt). His other project `CallCenteracademy` is not ours: leave it alone.
-Courses, the new front door and the bulk upload came later that day; kinds of accounts, the calendar and the control page (`003`) the same afternoon; fingerprints and the forgotten password (`004`) and the switch that hides the academies (`005`) in the evening. `test/digest.sql` gives the same 412 lines here and there. The advisor's warnings about security-definer functions are by design; `invites`, `pushes`, `rung` and `fingers` have no policy on purpose.
+Courses, the new front door and the bulk upload came later that day; kinds of accounts, the calendar and the control page (`003`) the same afternoon; fingerprints and the forgotten password (`004`) and the switch that hides the academies (`005`) in the evening; lessons apart, the lock on the page, no stolen passwords and `006` at night, after the owner asked whether everything is safe. `test/digest.sql` gives the same lines here and there. The advisor's warnings about security-definer functions are by design; `invites`, `pushes`, `rung` and `fingers` have no policy on purpose.
 A real upload by the owner worked on the live site (18 Dec).
 Still open:
 - `test/rehearsal.sql` with the new parts passed 45 of 45 here; on the real database it has not run yet: the connector asks the owner to confirm it, so do it while he is there.
 - Reminders: the code is in, the clock is not. Apply `db/reminders.sql`, deploy `db/ring.js` as `ring`, then put `push: true` in `config.js`. Until then the pages say nothing about reminders.
 - The app has been installed by Chromium here (no complaints, offered at once, opens without a connection, takes a newer version). On a pretend phone (Android 15) both ways work: Chrome offers and installs it, and the file opens full screen, takes links to the platform and starts without a connection. Not yet on a real iPhone.
-- Two fingerprints were switched on at the old address; those rows in `fingers` answer nobody any more. The function itself ran all its checks in the Deno version of the project.
-- Not yet tried on the real project: a student signing up and coming in, and the same checks over the web. `GN_CODE=<code of a spare office account> node test/live.mjs` does all of it, but needs the project's host on the session's allowed domains.
+- Two fingerprints were switched on at the old address; those rows in `fingers` answer nobody any more. The function itself ran all its checks in the Deno version of the project. Real ones work: an iPhone at the new address, Android phones at the old one (18 Dec).
+- The office account opens with a number that stands on the front page and a password. A second step for a new device was offered to the owner; only if he wants it.
+- The free plan makes no copies of the database. The office can take one ("نسخة من البيانات" on the page "التحكم"), without the files.
+- A student signed up and came in on the live site (18 Dec). The same checks over the web were not run there yet. `GN_CODE=<code of a spare office account> node test/live.mjs` does all of it, but needs the project's host on the session's allowed domains.
 - Does `*.supabase.co` open on Egyptian Wi-Fi and mobile data? It does for the owner. (`*.netlify.app` does not.)
 - Once a student has opened the lesson inside the platform, take down the open copies of the GN+ lesson (`gn-a1-a2/` at the old address and his Netlify site), as promised.
 
@@ -76,6 +80,7 @@ node test/accounts.test.mjs           # needs a fresh server; test/finger.mjs is
 node test/agenda.test.mjs             # calendar arithmetic and Google's file
 node test/ring.test.mjs               # reminders, with the example of RFC 8291
 python3 test/e2e.py                   # the whole journey in a browser (notifications need Playwright's full Chromium)
+python3 tools/leaks.py .             # is there a key or a number in any version of any file? this repository is public
 python3 tools/pictures.py             # the app's icons and the screens shown before installing, after a change of looks
 # a fingerprint needs a name, not a number: open http://localhost:8124 for it, not 127.0.0.1
 # test/rehearsal.sql                  # on the real database through the connector: made-up people in every role, and it undoes itself (the "error" is the outcome)
@@ -85,11 +90,13 @@ The database is live: change it with a migration through the Supabase connector 
 Pushing to `main` publishes the site within a minute or two.
 
 ## Lessons
-Any self-contained HTML file can be uploaded in the library. It runs in a frame with its own copy of `localStorage`, saved per student. A lesson can report results:
+Any self-contained HTML file can be uploaded in the library. It runs in a frame with its own copy of `localStorage`, saved per student.
+**A lesson is a page with code of its own, so it is played at another address** and reaches nothing of the platform: not the login of whoever opened it, not the page, not the database. That address is the old one, `https://mahmoudsparrow1.github.io/stage/` (`stage` in `config.js`): a copy of `src/stage.txt`, put as `stage/index.html` in the branch `main` of `Mahmoudsparrow1/mahmoudsparrow1.github.io`. After a change of `stage.txt` publish it there too, before the platform. **That repository has to stay:** without it no lesson opens. Never serve that page as a page at the platform's own address; that is why it is a `.txt`.
+A lesson can report results:
 ```js
 window.MM?.report({ quiz: [17, 20], miss: ['النفي'], pct: 0.4, items: [{ k: 'words', label: 'كلمات حفظها', v: 30, of: 50 }] })
 ```
-Every field is optional. `miss` is a list of topics answered wrong (Arabic, short); `pct` is 0 to 1. Lessons run with the rights of whoever opens them, so only the office can upload.
+Every field is optional. `miss` is a list of topics answered wrong (Arabic, short); `pct` is 0 to 1. Only the office can upload.
 
 ## Look and words
 - Cobalt on white glaze, taken from the academy's own lesson file: the blue Delft band, tile grout (3px `--voeg`) between items of a list, Delft tiles for groups. Fonts El Messiri and Readex Pro. Nothing else decorative.

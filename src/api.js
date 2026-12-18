@@ -35,7 +35,7 @@ export function real({ url, key }) {
     /* the same person once more, with the password */
     async again(password) { const { data } = await sb.auth.getSession(); must(await sb.auth.signInWithPassword({ email: data.session.user.email, password })); },
     /* asks for the current one first: a phone left open should not be enough to take an account over */
-    async newPassword(now, next) { await this.again(now); must(await sb.auth.updateUser({ password: next })); },
+    async newPassword(now, next) { await this.again(now); await fn('accounts', { do: 'weigh', password: next }); must(await sb.auth.updateUser({ password: next })); },
     account: (what, body) => fn('accounts', { do: what, ...body }),
 
     /* reminders on this phone */

@@ -792,3 +792,9 @@ grant execute on function public.whoami(), public.admin_all(), public.arrange_fi
   public.save_session(uuid, date, int, text, jsonb), public.load_study(uuid), public.save_study(uuid, text, bigint), public.mark_done(uuid, boolean),
   public.track(uuid, boolean, int, numeric, jsonb, jsonb, jsonb) to authenticated;
 grant execute on function public.ping(), public.door(text, boolean) to anon, authenticated;
+
+-- what is made later starts closed as well: whoever needs a right to it gets it by name
+alter default privileges in schema public revoke all on tables from anon, authenticated;
+alter default privileges in schema public revoke all on sequences from anon, authenticated;
+alter default privileges in schema public revoke all on functions from anon, authenticated;
+alter default privileges revoke execute on functions from public;

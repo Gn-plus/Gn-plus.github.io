@@ -19,7 +19,12 @@ await build({ stdin: { contents: ['style', 'tableau'].map(f => readFileSync(at(`
 
 /* a new name for every version, so phones never mix an old file with a new one */
 const tag = f => createHash('sha256').update(readFileSync(at(f))).digest('hex').slice(0, 8);
-const named = f => `${f}?v=${tag(f)}`, page = readFileSync(at('src/index.html'), 'utf8').replace(/\{\{([^}]+)\}\}/g, (_, f) => named(f));
+/* what this page may load, and from where: code only from here, data only from our database. Whatever somebody manages to
+   smuggle into it stays a text, and nothing it knows can be sent anywhere else. Outside pages only where lessons are played */
+const conf = readFileSync(at('config.js'), 'utf8'), base = /url: '(https:\/\/[^/']+)/.exec(conf)[1], stage = /stage: '(https:\/\/[^/']+)/.exec(conf)[1];
+const CSP = ["default-src 'none'", "script-src 'self'", "style-src 'self'", "font-src 'self'", `img-src 'self' data: blob: ${base}`, `media-src 'self' blob: ${base}`, `connect-src 'self' ${base}`,
+  `frame-src ${stage} https://www.youtube-nocookie.com https://drive.google.com`, "manifest-src 'self'", "worker-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'none'"].join('; ');
+const named = f => `${f}?v=${tag(f)}`, page = readFileSync(at('src/index.html'), 'utf8').replace('{{csp}}', CSP).replace(/\{\{([^}]+)\}\}/g, (_, f) => named(f));
 writeFileSync(at('index.html'), page);
 writeFileSync(at('assets/qr.svg'), await QR.toString(SITE + '#app', { type: 'svg', errorCorrectionLevel: 'M', margin: 2, color: { dark: '#0F2350', light: '#ffffff' } }));
 

@@ -3,4 +3,5 @@
 window.GN_CONFIG = {
   url: 'https://lygloqbpqlwxtdopxlwq.supabase.co',
   key: 'sb_publishable_sCFzUogpd_qemJOss_1pZQ_WOfjl5n-',
+  stage: 'https://mahmoudsparrow1.github.io/stage/',                    // where lessons are played, away from all this: src/stage.txt
 };

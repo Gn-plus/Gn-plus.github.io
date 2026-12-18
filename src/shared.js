@@ -164,9 +164,18 @@ export const courseCard = (c, sub, ...more) => h('li', null, h('a.course', { hre
 export const tiles = (groups, sub) => h('ul.wall', null, groups.map(g => h('li', null, h('a', { href: '#group/' + g.id }, tile(g.level), h('b', null, nm(g.name)), h('small', null, sub(g))))));
 export const zoom = g => g.link && link(g.link, 'btn', 'افتح Zoom');
 
+/* Right after somebody came in with a password: is it one that was stolen somewhere before? Then the first page says so until there is another one */
+const WEAK = 'gn:weak', lines = new Set(); let soft = false; try { soft = localStorage.getItem(WEAK) === '1'; } catch {}
+export function weak(yes) { soft = yes; try { yes ? localStorage.setItem(WEAK, '1') : localStorage.removeItem(WEAK); } catch {} for (const l of lines) l.isConnected ? l.hidden = !yes : lines.delete(l); }
+export const weigh = (api, password) => api.account('weigh', { password }).then(() => weak(false), e => { if (/^password-/.test(e?.error)) weak(true); });
+export function passNotice(api, page) {
+  if (api.demo) return null;
+  const l = h('div.notice', { hidden: !soft, role: 'status' }, icon('lock'), h('p.grow', null, h('b', null, 'الباسورد بتاعك سهل يتخمّن.'), ' موجود في قوايم الباسوردات اللي اتسرقت قبل كده.'), h('a.btn.pri.sm', { href: '#' + page }, 'غيّره')); requestAnimationFrame(() => lines.add(l)); return l;
+}
+
 export function passwordForm(api) {
-  const now = field('الباسورد الحالي', { type: 'password', autocomplete: 'current-password', required: true, dir: 'ltr' }), next = field('الباسورد الجديد', { type: 'password', autocomplete: 'new-password', required: true, minLength: 8, dir: 'ltr' }, '8 حروف أو أكتر.');
-  const f = form('غيّر الباسورد', async () => { await api.newPassword(now.input.value, next.input.value); f.reset(); toast('الباسورد اتغير'); }, now, next);
+  const now = field('الباسورد الحالي', { type: 'password', autocomplete: 'current-password', required: true, dir: 'ltr' }), next = field('الباسورد الجديد', { type: 'password', autocomplete: 'new-password', required: true, minLength: 8, dir: 'ltr' }, '8 حروف أو أكتر. 3 كلمات ورا بعض أسهل في الحفظ وأصعب في التخمين.');
+  const f = form('غيّر الباسورد', async () => { await api.newPassword(now.input.value, next.input.value); weak(false); f.reset(); toast('الباسورد اتغير'); }, now, next);
   if (!api.demo) f.append(h('p.hint', null, h('a', { href: '#forgot' }, 'مش فاكر الباسورد الحالي؟')));
   return f;
 }

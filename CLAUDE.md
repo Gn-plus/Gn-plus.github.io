@@ -29,6 +29,8 @@ Owner: Mahmoud (not a developer; speaks Egyptian Arabic; works from his phone). 
 ## Kinds of accounts
 `academies` holds every kind of student: one row is `plain` (an ordinary student, cannot be removed), `gn` is the house itself, the others are academies the owner teaches for, each with a logo, a colour, codes for calendar titles and his own hourly pay. A student has exactly one (`people.academy_id`), a group too. Sign-up: `#new` (list), `#new-<slug>` (form under that logo, also when not `listed`), `#new-instructor`.
 The switch `academies` ("طلاب الأكاديميات" on the page "التحكم") is off unless the owner turns it on. Off, all but `plain` and `gn` are hidden: from the sign-up, links included (`door()`), and from the choices of the office (`X.kinds()`). Students who are in one stay in it, and the calendar keeps them, because that is the owner's own work. He had them hidden on 18 Dec 2026: do not bring them back by yourself.
+One academy can stand on the door while the switch is off: `academies.open` (`009`, for the one he asked for on 24 Dec 2026; the others stay hidden). Its students have a page of their own, `#in-<slug>`: signing in and signing up under its sign, and a card on the front door leads there.
+(`008` is taken: a fix for instructors and the courses of the house, prepared on 20 Dec 2026 in another session and not applied.)
 The names and logos of real academies are in the live database only. In this repository and in the demo they are made up (Tulp, Duin, Molen): keep it so.
 `settings.data` holds the switches of the page "التحكم"; what a switch says when nobody touched it is in `app.flag()` and in `ON` (`office.js`). What is switched off is not sent at all.
 

@@ -62,7 +62,7 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
   const progressIn = (c, id) => { const fs = S.files.filter(f => f.course_id === c.id && f.shown && f.audience !== 'staff'), st = new Map(S.study.filter(s => s.person_id === id).map(s => [s.file_id, s])); return [fs.filter(f => { const s = st.get(f.id); return s && (s.finished || s.pct >= 1); }).length, fs.length]; };
 
   /* the kinds of accounts there are to choose from: the two of the house, and the other academies if the office switched them on. What is chosen already stays */
-  const kinds = (...keep) => S.academies.filter(a => a.plain || a.slug === 'gn' || flag('academies') || keep.includes(a.id));
+  const kinds = (...keep) => S.academies.filter(a => a.plain || a.slug === 'gn' || a.open || flag('academies') || keep.includes(a.id));
 
   const X = { api, me, redraw, go, openFile, back, gone, put, drop, sum, az, P, G, A, reload: () => load(), editPerson: (...a) => editPerson(...a), editGroup: (...a) => editGroup(...a), kinds, flag: k => flag(k), get S() { return S; } };
   const lib = library(X), acc = accounts(X);

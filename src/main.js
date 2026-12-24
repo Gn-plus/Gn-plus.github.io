@@ -1,5 +1,6 @@
 /* Start here: who is this, and what do they get to see?
    #new, #new-gn, #new-instructor   ask for an account: the list of kinds, or one of them
+   #in-tulp                sign in under the sign of an academy
    #door, #door-gn         the office looks at those pages
    #go-<code>              pick a password with a link from the office, or after a fingerprint
    #forgot                 the password is gone
@@ -47,7 +48,7 @@ async function enter() {
     if (w.role === 'stopped') return gate.stopped();
     if (!w.role) { who = null; await api.signOut(); toast('الحساب ده مش موجود دلوقتي. سجّل من جديد أو كلم الإدارة.', true); return; }
     const v = await (w.role === 'admin' ? office : desk)({ api, me: w, openFile, out, lookAs, redraw: () => draw(false) }); if (mine !== run) return;
-    view = v; fresh = Date.now(); if (/^new/.test(hash())) clearHash(); bellSync(api, v.push?.()).catch(() => {}); if (w.role === 'admin' && !api.demo) eyes = watch(api);
+    view = v; fresh = Date.now(); if (/^(new|in-)/.test(hash())) clearHash(); bellSync(api, v.push?.()).catch(() => {}); if (w.role === 'admin' && !api.demo) eyes = watch(api);
     await route();
   } catch (e) { if (mine === run) { stuck = !api.demo && offline(e); gate.trouble(e); } }
 }
@@ -136,6 +137,7 @@ else {
     if (r === 'app' && alone()) clearHash();                          // inside the app already
     else if (r === 'forgot' || r === 'app') { ++run; clearInterval(poll); document.querySelectorAll('dialog[open]').forEach(d => d.close()); return r === 'app' ? gate.getApp() : gate.forgot(); }
     if (!uid && /^new(-[a-z0-9-]+)?$/.test(r)) { ++run; return gate.signUp(r.slice(4)); }
+    if (!uid && /^in-[a-z0-9-]+$/.test(r)) { ++run; clearInterval(poll); return gate.signIn(r.slice(3)); }
     return enter();
   };
   /* a pass that has to be renewed first keeps a phone without a connection waiting: say so */

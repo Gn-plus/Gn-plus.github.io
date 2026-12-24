@@ -38,6 +38,7 @@ create table public.academies (
   logo text check (char_length(logo) <= 200000 and logo ~ '^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$'),
   plain boolean not null default false,                              -- belongs to no academy; this row always stays
   listed boolean not null default true,                              -- offered to everybody who signs up
+  open boolean not null default false,                               -- stands on the door, also while the switch `academies` hides the others
   codes text not null default '' check (char_length(codes) <= 80),   -- how a calendar writes it: "tu tlp"
   pay numeric(10, 2) not null default 0 check (pay >= 0),            -- what an hour there brings the office
   pos int not null default 0,
@@ -540,12 +541,12 @@ end $$;
 create trigger begin_anew after delete on public.invites for each row execute function app.begin_anew();
 
 -- what stands on the front door: who can sign up, and for which academy. `want` is the academy of a link, listed or not.
--- as long as the office did not switch `academies` on, there are only the two kinds of the house, and the links of the others are closed too
+-- as long as the office did not switch `academies` on, there are only the two kinds of the house and what is `open`; the links of the others are closed too
 create or replace function public.door(want text default null, logos boolean default false) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
     'academies', (select coalesce(jsonb_agg(app.card(a.id, logos) order by a.pos, a.created_at), '[]') from public.academies a
-      where (a.listed or a.slug = want) and (a.plain or a.slug = 'gn' or app.flag('academies'))),
+      where (a.listed or a.slug = want) and (a.plain or a.slug = 'gn' or a.open or app.flag('academies'))),
     'join', jsonb_build_object('student', app.flag('join_student'), 'instructor', app.flag('join_instructor')),
     'office', (select jsonb_build_object('name', s.data ->> 'office_name', 'phone', s.data ->> 'office_phone', 'hello', s.data ->> 'hello') from public.settings s))
 $$;

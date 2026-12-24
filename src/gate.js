@@ -37,29 +37,44 @@ export function door({ app, api, office, bar, enter, leave, clearHash, who, away
   let offered = false;                                                 // did this person come by the list of kinds, or by the link of one academy?
   const contact = () => [h('span', null, 'إدارة GN+\u200e: ', h('bdi', { dir: 'auto' }, office.name)), link(wa(office.phone), '', showPhone(office.phone))];
   /* the picture stays where it is while the page beside it changes */
-  function paint({ low, menu, sign } = {}, ...body) {
+  function paint({ low, menu, sign, of } = {}, ...body) {
     let f = $('.front', app); const fresh = !f || f.trial !== trial;
     if (fresh) { f = h('div.front', null, h('main.door', null, h('div.door-top'), h('div.door-in'), h('footer.door-foot')), picture()); f.trial = trial; mount(app, trial ? h('aside.demo.mask', { 'aria-label': 'معاينة' }, h('span', null, 'دي صفحة التسجيل زي ما بتظهر للناس.'), button('sm', 'ارجع للإدارة', away)) : bar?.(), f);
       if (trial) f.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; e.preventDefault(); const m = /^#new(?:-(.+))?$/.exec(a.getAttribute('href')); if (m) location.hash = 'door' + (m[1] ? '-' + m[1] : ''); }); }
     mount($('.door-top', f), logo(), crest(sign) && sign.slug !== 'gn' && [h('i', { 'aria-hidden': 'true' }), crest(sign)]); mount($('.door-foot', f), contact());
     f.classList.toggle('low', !!low);
-    mount($('.door-in', f), menu && h('nav.switch', { 'aria-label': 'الدخول أو حساب جديد' }, [['', 'دخول', 'in'], ['new', 'حساب جديد', 'new']].map(([r, t, k]) => h('a', { href: '#' + r, 'aria-current': k === menu ? 'page' : null }, t))), body);
+    mount($('.door-in', f), menu && h('nav.switch', { 'aria-label': 'الدخول أو حساب جديد' }, [[of ? 'in-' + of.slug : '', 'دخول', 'in'], [of ? 'new-' + of.slug : 'new', 'حساب جديد', 'new']].map(([r, t, k]) => h('a', { href: '#' + r, 'aria-current': k === menu ? 'page' : null }, t))), body);
     if (!fresh) { scrollTo(0, 0); const t = $('.door h1', f); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); } }
   }
   const passField = (label, isNew) => field(label, { type: 'password', sign: 'lock', autocomplete: isNew ? 'new-password' : 'current-password', required: true, dir: 'ltr', ...(isNew ? { minLength: 8, maxLength: 72 } : {}) }, isNew && '8 حروف أو أكتر. مثلا 3 كلمات ورا بعض.');
   const phoneField = () => field('رقم الموبايل', { type: 'tel', sign: 'phone', inputMode: 'tel', autocomplete: 'username', name: 'username', required: true, dir: 'ltr', maxLength: 22, placeholder: '01012345678' });
 
-  function signIn() {
-    trial = false; weak(false);
+  /* an academy of its own right: neither the plain kind nor the house itself */
+  const guest = a => a && !a.plain && a.slug !== 'gn' ? a : null;
+  /* its sign over the whole width, above signing in and signing up alike */
+  const plate = (a, ...under) => h('div.plate', { vars: { c: a.color } }, crest(a, 'big'), h('div.under', null, under));
+
+  /* slug: the academy whose students come in here; without one it is everybody's door */
+  async function signIn(slug) {
+    trial = false; weak(false); let a = null;
+    if (slug) {
+      const at = route(), was = card(); if (was?.slug === slug) a = guest(was);
+      if (!a) { paint({ menu: 'in' }, h('h1', null, 'أهلًا وسهلًا'), h('p.lead', { role: 'status' }, 'ثانية واحدة…')); try { a = guest((await facts(slug, true)).academies.find(x => x.slug === slug)); } catch (e) { console.error(e); } if (route() !== at) return; }
+    }
     const tel = phoneField(), pass = passField('الباسورد'), hello = h('p.notice', { hidden: true }), finger = known();
     const word = form('دخول', async () => { await api.signIn(tel.value, pass.input.value); if (!api.demo) weigh(api, pass.input.value); }, tel, pass); if (finger) { ready(api).catch(() => {}); word.lastChild.classList.remove('pri'); }      // one main button on a page
-    paint({ menu: 'in', sign: card() }, h('h1', null, 'أهلًا وسهلًا في GN+\u200e'), h('p.lead', null, finger ? 'ادخل ببصمتك، أو برقم موبايلك والباسورد.' : 'ادخل برقم موبايلك والباسورد.'), hello,
+    const next = h('div', { hidden: true });
+    paint({ menu: 'in', sign: a ? null : card(), of: a }, a ? plate(a, h('h1', null, nm(`أهلًا بطلاب ${a.name}`))) : h('h1', null, 'أهلًا وسهلًا في GN+\u200e'), h('p.lead', null, finger ? 'ادخل ببصمتك، أو برقم موبايلك والباسورد.' : 'ادخل برقم موبايلك والباسورد.'), hello,
       finger && [h('div.quickly', null, form([icon('finger'), 'ادخل بالبصمة'], async () => {
         const r = await touch(api); if (r.token) try { return await api.signInWith(r.token); } catch (e) { console.error(e); }
         location.hash = 'go-' + r.code;                                // the finger was right all the same: a new password opens the door too
       })), h('p.or', null, h('span', null, 'أو بالباسورد'))],
-      word, h('p.help', null, h('a', { href: '#forgot' }, 'نسيت الباسورد؟'), !alone() && h('a', { href: '#app' }, 'نزّل التطبيق')));
-    facts().then(() => { if (hello.isConnected && office.hello) { mount(hello, office.hello); hello.hidden = false; } }).catch(() => {});
+      word, h('p.help', null, h('a', { href: '#forgot' }, 'نسيت الباسورد؟'), !alone() && h('a', { href: '#app' }, 'نزّل التطبيق')), a ? h('p.help', null, h('a', { href: '#' }, nm(`مش طالب في ${a.name}؟`))) : next);
+    facts(slug || null, !a).then(d => {
+      if (!hello.isConnected) return; if (office.hello) { mount(hello, office.hello); hello.hidden = false; }
+      const list = a || !d.join.student ? [] : d.academies.filter(guest); if (!list.length) return;
+      mount(next, h('h2.kindhead', null, 'طالب في أكاديمية؟'), h('div.kinds', null, list.map(x => h('a.kindcard', { href: '#in-' + x.slug }, crest(x), h('span', null, h('b', null, nm(`طلاب ${x.name}`)), h('small', null, 'الدخول والتسجيل من هنا')))))); next.hidden = false;
+    }).catch(() => {});
   }
   /* whoever forgot the password picks a new one after a fingerprint, or lets the office know that a link is wanted */
   async function forgot() {
@@ -105,8 +120,8 @@ export function door({ app, api, office, bar, enter, leave, clearHash, who, away
   function join(a) {
     const pupil = !!a, full = field('الاسم بالكامل', { sign: 'user', autocomplete: 'name', required: true, minLength: 2, maxLength: 80 }), tel = phoneField(), pass = passField('اختار باسورد', true);
     const more = pupil ? field('المستوى', { tag: 'select', options: [['', 'لسه مش عارف'], ...LEVELS.map(x => [x, x])] }) : field('بتدرّس إيه', { maxLength: 60, required: true, placeholder: 'هولندي A1-B1' }), note = field('رسالة للإدارة', { maxLength: 300, placeholder: pupil ? 'اسم المجموعة أو الميعاد' : 'مواعيدك المناسبة' }, 'اختياري.');
-    const trap = h('input', { name: 'site', tabIndex: -1, autocomplete: 'off', 'aria-hidden': 'true', cls: 'trap' }), as = !pupil ? 'انستراكتور' : a.plain ? 'طالب عادي' : `طالب ${a.name}`;
-    paint({ menu: 'new', low: true }, h('div.joining', null, crest(a, 'big') || h('span.sign', { cls: pupil ? '' : 'lesson' }, icon(pupil ? 'user' : 'teacher')), h('div.grow', null, h('h1', null, 'اعمل حسابك'), h('p.lead', null, nm(as), offered && [' ', h('a', { href: '#new' }, 'غيّر')]))), form('اعمل الحساب', async () => {
+    const trap = h('input', { name: 'site', tabIndex: -1, autocomplete: 'off', 'aria-hidden': 'true', cls: 'trap' }), as = !pupil ? 'انستراكتور' : a.plain ? 'طالب عادي' : `طالب ${a.name}`, change = offered && [' ', h('a', { href: '#new' }, 'غيّر')];
+    paint({ menu: 'new', low: true, of: guest(a) }, guest(a) ? plate(a, h('h1', null, 'اعمل حسابك'), h('p.lead', null, nm(as), change)) : h('div.joining', null, crest(a, 'big') || h('span.sign', { cls: pupil ? '' : 'lesson' }, icon(pupil ? 'user' : 'teacher')), h('div.grow', null, h('h1', null, 'اعمل حسابك'), h('p.lead', null, nm(as), change))), form('اعمل الحساب', async () => {
       if (trial) no('دي معاينة بس، فمفيش حساب بيتعمل.'); if (!/^\d{8,15}$/.test(phoneOf(tel.value))) throw { error: 'phone' };
       await api.account('join', { kind: pupil ? 'student' : 'instructor', academy: a?.id, name: full.value, phone: tel.value, password: pass.input.value, level: more.value, note: note.value, site: trap.value });
       keepCard(a); clearHash(); await api.signIn(tel.value, pass.input.value);

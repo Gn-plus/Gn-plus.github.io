@@ -98,6 +98,12 @@ button.groet:hover{background:var(--glazuur)}
 .joining{display:flex;align-items:center;gap:14px;margin-top:18px}
 .joining .crest{max-width:46%}
 .joining .lead{margin:0}
+.plate{margin-top:18px;background:#fff;border:3px solid var(--voeg);border-bottom:6px solid var(--c);border-radius:var(--R);overflow:hidden;text-align:center}
+.plate .crest.big{display:flex;height:132px;max-width:none;padding:22px 24px;border-radius:0;background:#fff}
+.plate .crest.big b{margin:-22px -24px;flex:1;font-size:1.9rem}
+.plate .under{padding:12px 14px 14px;border-top:3px solid var(--voeg);background:var(--wit)}
+.plate h1,.plate .lead{margin:0}
+.plate+.lead{margin-top:16px}
 .steps{margin-top:18px}
 .steps li{position:relative;display:flex;align-items:center;gap:12px;min-height:54px;color:var(--mist)}
 .steps li>span{width:30px;height:30px;flex:none;display:grid;place-items:center;border:3px solid var(--voeg);border-radius:var(--r);background:var(--wit);z-index:1}

@@ -163,6 +163,7 @@ export const viewable = f => /\.(pdf|jpe?g|png|webp|gif|mp3|m4a|wav|ogg|mp4|webm
 /* ---- courses ---- */
 export const inOrder = list => [...list].sort((a, b) => (a.pos || 0) - (b.pos || 0) || natural(a.title, b.title));
 /* a course cut into its units, [{ id, t, files }]; what belongs to none of them comes last */
+export const locked = u => u.on > iso();                               // its day has not come yet
 export function units(c, files) {
   const mine = files.filter(f => f.course_id === c.id), known = new Set(c.units.map(u => u.id)), rest = inOrder(mine.filter(f => !known.has(f.unit)));
   const out = c.units.map(u => ({ ...u, files: inOrder(mine.filter(f => f.unit === u.id)) }));

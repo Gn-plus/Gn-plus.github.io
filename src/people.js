@@ -5,7 +5,7 @@ import { appNotice, appPanel } from './phone.js';
 import { calendar } from './calendar.js';
 import { bellPanel } from './remind.js';
 import { fingerNotice, fingerPanel } from './finger.js';
-import { DAYS, LANG, tile, tiles, when, clock, lessonsOn, nextLesson, dayWord, MARK, rate, strip, attendance, best, mistakes, ranked, zoom, passwordForm, passNotice, sign, kindOf, units, isDone, byLevel, courseCard, inOrder, crest, newsList, untilText, weekHouses } from './shared.js';
+import { DAYS, LANG, tile, tiles, when, clock, lessonsOn, nextLesson, dayWord, MARK, rate, strip, attendance, best, mistakes, ranked, zoom, passwordForm, passNotice, sign, kindOf, units, locked, isDone, byLevel, courseCard, inOrder, crest, newsList, untilText, weekHouses } from './shared.js';
 import { painting, hello, houses } from './street.js';
 import { weekOf, shift, dow, num } from './agenda.js';
 import { trainer, has, wordCard } from './words.js';
@@ -62,15 +62,15 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
   const shut = {};
   function course(id, only) {
     const c = C(id); if (!c) return gone();
-    const list = units(c, H.files).filter(u => u.files.length), p = progress(c), cur = list.find(u => u.files.some(f => !isDone(f))), next = cur?.files.find(f => !isDone(f));
+    const every = units(c, H.files), later = pupil ? every.filter(locked) : [], list = every.filter(u => u.files.length && !later.includes(u)), p = progress(c), cur = list.find(u => u.files.some(f => !isDone(f))), next = cur?.files.find(f => !isDone(f));
     return [!only && back('library', 'الكورسات'), h('div.hero', null, tile(c.level), h('div.grow', null, h('h1', null, nm(c.title)), c.about && h('p.under', null, say(c.about)), c.until && h('p.under', null, `مفتوح لحد ${longDay(c.until)}`), pupil && p.of > 0 ? [h('p.under', null, p.n === p.of ? 'خلصت الكورس كله' : `خلصت ${p.n} من ${p.of}`), p.bar] : h('p.under', null, W.file(p.of)))),
       pupil && next && h('div.row', null, h('button.btn.pri', { type: 'button', onclick: () => openFile(next) }, p.n || next.study ? 'كمّل: ' : 'ابدأ: ', nm(next.title))),
-      !list.length ? empty('الكورس لسه بيتجهز.') : list.map(u => {
+      !list.length && !later.length ? empty('الكورس لسه بيتجهز.') : list.map(u => {
         const n = u.files.filter(isDone).length, key = c.id + u.id, files = h('ul.list', null, u.files.map(f => row(f)));
         if (list.length === 1 && !u.t) return h('section', null, files);
         return h('details.unit', { open: shut[key] ?? (!pupil || list.length < 4 || u === cur || (!cur && u === list[0])), ontoggle: e => { shut[key] = e.target.open; } },
           h('summary', null, h('h2', null, nm(u.t || 'الملفات')), h('span.much', { cls: pupil && n === u.files.length ? 'full' : '' }, pupil ? n === u.files.length ? [icon('check'), 'خلصت'] : `${n} من ${u.files.length}` : W.file(u.files.length))), files);
-      })];
+      }), later.length > 0 && h('section', null, h('h2', null, 'جاي بعد كده'), h('ul.list', null, later.map(u => h('li', null, h('div.item', null, icon('lock'), h('span.grow', null, h('b', null, nm(u.t)), h('small', null, `هتفتح ${longDay(u.on)}`)))))))];
   }
 
   /* ---- student: a day counts when there was study, or a lesson that was attended ---- */

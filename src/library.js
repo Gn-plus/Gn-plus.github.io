@@ -1,6 +1,7 @@
 /* The library of the office: courses, their units, their files, and bringing in a lot at once. */
-import { $, h, mount, button, doer, field, form, chips, sheet, ask, actions, tag, icon, toast, errText, no, nm, say, W, mins, bytes, ago, meter, natural } from './ui.js';
-import { LANG, tile, sign, kindOf, ext, units, inOrder, byLevel, courseCard, best, mistakes, ranked, readCourse, pupilsOf } from './shared.js';
+import { $, h, mount, button, doer, field, form, chips, sheet, ask, actions, tag, icon, toast, errText, no, nm, say, W, mins, bytes, ago, meter, natural, iso, longDay } from './ui.js';
+import { LANG, tile, sign, kindOf, ext, units, locked, inOrder, byLevel, courseCard, best, mistakes, ranked, readCourse, pupilsOf } from './shared.js';
+import { DAY, at as noon } from './ui.js';
 import { gather, dropped, describe, guessCourse, unitKey } from './intake.js';
 
 const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'], MAX = 50 * 1048576, ROOM = 1073741824;
@@ -48,6 +49,15 @@ export function library(X) {
   function editUnit(c, u) {
     const t = field('اسم الوحدة', { required: true, maxLength: 80, value: u?.t ?? '', placeholder: 'Thema 1: Hallo' });
     const d = sheet(u ? 'غيّر اسم الوحدة' : 'وحدة جديدة', form(u ? 'احفظ' : 'ضيفها', async () => { await saveUnits(c, u ? c.units.map(x => x.id === u.id ? { ...x, t: t.value } : x) : [...c.units, { id: newId(), t: t.value }]); d.close(); toast(u ? 'اتحفظ' : 'الوحدة اتضافت'); redraw(); }, t)); d.classList.add('small');
+  }
+  /* on which day every unit opens for the students; one rhythm for all of them, or a day of its own for each */
+  function plan(c) {
+    const first = field('أول وحدة تفتح يوم', { type: 'date', value: c.units.find(u => u.on)?.on || iso() }), pace = field('وبعدها', { tag: 'select', options: [['7', 'وحدة كل أسبوع'], ['14', 'وحدة كل أسبوعين'], ['3', 'وحدة كل 3 أيام'], ['1', 'وحدة كل يوم']], value: '7' });
+    const days = c.units.map(u => field(u.t, { type: 'date', value: u.on || '' }));
+    const fill = () => { if (first.value) days.forEach((d, i) => { d.value = iso(+noon(first.value) + i * pace.value * DAY); }); };
+    const d = sheet('مواعيد الفتح', form('احفظ المواعيد', async () => {
+      await saveUnits(c, c.units.map((u, i) => { const { on, ...x } = u; return days[i].value ? { ...x, on: days[i].value } : x; })); d.close(); toast('المواعيد اتحفظت'); redraw();
+    }, h('p.under', null, 'الطالب بيشوف الوحدة ويوم فتحها، ومبيقدرش يفتحها قبله. الانستراكتورز بيشوفوا كله.'), h('div.two', null, first, pace), h('div.row', null, button('sm', 'وزّع المواعيد', fill), button('sm', 'افتح الكل دلوقتي', () => days.forEach(x => { x.value = ''; }))), ...days));
   }
   const moveUnit = async (c, i, by) => { const l = [...c.units]; [l[i], l[i + by]] = [l[i + by], l[i]]; await saveUnits(c, l); redraw(); };
   async function dropUnit(c, u, n) {
@@ -111,13 +121,13 @@ export function library(X) {
       const body = files.length ? h('ul.list', null, files.map((f, k) => tidy ? tidyRow(files, f, k) : row(f))) : h('div.hole', null, h('p', null, 'الوحدة لسه فاضية.'), picker('sm', 'ارفع ملفاتها', at));
       if (!real && !c.units.length) return zone(h('div', null, body), at);
       return zone(h('div.shelf', null, real && h('button.icon', { type: 'button', 'aria-label': `خيارات ${u.t}`, onclick: () => unitMenu(c, u, i, at) }, icon('more')),
-        h('details.unit', { open: folded[key] ?? true, ontoggle: e => { folded[key] = e.target.open; } }, h('summary', null, h('h2', null, nm(u.t)), h('span.much', null, files.length ? W.file(files.length) : 'فاضية')), body)), at);
+        h('details.unit', { open: folded[key] ?? true, ontoggle: e => { folded[key] = e.target.open; } }, h('summary', null, h('h2', null, nm(u.t)), locked(u) && tag(`هتفتح ${longDay(u.on)}`, 'wait'), h('span.much', null, files.length ? W.file(files.length) : 'فاضية')), body)), at);
     };
     return zone(h('div.drop', null, back('library', 'المكتبة'),
       h('div.hero', null, tile(c.level), h('div.grow', null, h('h1', null, nm(c.title)), h('p.under', null, [LANG[c.lang], c.units.length && W.unit(c.units.length), W.file(all.length)].filter(Boolean).join('، ')), !shut(c) && h('p.under', null, 'مفتوح لـ: ', nm(openTo(c))), !c.shown && h('p', null, tag('مخفي عن الكل', 'wait')))),
       c.about && h('p.under', null, say(c.about)),
       c.shown && shut(c) && h('div.notice', null, icon('lock'), h('p.grow', null, 'الكورس لسه مقفول، ومفيش طالب شايفه.'), button('pri sm', 'اختار مين يفتحه', () => editCourse(c))),
-      h('div.row', null, picker('pri', 'ارفع ملفات', { course: id }), folderPicker({ course: id }), button('', [icon('plus'), 'وحدة'], () => editUnit(c)), button('', [icon('link'), 'لينك'], () => editLink({ course: id })),
+      h('div.row', null, picker('pri', 'ارفع ملفات', { course: id }), folderPicker({ course: id }), button('', [icon('plus'), 'وحدة'], () => editUnit(c)), button('', [icon('link'), 'لينك'], () => editLink({ course: id })), c.units.length > 1 && button('', [icon('calendar'), 'مواعيد الفتح'], () => plan(c)),
         all.length > 0 && button('', tidy ? 'خلصت الترتيب' : 'رتّب وانقل', () => { tidy = tidy ? null : { course: id, on: new Set() }; redraw(); }),
         h('button.btn.square', { type: 'button', 'aria-label': 'خيارات الكورس', onclick: () => actions(c.title, [['edit', 'عدّل الكورس ومين يفتحه', () => editCourse(c)], ['eye', c.shown ? 'اخفيه عن الكل' : 'اظهره', () => toggleCourse(c)], ['trash', 'امسح الكورس', () => dropCourse(c), 'bad']]) }, icon('more'))),
       !shown.length ? h('div.hole.big', null, h('p', null, 'الكورس جاهز. ارفع ملفاته، والملف اللي في اسمه Thema 1 أو Les 1 هيعمل وحدته لوحده.'), picker('pri', 'اختار الملفات', { course: id })) : shown.map(block),
@@ -244,7 +254,7 @@ export function library(X) {
   function editFile(f) {
     const title = field('الاسم', { value: f.title, required: true, maxLength: 160 }), note = field('وصف صغير', { value: f.note, maxLength: 500, placeholder: 'اختياري' }), url = f.kind === 'link' && field('اللينك', { type: 'url', dir: 'ltr', value: f.url, required: true });
     const t = target({ course: f.course_id || '', unit: C(f.course_id)?.units.some(u => u.id === f.unit) ? f.unit : '' }), staff = h('input', { type: 'checkbox', checked: f.audience === 'staff' }), only = h('label.check', null, staff, h('span', null, 'للانستراكتورز بس', h('small', null, 'الطلبة مش هيشوفوه.'))), who = whom(f), face = () => { who.hidden = !!t.course.value; only.hidden = !t.course.value; };
-    const swap = f.kind !== 'link' && field('استبدل الملف بنسخة جديدة', { type: 'file', accept: f.kind === 'html' ? '.html,.htm' : undefined }, 'سيبه فاضي لو هتعدل البيانات بس. تقدم الطلبة بيفضل محفوظ.');
+    const swap = f.kind !== 'link' && !f.path?.startsWith('gn/') && field('استبدل الملف بنسخة جديدة', { type: 'file', accept: f.kind === 'html' ? '.html,.htm' : undefined }, 'سيبه فاضي لو هتعدل البيانات بس. تقدم الطلبة بيفضل محفوظ.');
     t.addEventListener('turn', face); face();
     const d = sheet('عدّل الملف', form('احفظ', async () => {
       const open = t.course.value ? { audience: staff.checked ? 'staff' : 'all', groups: [], academies: [] } : reach(who), more = {}, n = swap && swap.input.files[0], old = f.path;

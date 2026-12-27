@@ -69,7 +69,7 @@ await role('boss', 'admin'); await role('reham', 'instructor'); await role('sara
 await no(null, 'whoami', 'select whoami()'); await yes(null, 'ping', 'select ping() p', [], r => r[0].p === 'ok');
 
 /* ---- tables: the office only ---- */
-const TABLES = ['people', 'groups', 'members', 'sessions', 'ledger', 'courses', 'course_groups', 'files', 'file_groups', 'study', 'study_days', 'requests', 'invites', 'academies', 'course_people', 'news', 'settings', 'pushes', 'rung', 'fingers'];
+const TABLES = ['people', 'groups', 'members', 'sessions', 'ledger', 'courses', 'course_groups', 'files', 'file_groups', 'lessons', 'study', 'study_days', 'requests', 'invites', 'academies', 'course_people', 'news', 'settings', 'pushes', 'rung', 'fingers'];
 for (const t of TABLES) for (const w of [null, 'reham', 'sara', 'paused', 'waiting', 'nobody']) {
   await no(w, `read ${t}`, `select * from ${t}`); await no(w, `delete ${t}`, `delete from ${t}`);
 }
@@ -166,6 +166,27 @@ const spent = (await as('boss', 'select admin_all() a'))[0].a.spent, now13 = bef
 await db.query('delete from study_days where person_id=$1 and day < app.today()', [P.sara]);
 for (const w of ['reham', 'boss', 'paused', 'waiting', 'nobody', null]) { let ok = false; try { await as(w, 'select practise(5)'); } catch (e) { ok = e.code === '42501'; } check(`${w || 'a stranger'} cannot practise`, ok); }
 for (const w of ['sara', 'reham', null]) { let ok = false; try { await as(w, 'select app.days_of($1)', [P.sara]); } catch (e) { ok = e.code === '42501'; } check(`${w || 'a stranger'} cannot ask for somebody's days`, ok); }
+
+/* ---- a course that is written, and days on which its units open ---- */
+{
+  const many = (n, x) => Array.from({ length: n }, () => x), one = t => ({ t, goals: ['x'], words: many(15, ['de a', 'b', 'c', 'd']), grammar: many(2, { t: 'g', say: ['x'], ex: [], do: [] }), talk: { t: 'x', who: ['a', 'b'], lines: many(8, [0, 'a', 'b']), say: [] }, read: { t: 'x', text: many(6, ['a', 'b']), ask: many(4, ['q', ['a', 'b']]) }, test: many(12, ['q', ['a', 'b'], 'm']) }), meta = { title: 'Geschreven A1', lang: 'nl', level: 'A1' };
+  const put = (n, u) => db.query('select app.put_unit($1,$2,$3,$4)', ['nl-a1', meta, n, u]);
+  await put(1, one('Thema 1')); await put(2, one('Thema 2')); await db.query("select app.put_exam('nl-a1')");
+  const c = (await db.query("select * from courses where key='nl-a1'")).rows[0], fs = (await db.query('select id, path, unit from files where course_id=$1 order by path', [c.id])).rows, f = p => fs.find(x => x.path === 'gn/nl-a1/' + p).id;
+  check('two units and an exam', c.units.length === 3 && fs.length === 11 && c.audience === 'groups');
+  let bad = false; try { await put(3, { ...one('x'), words: [] }); } catch { bad = true; } check('half a unit is refused', bad);
+  const sees = async w => (await as(w, 'select home() h'))[0].h, opens = async (w, id) => { try { return !!(await as(w, 'select lesson($1) l', [id]))[0].l; } catch (e) { return e.code; } };
+  check('a new course is open to nobody', !(await sees('sara')).courses.some(x => x.id === c.id) && await opens('sara', f('t1/words')) === '42501' && await opens(null, f('t1/words')) === '42501' && await opens('boss', f('t1/words')) === true);
+  await db.query("update courses set audience='all', units=jsonb_set(units,'{1,on}',to_jsonb((app.today()+1)::text)) where id=$1", [c.id]);
+  const h = await sees('sara'); check('what has its day still to come stays shut', h.files.filter(x => x.course_id === c.id).length === 6 && h.courses.find(x => x.id === c.id).units[1].on && await opens('sara', f('t1/words')) === true && await opens('sara', f('t2/words')) === '42501');
+  { let no = false; try { await as('sara', T, [f('t2/words'), true, 0, null, null, null, null]); } catch { no = true; } check('and takes no work', no); }
+  check('an instructor sees it already', await opens('reham', f('t2/words')) === true);
+  await as('sara', T, [f('t1/words'), true, 3, 1, null, null, null]); await put(2, one('Thema 2 nieuw'));
+  const again = (await db.query('select * from courses where id=$1', [c.id])).rows[0]; check('written again: the day, who sees it and the work stay', again.units[1].on && again.units[1].t === 'Thema 2 nieuw' && again.audience === 'all' && (await db.query('select count(*)::int n from study where file_id=$1', [f('t1/words')])).rows[0].n === 1);
+  await db.query('update courses set units=jsonb_set(units,\'{1,on}\',to_jsonb(app.today()::text)) where id=$1', [c.id]); check('it opens on its day', await opens('sara', f('t2/words')) === true);
+  for (const w of ['sara', 'reham', 'boss']) { let no = false; try { await as(w, "select app.put_exam('nl-a1')"); } catch (e) { no = e.code === '42501'; } check(`${w} cannot write a course that way`, no); }
+  await db.query('delete from courses where id=$1', [c.id]); await db.query("delete from study_days where person_id=$1 and minutes=3", [P.sara]); check('gone with the course', (await db.query('select count(*)::int n from lessons')).rows[0].n === 0);
+}
 
 /* ---- accepting people ---- */
 const rq = (await db.query('select id from requests')).rows[0].id;

@@ -44,6 +44,8 @@ The names and logos of real academies are in the live database only. In this rep
 ## Courses
 A course has units (`units`, a list of `{id, t}` in order) and files (`files.course_id`, `files.unit`, `files.pos`). A file without a course still works on its own.
 Who may open it: `courses.audience` is `all`, `groups` (with `course_groups` and `courses.academies`) or `staff`; `course_people` opens it for one student, with or without a last day. A new course is closed until somebody gets it. Inside a course a file is `all` (everybody in the course) or `staff`; both have to allow it: `app.sees_course()` and `app.sees()`.
+A unit may carry `on`, the day it opens for students ("مواعيد الفتح" on the page of a course). `app.may()` keeps its files shut until then, `app.begun()` is the rule; instructors see them already.
+**Written courses** (`011`): a lesson can be data instead of an uploaded page. It stands in `lessons`, its file has a `path` that begins with `gn/` (nothing is in storage), `lesson()` hands it out and `src/les.txt` draws it, through `built.js`: one look for every course, a change there changes them all. They are written with `app.put_unit()` and `app.put_exam()`, only through the connector. The index, the format and the rules are in `tools/COURSE.md`; `tools/course.mjs` checks one. A written course starts closed: only the owner opens it. Never put its content in this repository.
 "Finished" is `study.finished`: a tick by the student, the end of a sound or video, or a lesson that reports `pct: 1`.
 
 ## Who sees what
@@ -60,6 +62,7 @@ Who may open it: `courses.audience` is `all`, `groups` (with `course_groups` and
 - The office cannot send itself a link. If the owner is locked out without a fingerprint, put a hash in `invites` for his own row (one day) and give him the link in the chat.
 
 ## State
+Opening days and written courses went live on 27 Dec 2026 (`011`), with the first whole level, `nl-a1` ("هولندي A1 كامل", 8 units and an exam), written by Claude at the owner's wish and closed until he has read it.
 The new look, the street, the words, night, search, follow-up, report and certificate went live on 27 Dec 2026, with `010` on the database (asked for by the owner: "develop the look, live on the same repository"). The words were written by Claude and still have to be read by him. After `010` every role was tried on the live database with `begin read only`: a student gets the own days, an instructor none, a stranger is refused, and `admin_all()` adds up.
 Live since 18 Dec 2026 on the free project `gn-plus` (`lygloqbpqlwxtdopxlwq`, Frankfurt). His other project `CallCenteracademy` is not ours: leave it alone.
 Courses, the new front door and the bulk upload came later that day; kinds of accounts, the calendar and the control page (`003`) the same afternoon; fingerprints and the forgotten password (`004`) and the switch that hides the academies (`005`) in the evening; lessons apart, the lock on the page, no stolen passwords and `006` at night, after the owner asked whether everything is safe. `test/digest.sql` gives the same lines here and there. The advisor's warnings about security-definer functions are by design; `invites`, `pushes`, `rung`, `fingers` and `devices` have no policy on purpose.
@@ -87,6 +90,7 @@ node test/server.mjs 8124 &           # stand-in for Supabase on this machine, s
 node test/accounts.test.mjs           # needs a fresh server; test/finger.mjs is a phone with a reader, made of software
 node test/agenda.test.mjs             # calendar arithmetic and Google's file
 node test/words.test.mjs              # the word lists and the questions made out of them
+node tools/course.mjs dump.json       # a written course, as it came out of the database
 node test/ring.test.mjs               # reminders, with the example of RFC 8291
 python3 test/e2e.py                   # the whole journey in a browser (notifications need Playwright's full Chromium)
 python3 tools/leaks.py .             # is there a key or a number in any version of any file? this repository is public

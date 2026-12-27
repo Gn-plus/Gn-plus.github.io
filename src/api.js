@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { phoneOf } from './ui.js';
 import { viewable } from './shared.js';
 import { knock } from './device.js';
+import { isBuilt, pageOf } from './built.js';
 
 const must = ({ data, error }) => { if (error) throw error; return data; };
 const cut = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n));      // an address can only be so long
@@ -89,13 +90,14 @@ export function real({ url, key }) {
         x.send(file);
       });
     },
-    async unstore(paths) { for (const part of cut(paths, 200)) must(await bucket().remove(part)); },
+    async unstore(paths) { for (const part of cut(paths.filter(p => !p.startsWith('gn/')), 200)) must(await bucket().remove(part)); },
     async url(f) {
       const { data, error } = await bucket().createSignedUrl(f.path, 3600, viewable(f) ? {} : { download: f.name || true });
       if (error) throw Object.assign(new Error('file'), { code: 'missing' });
       return data.signedUrl;
     },
     async text(f) {
+      if (isBuilt(f)) { const d = await rpc('lesson', { f: f.id }); if (!d) throw Object.assign(new Error('file'), { code: 'missing' }); return pageOf(d); }
       const { data, error } = await bucket().download(f.path);
       if (error) throw Object.assign(new Error('file'), { code: 'missing' });
       return data.text();

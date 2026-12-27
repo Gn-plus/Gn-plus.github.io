@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GN+</title>
+<style>
+@font-face{font-family:"El Messiri";font-display:swap;font-weight:400 700;src:url(https://gn-plus.github.io/assets/fonts/el-messiri-arabic.woff2) format("woff2");unicode-range:U+0600-06FF,U+200C-200E}
+@font-face{font-family:"El Messiri";font-display:swap;font-weight:400 700;src:url(https://gn-plus.github.io/assets/fonts/el-messiri-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-200B,U+2012-206F}
+@font-face{font-family:"Readex Pro";font-display:swap;font-weight:160 700;src:url(https://gn-plus.github.io/assets/fonts/readex-pro-arabic.woff2) format("woff2");unicode-range:U+0600-06FF,U+200C-200E}
+@font-face{font-family:"Readex Pro";font-display:swap;font-weight:160 700;src:url(https://gn-plus.github.io/assets/fonts/readex-pro-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-200B,U+2012-206F}
+:root{--vloer:#EDF3FB;--wit:#fff;--glazuur:#E2ECF9;--voeg:#CCDCF0;--inkt:#0F2350;--mist:#4C618A;--kobalt:#21468B;--knop:#21468B;--knop-r:#142F63;--knop-t:#fff;--lamp:#FFBE4A;--rood:#AE1C28;--fout:#FBE5E7;--goed:#136B41;--goed-l:#DDF2E6}
+:root[data-theme=night]{--vloer:#0B1735;--wit:#14264F;--glazuur:#1D3467;--voeg:#2C4783;--inkt:#EAF1FC;--mist:#A9BCDF;--kobalt:#A9C7FF;--knop:#FFC256;--knop-r:#C48318;--knop-t:#13204A;--rood:#FF959B;--fout:#4B1F35;--goed:#7FE3B2;--goed-l:#12403B;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--vloer);color:var(--inkt);font:400 17px/1.7 "Readex Pro","Segoe UI",Tahoma,sans-serif}
+main{max-width:760px;margin:0 auto;padding:18px 16px 40px}
+h1,h2,h3{font-family:"El Messiri","Readex Pro",serif;line-height:1.35;margin:0;text-wrap:balance}
+h1{font-size:1.9rem;color:var(--kobalt)}h2{font-size:1.4rem;margin:30px 0 10px}h3{font-size:1.15rem}
+p,ul{margin:0;padding:0}ul{list-style:none}button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+.top{padding-bottom:12px;border-bottom:3px solid var(--voeg)}.top p,.mist,footer{color:var(--mist);font-size:.95rem}
+.goals{margin-top:12px;display:grid;gap:4px}.goals li{padding-inline-start:20px;position:relative}.goals li::before{content:"";position:absolute;inset-inline-start:0;top:.62em;width:9px;height:9px;border-radius:2px;background:var(--lamp)}
+.vak{background:var(--wit);border-radius:16px;padding:16px;margin-top:12px}
+.lt{direction:ltr;unicode-bidi:isolate;text-align:left;display:block}
+.w{display:grid;grid-template-columns:44px 1fr;gap:2px 12px;padding:12px 0;border-top:2px solid var(--glazuur)}.w:first-child{border:0;padding-top:0}
+.w b{font-size:1.15rem}.w .lt{text-align:right}.w .ear{grid-row:span 2}.row+.mist{margin-top:14px}.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.ear{flex:none;width:44px;height:44px;border-radius:11px;background:var(--glazuur);color:var(--kobalt);display:grid;place-items:center}
+.ear svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn{min-height:46px;padding:8px 18px;border-radius:11px;background:var(--wit);box-shadow:0 0 0 2px var(--voeg),0 5px 0 0 var(--voeg);font-weight:600;color:var(--kobalt)}
+.btn.pri{background:var(--knop);color:var(--knop-t);box-shadow:0 3px 0 var(--knop-r)}.btn:active{transform:translateY(3px);box-shadow:0 0 0 2px var(--voeg)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-top:12px;direction:ltr}th,td{padding:8px 10px;border:2px solid var(--voeg);text-align:left;unicode-bidi:plaintext}th{background:var(--glazuur)}
+.ex{display:flex;gap:10px;align-items:center;margin-top:10px}.ex>span{flex:1;min-width:0}
+.line{display:flex;gap:10px;margin-top:10px;direction:ltr;align-items:flex-start}.line>div{background:var(--glazuur);border-radius:4px 16px 16px;padding:9px 14px;max-width:82%}.line.b{flex-direction:row-reverse}.line.b>div{border-radius:16px 4px 16px 16px;background:var(--wit);box-shadow:inset 0 0 0 2px var(--voeg)}
+.line small{display:block;color:var(--mist);font-size:.85rem}.line .ar,.ar{direction:rtl;text-align:right;color:var(--mist);font-size:.95rem;display:block}
+.noar .ar{display:none}.gat .txt{filter:blur(7px);cursor:pointer}
+.bar{height:9px;border-radius:9px;background:var(--glazuur);overflow:hidden;margin:4px 0 16px}.bar i{display:block;height:100%;background:var(--lamp)}
+.q{font-size:1.25rem;font-weight:600;min-height:2.4em;unicode-bidi:plaintext}.opts{display:grid;gap:12px;margin-top:14px}
+@media(min-width:560px){.opts{grid-template-columns:1fr 1fr}}
+.opt{min-height:54px;padding:10px 14px;border-radius:12px;background:var(--wit);box-shadow:0 0 0 2px var(--voeg),0 5px 0 0 var(--voeg);font-weight:500;unicode-bidi:plaintext;text-align:center}
+.opt.ok{background:var(--goed-l);box-shadow:0 0 0 2px var(--goed);color:var(--goed);font-weight:700}.opt.no{background:var(--fout);box-shadow:0 0 0 2px var(--rood);color:var(--rood)}
+.why{margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--glazuur)}.big{font:700 2.6rem/1.2 "El Messiri",serif;color:var(--kobalt)}
+.wrong li{padding:10px 0;border-top:2px solid var(--glazuur)}
+footer{margin-top:36px;padding-top:14px;border-top:3px solid var(--voeg);text-align:center}
+:focus-visible{outline:3px solid #F58220;outline-offset:2px}
+@media print{.btn,.ear,.quiz{display:none!important}body{background:#fff}.gat .txt{filter:none}}
+</style>
+</head>
+<body>
+<main id="m"></main>
+<script id="d" type="application/json">{{data}}</script>
+<script>
+const D=JSON.parse(document.getElementById('d').textContent),B=D.body,m=document.getElementById('m');
+if(D.night)document.documentElement.dataset.theme='night';
+const V={nl:'nl-NL',de:'de-DE',en:'en-GB'}[D.lang],NAME={nl:'الهولندي',de:'الألماني',en:'الإنجليزي'}[D.lang];
+const el=(t,c,...k)=>{const e=document.createElement(t);if(c)e.className=c;for(const x of k.flat())if(x!=null&&x!==false)e.append(x);return e};
+const btn=(c,t,f)=>{const b=el('button',c,t);b.type='button';b.onclick=f;return b};
+const lt=t=>{const e=el('span','lt',t);e.lang=D.lang;return e},ar=t=>el('span','ar',t);
+const mix=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const report=o=>window.MM&&MM.report(o);
+const clean=t=>t.replace(/\s*\([^)]*\)/g,'').replace(/_+/g,' ').replace(/\s*\/\s*/g,', ');
+function speak(list){const s=window.speechSynthesis;if(!s)return;s.cancel();for(const t of [].concat(list)){const u=new SpeechSynthesisUtterance(clean(t));u.lang=V;u.rate=.85;const v=s.getVoices().find(v=>v.lang.replace('_','-').startsWith(V.slice(0,2)));if(v)u.voice=v;s.speak(u)}}
+const ear=t=>{const b=btn('ear','',()=>speak(t));b.setAttribute('aria-label','اسمع '+[].concat(t)[0]);b.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/></svg>';return b};
+/* q: [{q, opts:[right first], why, miss}] */
+function quiz(box,all,{n=all.length,done,label='ابدأ الأسئلة'}){
+  const start=()=>{const qs=mix(all).slice(0,n),bad=[];let i=0,good=0;
+    const step=()=>{if(i===qs.length)return end();const x=qs[i],bar=el('i');bar.style.width=i/qs.length*100+'%';const after=el('div');let shut=false;
+      const opts=mix(x.opts).map(o=>{const b=btn('opt',o,()=>{if(shut)return;shut=true;const ok=o===x.opts[0];for(const y of opts){if(y.textContent===x.opts[0])y.classList.add('ok');y.disabled=true}
+        if(ok)good++;else{b.classList.add('no');bad.push(x)}
+        const w=el('div','why',el('b','',ok?'صح! ':'الإجابة: '),!ok&&el('bdi','',x.opts[0]),!ok&&el('br'),el('bdi','',x.why||''));w.setAttribute('role','status');const next=btn('btn pri',i===qs.length-1?'شوف النتيجة':'اللي بعده',()=>{i++;step()});after.append(w,el('div','row',next));next.focus()});return b});
+      const q=el('p','q',x.q);q.dir='auto';box.replaceChildren(el('p','mist',`${i+1} من ${qs.length}`),el('div','bar',bar),q,el('div','opts',opts),after)};
+    const end=()=>{box.replaceChildren(el('p','big',`${good} من ${qs.length}`),el('p','',good===qs.length?'ممتاز، كله صح!':good/qs.length>=.7?'شغل حلو. راجع اللي فات منك.':'راجع الدرس وجرّب تاني، هتفرق.'),
+        bad.length>0&&el('ul','wrong',bad.map(x=>{const q=el('div','',x.q);q.dir='auto';const a=el('b','',x.opts[0]);a.dir='auto';return el('li','',q,a,x.why&&el('div','mist',x.why))})),el('div','row',btn('btn pri','جرّب تاني',start)));
+      done?.(good,qs.length,[...new Set(bad.map(x=>x.miss).filter(Boolean))])};
+    step();box.scrollIntoView({block:'nearest'})};
+  box.classList.add('vak','quiz');box.replaceChildren(el('div','row',btn('btn pri',label,start)))}
+const plain=a=>a.map(([q,opts,why])=>({q,opts,why}));
+const toggle=()=>{const b=btn('btn','اخفي الترجمة',()=>{const off=m.classList.toggle('noar');b.textContent=off?'اظهر الترجمة':'اخفي الترجمة'});return b};
+const head=(t,...k)=>m.append(el('div','top',el('p','',`GN+\u200e، ${D.unit}`),el('h1','',t),...k));
+const finish=(s,n,miss)=>report({quiz:[s,n],miss,pct:1});
+const K={
+  words(){head('الكلمات',el('p','','اسمع الكلمة، قولها بصوت عالي، وبعدين اختبر نفسك.'),D.goals&&el('ul','goals',D.goals.map(g=>el('li','',g))));
+    m.append(el('div','row',toggle()),el('div','vak',B.map(([w,a,x,y])=>el('div','w',ear([w,x]),el('div','',(()=>{const b=el('b','',w);b.lang=D.lang;b.dir='ltr';return b})(),' ',ar(a)),el('div','',lt(x),ar(y))))),el('h2','','اختبر نفسك'));
+    const pick=(i,k)=>mix(B.filter((x,j)=>j!==i&&x[k]!==B[i][k])).slice(0,3).map(x=>x[k]);
+    const box=el('div');m.append(box);quiz(box,B.flatMap((x,i)=>[{q:x[0],opts:[x[1],...pick(i,1)],why:x[2],miss:'كلمات '+D.unit},{q:x[1],opts:[x[0],...pick(i,0)],why:x[2],miss:'كلمات '+D.unit}]),{n:12,label:'ابدأ 12 سؤال',done:finish})},
+  grammar(){head('القواعد');const got=new Set;
+    B.forEach((g,i)=>{m.append(el('h2','',g.t),el('div','vak',g.say.map(p=>{const e=el('p','',p);e.style.marginTop='6px';return e}),
+        g.table&&el('div','scroll',el('table','',g.table.map((r,j)=>el('tr','',r.map(c=>el(j?'td':'th','',c)))))),g.ex.map(([a,b])=>el('div','ex',ear(a),el('span','',lt(a),ar(b))))));
+      const box=el('div');m.append(box);quiz(box,plain(g.do).map(q=>({...q,miss:g.t})),{label:'تمرين صغير',done(s,n,miss){got.add(i);report({quiz:[s,n],miss,pct:got.size/B.length})}})})},
+  talk(){head('المحادثة: '+B.t,el('p','','اسمع الحوار كله، وبعدين العب دور واحد من الاتنين بصوت عالي.'));
+    const lines=B.lines.map(([w,t,a])=>{const txt=el('span','txt',t);txt.lang=D.lang;const e=el('div','line '+(w?'b':'a'),ear(t),el('div','',el('small','',B.who[w]),txt,ar(a)));txt.onclick=()=>e.classList.remove('gat');return e});
+    const role=w=>()=>lines.forEach((e,i)=>e.classList.toggle('gat',B.lines[i][0]===w));
+    m.append(el('div','row',btn('btn pri','اسمع الحوار كله',()=>speak(B.lines.map(x=>x[1]))),toggle()),el('div','row',btn('btn','أنا '+B.who[0],role(0)),btn('btn','أنا '+B.who[1],role(1)),btn('btn','اظهر الكل',role(9))),el('p','mist','الجملة المغطية دورك فيها: قولها، وبعدين دوس عليها وشوفها.'),el('div','vak',lines),el('h2','',`قولها ب${NAME}`));
+    m.append(el('div','vak',B.say.map(([a,t])=>{const x=el('div','ex'),r=el('span','',a);r.append(btn('btn','شوف الإجابة',e=>{e.target.replaceWith(lt(t));x.prepend(ear(t));speak(t)}));r.style.display='grid';r.style.gap='8px';x.append(r);return x})),el('div','row',(()=>{const b=btn('btn pri','اتمرنت على الحوار',()=>{report({pct:1});b.textContent='برافو!';b.disabled=true});return b})()))},
+  read(){head('القراءة: '+B.t,el('p','','اقرا النص مرة من غير ترجمة، وبعدين دوس على أي جملة تشوف معناها.'));
+    m.append(el('div','row',btn('btn pri','اسمع النص',()=>speak(B.text.map(x=>x[0])))),el('div','vak',B.text.map(([t,a])=>{const tr=ar(a);tr.hidden=true;tr.style.display='none';const b=btn('lt',t,()=>{tr.style.display=tr.style.display?'':'none'});b.lang=D.lang;b.style.width='100%';b.style.padding='5px 0';return el('div','',b,tr)})),el('h2','','فهمت إيه؟'));
+    const box=el('div');m.append(box);quiz(box,plain(B.ask).map(q=>({...q,miss:'فهم القراءة'})),{done:finish})},
+  test(){head('اختبار الوحدة',el('p','',`${B.length} سؤال على كل اللي في الوحدة.`));const box=el('div');m.append(box);quiz(box,B.map(([q,opts,miss])=>({q,opts,miss,why:miss})),{label:'ابدأ الاختبار',done:finish})},
+  exam(){head('الاختبار النهائي',el('p','','30 سؤال من كل وحدات الكورس. كل مرة أسئلة مختلفة.'));const box=el('div');m.append(box);quiz(box,B.map(([q,opts,miss])=>({q,opts,miss,why:miss})),{n:30,label:'ابدأ الاختبار',done:finish})},
+};
+K[D.k]();m.append(el('footer','','Meneer Mahmoud Alaswany، GN+\u200e'));
+</script>
+</body>
+</html>

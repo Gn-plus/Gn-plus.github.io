@@ -4,7 +4,7 @@ import {
   h, mount, button, doer, field, chips, pick, form, sheet, ask, actions, toggle, tag, empty, kv, icon, toast, link, nm, say, ltr, wa, showPhone, phoneOf, first,
   W, mins, money, iso, dayFrom, at, DAY, longDay, shortDay, monthName, ago, errText, limit, no, avatar, meter,
 } from './ui.js';
-import { DAYS, LANG, tile, tiles, when, clock, lessonsOn, rate, strip, attendance, activity, lastDays, ranked, best, mistakes, zoom, passwordForm, passNotice, sign, byLevel, langOf, crest, oneOf, belongs } from './shared.js';
+import { DAYS, LANG, tile, tiles, when, clock, lessonsOn, rate, strip, attendance, activity, lastDays, ranked, best, mistakes, zoom, passwordForm, passNotice, sign, byLevel, langOf, crest, oneOf, belongs, weekHouses, kindOf } from './shared.js';
 import { spread, shift } from './agenda.js';
 import { rowsOf, tidy, csv, guess } from './sheet.js';
 import { library } from './library.js';
@@ -14,8 +14,13 @@ import { fingerNotice, fingerPanel } from './finger.js';
 import { bellPanel } from './remind.js';
 import { appNotice, appPanel } from './phone.js';
 import { devicePanel } from './device.js';
+import { painting, hello } from './street.js';
+import { signs, byNeed, followRow } from './follow.js';
+import { certify, reportOn } from './paper.js';
+import { lookPanel } from './people.js';
+import { newNotice } from './fresh.js';
 
-const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'], SIGN = 'Meneer Mahmoud Alaswany';
 
 /* what a switch says as long as nobody touched it; app.flag() in the database has the same list */
 const ON = ['join_student', 'join_instructor', 's_lessons', 's_attendance', 's_results', 'i_results'];
@@ -90,18 +95,36 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
       return h('li.today', { cls: o.t < clockNow && !g ? 'past' : '' }, g ? tile(g.level) : crest(a) || h('span.sign', null, icon('calendar')), h('button.grow', { type: 'button', onclick: () => cal.show(o) }, h('b', null, nm(o.title)), h('small', null, [clock(o.t), g ? P(g.instructor_id)?.name || 'من غير انستراكتور' : cal.place(o)].filter(Boolean).join('، '))),
         g ? done ? h('a.tag.good', { href: `#mark/${g.id}/${now}` }, 'الحضور اتسجل') : h('a.btn.pri.sm', { href: `#mark/${g.id}/${now}` }, 'سجّل الحضور') : o.link && link(o.link, 'btn sm', 'ادخل'));
     };
-    return [
-      h('div.hello', null, h('h1', null, `أهلًا يا ${first(me.name)}`), h('p.under', null, longDay(now))), passNotice(api, 'settings'), appNotice(api.demo) || fingerNotice(api, me),
+    const call = needs(), week = studied(0), before = studied(7), att = S.sessions.filter(s => s.day > dayFrom(-30)).flatMap(s => Object.values(s.att)), came = att.filter(x => x !== 'a').length, in7 = active.filter(p => p.seen_at && Date.now() - new Date(p.seen_at) < 7 * DAY).length;
+    const num = (r, big, unit, t, more) => h(r === null ? 'div' : 'a', r === null ? null : { href: '#' + r }, h('b', null, big, unit && h('small', null, ' ' + unit)), h('span', null, t), more), trend = (a, b) => b > 0 && Math.abs(a - b) / b >= .05 ? h('em', { cls: a > b ? 'up' : 'down' }, icon(a > b ? 'higher' : 'lower'), `${Math.round(Math.abs(a - b) / b * 100)}% عن الأسبوع اللي قبله`) : null;
+    return { hero: painting({ ...cal.street(), say: [h('h1', null, `أهلًا يا ${first(me.name)}`), h('p.under', null, longDay(now)), hello()] }), body: [
+      passNotice(api, 'settings'), newNotice(api, 'admin') || appNotice(api.demo) || fingerNotice(api, me),
       h('div.quick', null, lib.picker('', 'ارفع ملفات'), button('', [icon('people'), 'ضيف طالب'], () => editPerson('student')), button('', [icon('calendar'), 'ميعاد جديد'], () => cal.edit({ day: now })), button('', [icon('horn'), 'نزّل إعلان'], () => writeNews()), button('', [icon('wall'), 'مجموعة جديدة'], () => editGroup()), h('a.btn', { href: '#accounts' }, icon('key'), 'الحسابات')),
       setup(),
+      (S.people.length > 1 || S.groups.length > 0 || S.files.length > 0) && h('div.numbers', null, num('students', active.length, null, 'طالب شغال'), num('follow', in7, `من ${active.length}`, 'دخلوا آخر 7 أيام'), num('students', week < 60 ? week : Math.round(week / 6) / 10, week < 60 ? 'دقيقة' : 'ساعة', 'مذاكرة آخر 7 أيام', trend(week, before)), att.length > 0 ? num('groups', Math.round(came / att.length * 100) + '%', null, 'حضور آخر 30 يوم') : num('library', S.files.length, null, 'ملفات في المكتبة')),
       h('div.duo', null,
-        (S.groups.length > 0 || S.events.length > 0) && h('section', null, h('div.head', null, h('h2', null, today.length ? `${W.session(today.length)} النهارده` : 'مفيش حصص النهارده'), h('a.btn.sm', { href: '#calendar' }, 'التقويم')), today.length > 0 && h('ul.list', null, today.map(lesson))),
-        todo.length > 0 && h('section', null, h('h2', null, 'محتاج منك'), h('ul.list.todo', null, todo.map(([n, t, r]) => h('li', null, h('a.item', { href: '#' + r }, h('b.num', null, n), h('span.grow', null, t), icon('next'))))))),
-      (S.people.length > 1 || S.groups.length > 0 || S.files.length > 0) && h('div.numbers', null, [['students', active.length, 'طالب'], ['instructors', crew().filter(p => p.status === 'active').length, 'انستراكتور'], ['groups', S.groups.filter(g => g.open).length, 'مجموعة'], ['library', S.files.length, 'ملف']].map(([r, n, t]) => h('a', { href: '#' + r }, h('b', null, n), h('span', null, t)))),
+        h('div', null, (S.groups.length > 0 || S.events.length > 0) && h('section', null, h('div.head', null, h('h2', null, today.length ? `${W.session(today.length)} النهارده` : 'مفيش حصص النهارده'), h('a.btn.sm', { href: '#calendar' }, 'التقويم')), today.length > 0 && h('ul.list', null, today.map(lesson)))),
+        h('div', null, todo.length > 0 && h('section', null, h('h2', null, 'محتاج منك'), h('ul.list.todo', null, todo.map(([n, t, r]) => h('li', null, h('a.item', { href: '#' + r }, h('b.num', null, n), h('span.grow', null, t), icon('next')))))),
+          call.length > 0 && h('section', null, h('div.head', null, h('h2', null, 'محتاجين متابعة'), h('a.btn.sm', { href: '#follow' }, call.length > 3 ? `الكل (${call.length})` : 'التفاصيل')), h('ul.list', null, call.slice(0, 3).map(x => followRow(x, '#student/' + x.p.id)))))),
       S.study.length > 0 && h('div.duo', null,
         h('section.panel', null, h('h2', null, 'مذاكرة الطلبة'), activity(days14(active.map(p => p.id)))),
         wrong.length > 0 && h('section.panel', null, h('h2', null, 'أكتر الأخطاء'), ranked(wrong))),
-    ];
+    ] };
+  }
+  /* minutes of study of seven days, so many days ago */
+  const studied = ago => sum(S.days.filter(d => d.day <= dayFrom(-ago) && d.day > dayFrom(-ago - 7)), d => d.minutes);
+
+  /* ---- who needs a word ---- */
+  const TOLD = 'gn:told', told = () => { try { return JSON.parse(localStorage.getItem(TOLD)) || {}; } catch { return {}; } };      // whom the office spoke to, and when: a week of rest for them on this device
+  const needs = every => byNeed(pupils().filter(p => p.status === 'active' && (every || !(told()[p.id] > dayFrom(-7)))).map(p => { const study = S.study.filter(s => s.person_id === p.id); return { p, study, where: groupsOf(p.id).filter(g => g.open).map(g => g.name).join('، '), signs: signs({ marks: marksOf(p.id).map(s => s.att[p.id]), login: p.login, seen: p.seen_at || null, since: p.created_at, study }) }; }));
+  let sort = '';
+  function followPage() {
+    const all = needs(), list = all.filter(x => !sort || x.signs.some(s => s.k === sort)), n = k => all.filter(x => x.signs.some(s => s.k === k)).length, rest = needs(true).length - all.length;
+    const chip = (k, t, m) => (m > 0 || !k) && h('button.chip', { type: 'button', 'aria-pressed': String(sort === k), onclick: () => { sort = k; redraw(); } }, t, h('small', null, m)), save = m => { try { localStorage.setItem(TOLD, JSON.stringify(m)); } catch {} redraw(); };
+    return [back('', 'الرئيسية'), h('h1', null, 'محتاجين متابعة'), h('p', null, 'كلمة على واتساب بترجّع ناس كتير. الرسالة جاهزة، وتقدر تعدّلها قبل ما تبعتها.'),
+      all.length > 0 && h('div.filter', { role: 'group', 'aria-label': 'فلتر' }, chip('', 'الكل', all.length), chip('away', 'غياب', n('away')), chip('low', 'النتايج', n('low')), chip('quiet', 'من غير دخول', n('quiet'))),
+      list.length ? h('ul.list', null, list.map(x => followRow(x, '#student/' + x.p.id, h('button.icon', { type: 'button', 'aria-label': `اتكلمت مع ${x.p.name}`, title: 'اتكلمنا، اخفيه أسبوع', onclick: () => { save({ ...told(), [x.p.id]: iso() }); toast('اتخفى لمدة أسبوع'); } }, icon('check'))))) : empty(all.length ? 'مفيش حد هنا.' : 'كله تمام. مفيش حد محتاج متابعة دلوقتي.'),
+      rest > 0 && button('text', `رجّع اللي اتكلمت معاهم (${rest})`, () => save({}))];
   }
   /* the first days: what is left before everybody can come in */
   const HIDE = 'gn:setup'; let hidden = false; try { hidden = !!localStorage.getItem(HIDE); } catch {}
@@ -218,7 +241,16 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
           toast('اتمسح'); go(p.kind === 'student' ? 'students' : 'instructors');
         })));
   }
-  const contact = p => h('div.row', null, p.phone && link(wa(p.phone, `أهلًا يا ${first(p.name)}، `), 'btn pri', icon('chat'), 'واتساب'), p.phone && h('a.btn', { href: 'tel:+' + p.phone }, icon('phone'), 'اتصال'), button('', [icon('edit'), 'عدّل'], () => editPerson(p.kind, p)), p.status === 'active' && doer('', [icon('eye'), p.kind === 'student' ? 'شوف المنصة زي الطالب' : 'شوف المنصة زي الانستراكتور'], () => lookAs(p)));
+  const contact = p => h('div.row', null, p.phone && link(wa(p.phone, `أهلًا يا ${first(p.name)}، `), 'btn pri', icon('chat'), 'واتساب'), p.phone && h('a.btn', { href: 'tel:+' + p.phone }, icon('phone'), 'اتصال'), button('', [icon('edit'), 'عدّل'], () => editPerson(p.kind, p)), p.kind === 'student' && [button('', [icon('report'), 'تقرير'], () => reporting(p)), button('', [icon('medal'), 'شهادة'], () => certify(p, { ...schoolOf(p), by: S.settings.office_name || SIGN }))], p.status === 'active' && doer('', [icon('eye'), p.kind === 'student' ? 'شوف المنصة زي الطالب' : 'شوف المنصة زي الانستراكتور'], () => lookAs(p)));
+  /* what somebody learns: from the group, or else from what is written down about the person */
+  const schoolOf = p => { const g = groupsOf(p.id).find(x => x.open) || groupsOf(p.id)[0]; return { lang: g?.lang || 'nl', level: g?.level || p.level || 'A1' }; };
+  function reporting(p) {
+    reportOn(p, { where: groupsOf(p.id).filter(g => g.open).map(g => g.name).join('، ') || nm(oneOf(A(p.academy_id))).textContent, by: S.settings.office_name || SIGN, data(n) {
+      const from = dayFrom(1 - n), marks = marksOf(p.id).filter(s => s.day >= from), r = rate(marks, p.id), st = S.study.filter(s => s.person_id === p.id), done = st.filter(s => s.finished || s.pct >= 1), quiz = best(st.flatMap(s => s.quizzes || []).filter(q => !q.t || iso(q.t) >= from)), daily = S.days.filter(d => d.person_id === p.id), time = n <= 14 ? sum(daily.filter(d => d.day >= from), d => d.minutes) : S.spent?.[p.id]?.[n] || 0;
+      const days = Array.from({ length: 7 }, (_, i) => { const d = dayFrom(i - 6), m = sum(daily.filter(x => x.day === d), x => x.minutes), was = marks.some(s => s.day === d && s.att[p.id] !== 'a'); return { t: weekHouses[at(d).getDay()], lit: was ? 1 : m ? Math.min(1, .3 + m / 30) : 0, now: i === 6 }; });
+      return { days, hard: mistakes(st).map(x => x[0]), facts: [r.all && [`${r.came} من ${r.all}`, 'حصص حضور'], [time ? mins(time) : 'لسه', 'مذاكرة على المنصة'], [String(done.length), 'دروس خلصت لحد دلوقتي'], quiz && [`${quiz.s} من ${quiz.n}`, 'أحسن نتيجة'], !quiz && !r.all && [String(st.length), 'دروس اتفتحت لحد دلوقتي']].filter(Boolean) };
+    } });
+  }
   const facts = p => kv([p.kind === 'student' && ['النوع', nm(oneOf(A(p.academy_id)))], p.phone && ['الموبايل', showPhone(p.phone)], p.email && ['الإيميل', ltr(p.email)], p.level && [p.kind === 'student' ? 'المستوى' : 'بيدرّس', p.level], p.kind !== 'student' && ['سعر الساعة', p.rate ? money(p.rate) : 'لسه'], [p.kind === 'student' ? 'بدأ' : 'معانا', longDay(p.since)], p.note && ['ملاحظات', h('span.pre', null, p.note)]]);
 
   function student(id) {
@@ -408,7 +440,7 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
         })),
         devicePanel(api), bellPanel(api, 'قبل مواعيدك اللي في التقويم.'), fingerPanel(api, me, 'شغّلها على الموبايل والكمبيوتر، لأن حساب الإدارة مفيش حد يبعتله لينك جديد.'),
         h('section.panel', null, h('h2', null, 'الباسورد بتاعك'), passwordForm(api)),
-        h('section.panel', null, h('h2', null, 'نسخة من البيانات'), h('p', null, 'نزّلها كل فترة واحتفظ بيها عندك.'), h('div.row', null, button('', [icon('sheet'), 'الطلبة والانستراكتورز (Excel)'], exportPeople), button('', 'كل البيانات', () => save(JSON.stringify(S, null, 1), `gn-plus-${iso()}.json`, 'application/json')))), appPanel(api.demo)))];
+        lookPanel(), h('section.panel', null, h('h2', null, 'نسخة من البيانات'), h('p', null, 'نزّلها كل فترة واحتفظ بيها عندك.'), h('div.row', null, button('', [icon('sheet'), 'الطلبة والانستراكتورز (Excel)'], exportPeople), button('', 'كل البيانات', () => save(JSON.stringify(S, null, 1), `gn-plus-${iso()}.json`, 'application/json')))), appPanel(api.demo)))];
   }
   function save(text, name, type) { const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name }); document.body.append(a); a.click(); a.remove(); }
   function exportPeople() {
@@ -418,13 +450,17 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
   }
 
   /* ================================================================ */
-  const PAGES = { '': home, home, calendar: cal.page, gaps: gapsPage, students, student, instructors, instructor, groups, group: groupPage, mark, accounts: acc.page, requests: acc.page, library: lib.page, files: lib.page, course: lib.course, file: lib.file, money: moneyPage, import: importer, settings };
+  const PAGES = { '': home, home, calendar: cal.page, gaps: gapsPage, follow: followPage, students, student, instructors, instructor, groups, group: groupPage, mark, accounts: acc.page, requests: acc.page, library: lib.page, files: lib.page, course: lib.course, file: lib.file, money: moneyPage, import: importer, settings };
   const UNDER = { student: 'students', import: 'students', instructor: 'instructors', group: 'groups', mark: 'groups', files: 'library', course: 'library', file: 'library', requests: 'accounts', gaps: '', home: '' };
+  const nav = () => [{ r: '', t: 'الرئيسية', i: 'home' }, { r: 'calendar', t: 'التقويم', i: 'calendar' }, { r: 'students', t: 'الطلبة', i: 'people' }, { r: 'library', t: 'المكتبة', i: 'book' },
+      { r: 'groups', t: 'المجموعات', i: 'wall', side: true }, { r: 'follow', t: 'المتابعة', i: 'follow', side: true }, { r: 'instructors', t: 'الانستراكتورز', i: 'teacher', side: true }, { r: 'accounts', t: 'الحسابات', i: 'key', n: S.requests.length + acc.stuck().length, side: true }, { r: 'money', t: 'الفلوس', i: 'wallet', side: true }, { r: 'settings', t: 'التحكم', i: 'gear', side: true }];
+  /* everything the box above can find; what is done often comes first */
+  const index = () => [...nav().map(x => ({ t: x.t, i: x.i, to: x.r, top: true })), ['people', 'ضيف طالب', () => editPerson('student')], ['wall', 'مجموعة جديدة', () => editGroup()], ['calendar', 'ميعاد جديد', () => cal.edit({ day: iso() })], ['horn', 'نزّل إعلان', () => writeNews()]].map(x => Array.isArray(x) ? { t: x[1], i: x[0], run: x[2], top: true } : x)
+    .concat(S.people.filter(p => p.kind !== 'admin').map(p => ({ t: p.name, s: p.kind === 'student' ? groupsOf(p.id).map(g => g.name).join('، ') || 'طالب من غير مجموعة' : 'انستراكتور', k: `${p.phone || ''} ${(p.phone || '').replace(/^20/, '0')} ${p.level}`, face: avatar(p.name), to: `${p.kind}/${p.id}` })),
+      S.groups.map(g => ({ t: g.name, s: `مجموعة، ${when(g.slots)}`, k: `${g.level} ${P(g.instructor_id)?.name || ''}`, face: tile(g.level), to: 'group/' + g.id })), S.courses.map(c => ({ t: c.title, s: 'كورس', k: `${LANG[c.lang]} ${c.level}`, face: tile(c.level), to: 'course/' + c.id })), S.files.map(f => ({ t: f.title, s: [S.courses.find(c => c.id === f.course_id)?.title, kindOf(f)].filter(Boolean).join('، '), k: f.name, face: sign(f), to: 'file/' + f.id })));
   return {
-    me: 'settings',
-    nav: () => [{ r: '', t: 'الرئيسية', i: 'home' }, { r: 'calendar', t: 'التقويم', i: 'calendar' }, { r: 'students', t: 'الطلبة', i: 'people' }, { r: 'library', t: 'المكتبة', i: 'book' },
-      { r: 'groups', t: 'المجموعات', i: 'wall', side: true }, { r: 'instructors', t: 'الانستراكتورز', i: 'teacher', side: true }, { r: 'accounts', t: 'الحسابات', i: 'key', n: S.requests.length + acc.stuck().length, side: true }, { r: 'money', t: 'الفلوس', i: 'wallet', side: true }, { r: 'settings', t: 'التحكم', i: 'gear', side: true }],
-    page(route) { sums = null; const [p, ...a] = route.split('/'); return { tab: UNDER[p] ?? p, body: (Object.hasOwn(PAGES, p) ? PAGES[p] : gone)(...a) }; },
+    me: 'settings', nav, index,
+    page(route) { sums = null; const [p, ...a] = route.split('/'), r = (Object.hasOwn(PAGES, p) ? PAGES[p] : gone)(...a); return { tab: UNDER[p] ?? p, ...(r.hero ? r : { body: r }) }; },
     reload: load, file: F, place: lib.place, push: () => S.push,
   };
 }

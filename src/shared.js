@@ -1,7 +1,7 @@
 /* Pieces used by the office, the instructors and the students alike. */
 import { inkOn } from './picture.js';
-import { h, draw, icon, iso, dayFrom, longDay, mins, mount, nm, say, plus, natural, link, W, pick, field, form, doer, button, toast, ago } from './ui.js';
-import { lessons } from './agenda.js';
+import { h, draw, icon, iso, dayFrom, longDay, mins, mount, nm, say, plus, natural, link, W, pick, field, form, doer, button, toast, ago, count } from './ui.js';
+import { lessons, num, toMin } from './agenda.js';
 import LOGO from './logo.svg';
 
 export const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -40,9 +40,12 @@ const CORNER = '<path class="k" d="M0 0C7 .8 11 4.5 11.5 11.5 4.5 11 .8 7 0 0z"/
 export function tile(text, cls = '') {
   const s = draw(`<svg class="tile ${cls}" viewBox="0 0 100 100" aria-hidden="true"><rect class="b" width="100" height="100"/>${[0, 90, 180, 270].map(r => `<g transform="rotate(${r} 50 50) translate(3.5 3.5)">${CORNER}</g>`).join('')}<text x="50" y="50" dy=".35em" text-anchor="middle"></text></svg>`);
   const t = s.querySelector('text'); t.textContent = text;
-  t.setAttribute('font-size', text.length <= 2 ? 34 : text.length <= 4 ? 25 : 18);
+  t.setAttribute('font-size', text.length <= 2 ? 36 : text.length <= 4 ? 25 : 18); if (/^[ABC][0-2]$/.test(text)) s.classList.add('t' + text);
   return s;
 }
+
+/* the same corners for a card of any size */
+export const corners = () => Array.from({ length: 4 }, () => draw(`<svg class="hoek" viewBox="0 0 17 17" aria-hidden="true">${CORNER.replace(/class="k"/g, 'fill="currentColor"').replace(/class="l"/g, 'fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"')}</svg>`));
 
 /* ---- timetable ---- */
 export function clock(t) {
@@ -63,6 +66,14 @@ export function nextLesson(g) {
     const [H, M] = l.t.split(':').map(Number), end = H * 60 + M + l.m;
     return l.day + (end >= 1440 ? '23:59' : String(end / 60 | 0).padStart(2, '0') + ':' + String(end % 60).padStart(2, '0')) >= now;
   });
+}
+/* the names of the days as they fit under a house */
+export const weekHouses = ['حد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة', 'سبت'];
+/* how long still: { t: text, live: it is going on } */
+export function untilText({ day, t, m }) {
+  const d = new Date(), left = (num(day) - num(iso())) * 1440 + toMin(t) - d.getHours() * 60 - d.getMinutes();
+  if (left <= 0) return left > -m ? { t: 'شغالة دلوقتي', live: true } : { t: '' };
+  return { t: left < 60 ? `بعد ${count(left, 'دقيقة', 'دقيقتين', 'دقايق', 'دقيقة')}` : left < 1440 ? `بعد ${count(Math.round(left / 60), 'ساعة', 'ساعتين', 'ساعات', 'ساعة')}` : `بعد ${count(Math.max(1, num(day) - num(iso())), 'يوم', 'يومين', 'أيام', 'يوم')}` };
 }
 export const dayWord = day => day === iso() ? 'النهارده' : day === dayFrom(1) ? 'بكرا' : longDay(day);
 

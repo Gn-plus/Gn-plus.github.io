@@ -101,6 +101,7 @@ export function real({ url, key }) {
       return data.text();
     },
     markDone: (f, yes) => rpc('mark_done', { f, yes }),
+    practise: mins => rpc('practise', { mins }),
     loadStudy: f => rpc('load_study', { f }),
     saveStudy: (f, work, at) => rpc('save_study', { f, work, at }),
     track: (f, t) => rpc('track', { f, opened: !!t.open, mins: t.min || 0, done: t.pct ?? null, points: t.items || null, quiz: t.quiz?.length ? t.quiz : null, wrong: t.miss || null }),

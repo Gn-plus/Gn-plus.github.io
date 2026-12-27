@@ -573,6 +573,9 @@ begin
     'requests', (select coalesce(jsonb_agg(to_jsonb(r) - 'user_id'), '[]') from public.requests r),
     'study', (select coalesce(jsonb_agg(to_jsonb(s) - 'data' - 'saved_at'), '[]') from public.study s),
     'days', (select coalesce(jsonb_agg(to_jsonb(d)), '[]') from public.study_days d where d.day > current_date - 15),
+    -- the minutes of the last 30 and 90 days, for a report: of the days themselves only two weeks are sent
+    'spent', (select coalesce(jsonb_object_agg(t.person_id, t.m), '{}') from (select d.person_id, jsonb_build_object('30', coalesce(sum(d.minutes) filter (where d.day > app.today() - 30), 0), '90', sum(d.minutes)) m
+      from public.study_days d where d.day > app.today() - 90 group by d.person_id) t),
     'academies', (select coalesce(jsonb_agg(to_jsonb(a) order by a.pos, a.created_at), '[]') from public.academies a),
     'news', (select coalesce(jsonb_agg(to_jsonb(w) order by w.created_at desc), '[]') from public.news w),
     'settings', (select x.data from public.settings x),
@@ -688,6 +691,12 @@ begin
        from public.study s where results and app.may(me.id, s.file_id) and s.person_id in (
          select m.person_id from public.members m join public.groups g on g.id = m.group_id where g.instructor_id = me.id and g.open)) end);
 end $$;
+-- the days somebody studied, for the street on the first page: only ever called for that person, or by the office
+create or replace function app.days_of(who uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('day', d.day, 'minutes', d.minutes) order by d.day), '[]')
+  from public.study_days d where d.person_id = who and d.minutes > 0 and d.day > app.today() - 90
+$$;
 create or replace function public.home() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare me public.people;
@@ -695,6 +704,7 @@ begin
   select * into me from public.people where id = app.pid();
   if me.id is null then raise exception 'not allowed' using errcode = '42501'; end if;
   return app.home_of(me) || jsonb_build_object('push', exists (select 1 from public.pushes x where x.person_id = me.id),
+    'days', case when me.kind = 'student' then app.days_of(me.id) end,
     'events', case when me.kind <> 'student' then (select coalesce(jsonb_agg(to_jsonb(e) - 'person_id'), '[]') from public.events e where e.person_id = me.id) end);
 end $$;
 -- the office looks at the platform the way one person sees it; a calendar stays its owner's
@@ -705,7 +715,7 @@ begin
   if not app.is_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
   select * into p from public.people where id = person and kind <> 'admin';
   if p.id is null then raise exception 'gone' using errcode = 'P0002'; end if;
-  return app.home_of(p);
+  return app.home_of(p) || jsonb_build_object('days', case when p.kind = 'student' then app.days_of(p.id) end);
 end $$;
 
 -- attendance: the office, or the instructor of that group
@@ -780,6 +790,19 @@ begin
   if m > 0 then
     insert into public.study_days (person_id, day, minutes) values (me, (now() at time zone 'Africa/Cairo')::date, m)
     on conflict (person_id, day) do update set minutes = public.study_days.minutes + excluded.minutes;
+  end if;
+end $$;
+
+-- practising words is study as well, but without a file: it only counts for the day
+create or replace function public.practise(mins int) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid; m int := least(greatest(coalesce(mins, 0), 0), 10);
+begin
+  select id into me from public.people where user_id = (select auth.uid()) and status = 'active' and kind = 'student';
+  if me is null then raise exception 'not allowed' using errcode = '42501'; end if;
+  if m > 0 then
+    insert into public.study_days as d (person_id, day, minutes) values (me, app.today(), m)
+    on conflict (person_id, day) do update set minutes = least(d.minutes + excluded.minutes, 1440);
   end if;
 end $$;
 
@@ -861,15 +884,15 @@ end $$;
 -- nobody runs anything unless it is listed here
 revoke execute on all functions in schema app from public, anon;
 grant execute on all functions in schema app to authenticated, service_role;
-revoke execute on function app.home_of(public.people), app.due(timestamptz) from authenticated;
+revoke execute on function app.home_of(public.people), app.days_of(uuid), app.due(timestamptz) from authenticated;
 revoke execute on function public.loose_login(text) from public, anon, authenticated;
 grant execute on function public.loose_login(text) to service_role;
 revoke execute on function public.ping(), public.whoami(), public.admin_all(), public.arrange_files(uuid[]), public.approve(uuid, text, uuid), public.make_invite(uuid), public.home(), public.peek(uuid), public.door(text, boolean), public.save_push(text, text, text), public.drop_push(text),
   public.save_session(uuid, date, int, text, jsonb), public.load_study(uuid), public.save_study(uuid, text, bigint), public.mark_done(uuid, boolean),
-  public.track(uuid, boolean, int, numeric, jsonb, jsonb, jsonb) from public, anon;
+  public.track(uuid, boolean, int, numeric, jsonb, jsonb, jsonb), public.practise(int) from public, anon;
 grant execute on function public.whoami(), public.admin_all(), public.arrange_files(uuid[]), public.approve(uuid, text, uuid), public.make_invite(uuid), public.home(), public.peek(uuid), public.door(text, boolean), public.save_push(text, text, text), public.drop_push(text),
   public.save_session(uuid, date, int, text, jsonb), public.load_study(uuid), public.save_study(uuid, text, bigint), public.mark_done(uuid, boolean),
-  public.track(uuid, boolean, int, numeric, jsonb, jsonb, jsonb) to authenticated;
+  public.track(uuid, boolean, int, numeric, jsonb, jsonb, jsonb), public.practise(int) to authenticated;
 grant execute on function public.ping(), public.door(text, boolean) to anon, authenticated;
 revoke execute on function public.knock(text, text), public.my_devices(), public.answer_device(uuid, boolean) from public, anon;
 grant execute on function public.knock(text, text), public.my_devices(), public.answer_device(uuid, boolean) to authenticated;

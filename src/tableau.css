@@ -1,12 +1,16 @@
-/* the painted tiles on the front door */
-.tableau{
+/* the painted tiles: the tableau on the front door, and the street on the first page */
+.tableau,.doek{
  --p-lucht:#FBFDFF;--p-wolk:#E9F0FA;--p-krul:#7F9CCD;--p-lijn:#21468B;--p-a:#21468B;--p-b:#A9C1E5;--p-c:#4F74B5;--p-d:#D9E5F6;--p-steen:#FBFDFF;--p-raam:#FBFDFF;--p-roede:#21468B;--p-deur:#0F2350;
  --p-molen:#E4EDF9;--p-kap:#21468B;--p-zeil:#FBFDFF;--p-hek:#4F74B5;--p-hout:#21468B;--p-pan:#4F74B5;--p-water:#D3E1F5;--p-golf:#7F9CCD;--p-oever:#A9C1E5;--p-blad:#4F74B5;--p-kelk:#21468B;--p-kruin:#7F9CCD;--p-voeg:#C6D8ED;
+ --p-uit:#FBFDFF;--p-aan:#FFBE4A;--p-stijl:#7A4300;
+}
+.tableau{
  display:block;width:100%;height:100%;stroke-linejoin:round;stroke-linecap:round;
 }
-.tableau.nacht{
+.tableau.nacht,.doek.nacht,.doek.nacht .tableau{
  --p-lucht:#132C5C;--p-krul:#8FB0E6;--p-lijn:#E7F0FD;--p-a:#2C56A6;--p-b:#0D2048;--p-c:#4B78C8;--p-d:#1C3E7D;--p-steen:#C9DAF4;--p-raam:#FFC56B;--p-roede:#7A3F00;--p-deur:#0A1A3B;
  --p-molen:#244A91;--p-kap:#0D2048;--p-zeil:#E7F0FD;--p-hek:#8FB0E6;--p-hout:#0D2048;--p-pan:#0D2048;--p-water:#0D2048;--p-golf:#4B78C8;--p-oever:#1C3E7D;--p-blad:#4B78C8;--p-kelk:#E7F0FD;--p-kruin:#1C3E7D;--p-voeg:#0A1D42;
+ --p-uit:#0F2350;--p-aan:#FFC95F;--p-stijl:#7A3F00;
 }
 .tableau path,.tableau circle{stroke-width:2.4}
 .tableau :is(.lucht){fill:var(--p-lucht)}
@@ -58,3 +62,53 @@
 .tableau .voeg{stroke:var(--p-voeg);stroke-width:3;fill:none}
 .wieken{animation:draai 48s linear infinite}
 @keyframes draai{to{transform:rotate(360deg)}}
+
+/* the street on the first page: a window is on only where something was done */
+.straatje .uit{fill:var(--p-uit)}
+.straatje .uit+.roede{stroke:var(--p-krul)}
+.straatje .aan{fill:var(--p-aan)}
+.straatje .aan+.roede{stroke:var(--p-stijl)}
+.straatje .later{--p-lijn:#A8B7D3;--p-krul:#C3D0E6;--p-hout:#C3D0E6;--p-deur:#EDF2FA;--p-uit:#FBFDFF}
+.nacht .straatje .later{--p-lijn:#647699;--p-krul:#4F6591;--p-hout:#3B5284;--p-deur:#10244C;--p-uit:#132C5C}
+.straatje .later :is(.gevel,.pleister,.pan){fill:var(--p-lucht)}.straatje .later .knop{fill:none}
+.straatje .licht .knop{fill:var(--p-aan)}
+.straatje path,.straatje circle{stroke-width:2.2}
+.hemel{position:absolute;inset:0}
+.luchtje{position:absolute;left:14px;top:84px;width:min(76px,19vw);height:auto}
+.dag .luchtje{left:-10px;top:100px;width:min(104px,26vw)}
+.molentje,.straatje .breed{display:none}
+.gracht{position:relative;z-index:1;background:var(--p-water);border-top:6px solid var(--p-b);box-shadow:inset 0 2px 0 var(--p-lijn),0 -2px 0 var(--p-lijn)}
+.doek.nacht .gracht{border-top-color:#0A1A3B;box-shadow:inset 0 2px 0 #4B78C8,0 -2px 0 #4B78C8}
+.gracht-in{width:100%;max-width:1120px;margin:0 auto}
+.dagen{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));direction:rtl}
+.dagen button{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:17px 1px 7px;color:inherit;font-size:.86rem;line-height:1.3}
+/* what the lamps leave on the water */
+.dagen .licht::after{content:"";position:absolute;top:4px;width:min(46%,34px);height:12px;background:repeating-linear-gradient(var(--p-aan) 0 2px,transparent 2px 5px);opacity:.75}
+/* the house over the name belongs to it too */
+.dagen button::before{content:"";position:absolute;bottom:100%;inset-inline:0;height:min(48vw,240px)}
+.dagen b{padding:1px 7px;border-radius:7px;font-weight:600;white-space:nowrap}
+.dagen small{display:block;margin-top:1px;font-size:.74rem;line-height:1.3;white-space:nowrap;opacity:.86}
+.dagen .later b{font-weight:500;opacity:.72}
+.dagen .now b{background:#21468B;color:#fff}
+.nacht .dagen .now b{background:#fff;color:#21468B}
+.dagen [aria-pressed=true] b{box-shadow:0 0 0 2px currentColor}
+.dagen .now[aria-pressed=true] b{box-shadow:0 0 0 2px var(--p-aan)}
+.dagen button:focus-visible{outline-offset:-3px;border-radius:12px}
+.zin{max-width:1120px;margin:0 auto;padding:4px 16px 13px;min-height:44px;font-size:.96rem;font-weight:500;line-height:1.5}
+/* the lamps of today go on one after the other when the page opens */
+.aansteken .licht .aan{animation:aan .5s backwards}
+.aansteken .licht .aan:nth-of-type(3n){animation-delay:.18s}.aansteken .licht .aan:nth-of-type(3n+1){animation-delay:.32s}.aansteken .licht .aan:nth-of-type(4n){animation-delay:.46s}
+@keyframes aan{0%{fill:var(--p-uit)}60%{fill:var(--p-uit)}75%{fill:var(--p-aan)}85%{fill:var(--p-uit)}}
+
+@media (min-width:1000px){
+ .hemel,.luchtje{display:none}.straatje .breed{display:inline}
+}
+@media (min-width:1340px){.molentje{display:block;position:absolute;z-index:0;bottom:-1px;left:506px;width:236px;height:auto}.molentje~*,.doek .spr{position:relative}}
+
+/* the small row on a card */
+.rijtje{display:block;height:34px;width:auto;max-width:100%;margin-top:8px}
+.rijtje .muur{fill:var(--glazuur);stroke:var(--mist);stroke-width:1.6;stroke-linejoin:round}
+.rijtje .uit{fill:var(--wit);opacity:.9}
+.rijtje .licht .muur{fill:var(--kies);stroke:var(--kobalt)}
+.rijtje .licht .uit{fill:#16316A;opacity:1}
+.rijtje .aan{fill:var(--lamp)}

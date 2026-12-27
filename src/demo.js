@@ -60,7 +60,8 @@ pupils.forEach((p, i) => {
   open.forEach((f, k) => { if (rnd() > .95 - k * .11) return; const html = f.kind === 'html', pct = html ? Math.min(10, int(3, 14)) / 10 : null;
     study.push({ file_id: f.id, person_id: p.id, opens: int(1, 8), minutes: html ? int(6, 70) : int(0, 12), last_at: new Date(Date.now() - int(0, 8) * DAY).toISOString(), pct, finished: html ? pct >= 1 : rnd() < .6,
       items: f.course_id ? [] : [{ k: 't', label: 'مواضيع حضّرها', v: int(1, 14), of: 16 }, { k: 's', label: 'جمل نطقها صح', v: int(0, 50) }], quizzes: html ? Array.from({ length: int(0, 3) }, (_, j) => ({ s: int(9, 20), n: 20, t: Date.now() - (6 - j) * DAY })) : [], misses: html ? Object.fromEntries(Array.from({ length: int(1, 3) }, () => [pick(MISS), int(1, 4)])) : {} }); });
-  for (let d = 0; d < 14; d++) if (rnd() < .4) days.push({ person_id: p.id, day: day(d), minutes: int(5, 45) });
+  for (let d = 0; d < 14; d++) if (rnd() < .4 && i) days.push({ person_id: p.id, day: day(d), minutes: int(5, 45) });
+  if (!i) [[1, 26], [2, 18], [3, 41], [5, 12], [6, 33], [8, 20], [10, 15]].forEach(([d, minutes]) => days.push({ person_id: p.id, day: day(d), minutes }));      // the one whose screens are shown to everybody
 });
 courses[1].academies = [TULP.id]; courses[0].people = [{ id: pupils[20].id, until: dayFrom(12) }];
 /* a week of somebody who teaches in many places */
@@ -104,6 +105,7 @@ function homeOf(me) {
     files: S.files.filter(sees).map(f => { const t = S.study.find(s => s.file_id === f.id && s.person_id === me.id); return { ...f, staff: !pupil && f.audience === 'staff', study: t ? { ...t, ...(results ? {} : { quizzes: [], misses: {} }) } : null }; }),
     news: S.news.filter(n => (!n.until || n.until >= iso()) && (n.audience === 'all' || (n.audience === 'staff' && !pupil) || (n.audience === 'groups' && (n.academies.some(a => ac.includes(a)) || n.groups.some(g => ids.includes(g)))))).map(({ id, text, created_at }) => ({ id, text, created_at })),
     taught: pupil ? null : taught.sort(last).map(s => ({ day: s.day, minutes: s.minutes, group_id: s.group_id })),
+    days: pupil ? S.days.filter(d => d.person_id === me.id).map(d => ({ day: d.day, minutes: d.minutes })) : null,
     study: pupil ? null : results ? S.study.filter(s => crew.includes(s.person_id)) : [],
     events: pupil ? null : me.id === office.id ? S.events : S.mine ||= [], push: false,
   };
@@ -123,7 +125,7 @@ export function demo(role) {
     async signIn() { await wait(); set(true); }, async signOut() { set(false); }, newPassword: () => wait(),
     async account(what, b) { await wait(); const p = S.people.find(x => x.id === b.person); if (what === 'remove') { if (p) p.login = false; if (b.request) S.requests.splice(S.requests.findIndex(r => r.id === b.request), 1); } if (what === 'set' && p) { p.login = true; p.invited = null; } return what === 'hello' ? { name: 'سارة عادل', phone: '201000010010' } : { ok: true, phone: '201000010010' }; },
     who: () => wait({ role: me.kind, id: me.id, name: me.name, academy: me.kind === 'student' ? cardOf(me.academy_id) : null }), peek: id => wait(homeOf(S.people.find(p => p.id === id))),
-    door: want => wait({ academies: S.academies.filter(a => (a.listed || a.slug === want) && (a.plain || a === GN || a.open || flag('academies'))).map(a => cardOf(a.id)), join: { student: flag('join_student'), instructor: flag('join_instructor') }, office: { name: S.settings.office_name, phone: S.settings.office_phone, hello: S.settings.hello } }), home: () => wait(homeOf(me)), all: () => wait(S),
+    door: want => wait({ academies: S.academies.filter(a => (a.listed || a.slug === want) && (a.plain || a === GN || a.open || flag('academies'))).map(a => cardOf(a.id)), join: { student: flag('join_student'), instructor: flag('join_instructor') }, office: { name: S.settings.office_name, phone: S.settings.office_phone, hello: S.settings.hello } }), home: () => wait(homeOf(me)), all: () => wait({ ...S, spent: Object.fromEntries(pupils.map(p => { const m = S.days.filter(d => d.person_id === p.id).reduce((n, d) => n + d.minutes, 0); return [p.id, { 30: m, 90: m }]; })) }),
     async approve(id, kind, grp) { await wait(); const i = S.requests.findIndex(r => r.id === id), r = S.requests.splice(i, 1)[0], p = person(kind, r.name, 0, { phone: r.phone, level: r.level, note: r.note, since: iso(), academy_id: r.academy_id, seen_at: null }); S.people.push(p); if (grp) S.groups.find(g => g.id === grp).members.push(p.id); return p.id; },
     async invite(id) { await wait(); S.people.find(p => p.id === id).invited = new Date().toISOString(); return '0123456789abcdef0123456789abcdef'; },
     async patch(table, ids, row) { await wait(); return T[table].filter(x => ids.includes(x.id)).map(x => rest(table, Object.assign(x, row))); },
@@ -150,6 +152,7 @@ export function demo(role) {
     },
     async upload(f, path, progress) { for (let i = 1; i <= 5; i++) { await wait(); progress?.(i / 5); } blobs[path] = f; }, unstore: () => wait(),
     async markDone(f, yes) { await wait(); saw(f, s => { s.finished = yes; }); },
+    async practise(n) { await wait(); const d = S.days.find(x => x.person_id === me.id && x.day === iso()); if (d) d.minutes += n; else S.days.push({ person_id: me.id, day: iso(), minutes: n }); },
     url: f => wait(URL.createObjectURL(blobs[f.path] || sample(f))), async text(f) { await wait(); return blobs[f.path] ? blobs[f.path].text() : PAGE; },
     loadStudy: f => wait(saved[f] || null), async saveStudy(f, data, t) { await wait(); saved[f] = { data, at: t }; }, 
     async track(f, t) { await wait(); if (me.kind === 'student') saw(f, s => { s.opens += t.open ? 1 : 0; s.minutes += t.min || 0; if (t.pct != null) { s.pct = t.pct; s.finished ||= t.pct >= 1; } if (t.quiz) s.quizzes.push(...t.quiz); for (const k in t.miss) s.misses[k] = (s.misses[k] || 0) + t.miss[k]; }); },

@@ -3,22 +3,16 @@
 import { $, h, mount, field, form, button, doer, link, wa, first, toast, errText, offline, limit, phoneOf, showPhone, icon, nm, no } from './ui.js';
 import { logo, crest, weak, weigh } from './shared.js';
 import { tableau } from './tableau.js';
+import { greeting, dark, speak, canSpeak } from './street.js';
+import { dayNight } from './shell.js';
 import { able, known, ready, touch } from './finger.js';
 import { alone, appCard, installer } from './phone.js';
 
 const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1'];
-/* the greeting of the hour, in the two languages of the house */
-const GREET = { morning: ['Goedemorgen', 'Guten Morgen', 'صباح الخير'], day: ['Goedemiddag', 'Guten Tag', 'نهارك سعيد'], evening: ['Goedenavond', 'Guten Abend', 'مساء الخير'] };
-const hour = () => new Date().getHours(), part = () => hour() >= 5 && hour() < 12 ? 'morning' : hour() >= 12 && hour() < 18 ? 'day' : 'evening';
 const phone = matchMedia('(max-width:899px)');
 
-function speak(list) {
-  const s = window.speechSynthesis; if (!s) return;
-  s.cancel();
-  for (const [text, lang] of list) { const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = .85; const v = s.getVoices().find(v => v.lang.replace('_', '-').startsWith(lang.slice(0, 2))); if (v) u.voice = v; s.speak(u); }
-}
 function picture() {
-  const [nl, de, ar] = GREET[part()], night = part() === 'evening', hear = 'speechSynthesis' in window, box = h('div.pic-in');
+  const [nl, de, ar] = greeting(), night = dark(), hear = canSpeak, box = h('div.pic-in');
   const paint = () => mount(box, tableau({ night, wide: phone.matches }));
   paint(); phone.addEventListener('change', () => box.isConnected && paint());
   return h('div.pic', { cls: night ? 'night' : '' }, box,
@@ -41,11 +35,13 @@ export function door({ app, api, office, bar, enter, leave, clearHash, who, away
     let f = $('.front', app); const fresh = !f || f.trial !== trial;
     if (fresh) { f = h('div.front', null, h('main.door', null, h('div.door-top'), h('div.door-in'), h('footer.door-foot')), picture()); f.trial = trial; mount(app, trial ? h('aside.demo.mask', { 'aria-label': 'معاينة' }, h('span', null, 'دي صفحة التسجيل زي ما بتظهر للناس.'), button('sm', 'ارجع للإدارة', away)) : bar?.(), f);
       if (trial) f.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; e.preventDefault(); const m = /^#new(?:-(.+))?$/.exec(a.getAttribute('href')); if (m) location.hash = 'door' + (m[1] ? '-' + m[1] : ''); }); }
-    mount($('.door-top', f), logo(), crest(sign) && sign.slug !== 'gn' && [h('i', { 'aria-hidden': 'true' }), crest(sign)]); mount($('.door-foot', f), contact());
+    mount($('.door-top', f), logo(), crest(sign) && sign.slug !== 'gn' && [h('i', { 'aria-hidden': 'true' }), crest(sign)], dayNight()); mount($('.door-foot', f), contact());
     f.classList.toggle('low', !!low);
     mount($('.door-in', f), menu && h('nav.switch', { 'aria-label': 'الدخول أو حساب جديد' }, [[of ? 'in-' + of.slug : '', 'دخول', 'in'], [of ? 'new-' + of.slug : 'new', 'حساب جديد', 'new']].map(([r, t, k]) => h('a', { href: '#' + r, 'aria-current': k === menu ? 'page' : null }, t))), body);
     if (!fresh) { scrollTo(0, 0); const t = $('.door h1', f); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); } }
   }
+  /* day became night, or the other way round, while somebody stood at the door */
+  const repaint = () => { const f = $('.front', app); if (!f) return; $('.pic', f).replaceWith(picture()); $('.door-top>.icon', f)?.replaceWith(dayNight()); };
   const passField = (label, isNew) => field(label, { type: 'password', sign: 'lock', autocomplete: isNew ? 'new-password' : 'current-password', required: true, dir: 'ltr', ...(isNew ? { minLength: 8, maxLength: 72 } : {}) }, isNew && '8 حروف أو أكتر. مثلا 3 كلمات ورا بعض.');
   const phoneField = () => field('رقم الموبايل', { type: 'tel', sign: 'phone', inputMode: 'tel', autocomplete: 'username', name: 'username', required: true, dir: 'ltr', maxLength: 22, placeholder: '01012345678' });
 
@@ -156,5 +152,5 @@ export function door({ app, api, office, bar, enter, leave, clearHash, who, away
   const soon = roles => paint({}, h('h1', null, 'منصة GN+\u200e'), h('p.lead', null, 'المنصة لسه بتتجهز. شوف شكلها ببيانات وهمية:'), h('div.stack', null, roles.map(([r, t], i) => h('a.btn.wide', { href: `?demo=${r}`, cls: i ? '' : 'pri' }, t))));
   const loading = () => { if ($('.front', app)) return; mount(app, h('div.load', { role: 'status' }, logo(), h('p', null, 'ثانية واحدة…'))); };
   const trouble = e => { const cut = offline(e); if (!cut) console.error(e); paint({ sign: card() }, h('h1', null, cut ? 'مفيش اتصال' : 'الصفحة مفتحتش'), h('p.lead', null, cut ? 'المنصة هتفتح لوحدها أول ما النت يرجع.' : errText(e)), h('div.stack', null, button('pri wide', 'جرّب تاني', () => cut ? location.reload() : enter()))); };
-  return { signIn, signUp, forgot, getApp, claim, waiting, held, stopped, soon, loading, trouble, toast };
+  return { signIn, signUp, forgot, getApp, claim, waiting, held, stopped, soon, loading, trouble, toast, repaint };
 }

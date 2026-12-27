@@ -9,7 +9,10 @@ Owner: Mahmoud (not a developer; speaks Egyptian Arabic; works from his phone). 
 - `config.js`: Supabase URL and publishable key. Both are public by design. `null` = not connected, shows the demo.
 - `db/schema.sql`: the whole database for a fresh project. `db/changes/`: the same, as steps for the live one. `db/accounts.js`: Edge Function `accounts`, deployed **without** JWT verification.
 - `db/ring.js`: Edge Function `ring` (also without JWT verification), sends reminders to phones. `db/reminders.sql`: the clock behind it, only for the live project (pg_cron, pg_net, vault); not part of `schema.sql`. Its keys are made on the server and live in the vault: nobody has to type them.
-- `src/main.js` start and routes · `gate.js` front door (sign in, sign up, links, waiting) · `tableau.js` its painted tiles, day and night · `shell.js` side menu, bottom bar, "more".
+- `src/main.js` start and routes · `gate.js` front door (sign in, sign up, links, waiting) · `tableau.js` its painted tiles, day and night · `shell.js` side menu, top and bottom bar, "more".
+- `street.js` the painting on the first page (`painting()`: seven houses, lit by what was done) and the small rows on the cards (`houses()`). A page that returns `{ hero, body }` instead of a list gets the painting above it.
+- `theme.js` + `early.js` day and night. `early.js` runs before the first paint and sets `data-theme` on `<html>`; the choice is in `gn:theme`, without one the device decides.
+- `words.js` + `words.txt` the word of the day and the ten questions (what somebody knows stays on the phone, `gn:w:<id>`; ten questions call `practise()`, so the day counts). `finder.js` the search (Ctrl K; every view offers `index()`). `follow.js` who needs a word, for the office (`#follow`) and for instructors. `paper.js` certificate and report as a picture, drawn on a canvas on the device. `cheer.js` petals. `fresh.js` what is new, told once: change `NOW` and `NEWS` with the next big change.
 - `calendar.js` the calendar of the office and of instructors · `agenda.js` its arithmetic (the same rule is `app.falls()` in the database) · `ics.js` reads Google's export · `remind.js` + `sw.js` reminders on a phone.
 - `phone.js` the platform as an app: installing (one tap on Android and computers, three on an iPhone), the page `#app` that goes round to students, taking a newer version. `src/sw.js` becomes `/sw.js` at the build: it keeps the shell (page, script, style, letters, icon) so the app opens without a connection, and never anything from the database. `app.webmanifest` is the app's card; its icons and screens come from `tools/pictures.py`, the code for the camera (`assets/qr.svg`) from the build.
 - `device.js` known devices of the office: asking, answering, the list.
@@ -44,7 +47,7 @@ Who may open it: `courses.audience` is `all`, `groups` (with `course_groups` and
 "Finished" is `study.finished`: a tick by the student, the end of a sound or video, or a lesson that reports `pct: 1`.
 
 ## Who sees what
-- Only the office touches tables (one RLS policy per table, `app.is_admin()`), except `events`. Instructors and students get data only through `home()`, `save_session()`, `load_study()`, `save_study()`, `track()`, `mark_done()`, `save_push()`, `drop_push()`. The front door gets `door()`: names and logos, nothing else. Storage reads go through `app.sees_path()`.
+- Only the office touches tables (one RLS policy per table, `app.is_admin()`), except `events`. Instructors and students get data only through `home()`, `save_session()`, `load_study()`, `save_study()`, `track()`, `mark_done()`, `practise()`, `save_push()`, `drop_push()`. A student's `home()` carries the own `days` of study (`app.days_of()`), nobody else's. The front door gets `door()`: names and logos, nothing else. Storage reads go through `app.sees_path()`.
 - Instructors get no phone numbers and no money, students no balance, unless the owner switches it on. Notes never leave the office. These are decisions, not gaps.
 - `peek(person)`: the office sees the platform through somebody's eyes (read only, without the calendar).
 - People sign in with mobile number + password. Behind it is `<number>@gnplus.invalid`, an address that can never receive mail, so there is no e-mail reset: the office sends a one-time link (`#go-<code>`, 14 days, only its hash is stored) or picks a password (`accounts`, `set`).
@@ -57,6 +60,7 @@ Who may open it: `courses.audience` is `all`, `groups` (with `course_groups` and
 - The office cannot send itself a link. If the owner is locked out without a fingerprint, put a hash in `invites` for his own row (one day) and give him the link in the chat.
 
 ## State
+The new look, the street, the words, night, search, follow-up, report and certificate went live on 27 Dec 2026, with `010` on the database (asked for by the owner: "develop the look, live on the same repository"). The words were written by Claude and still have to be read by him. After `010` every role was tried on the live database with `begin read only`: a student gets the own days, an instructor none, a stranger is refused, and `admin_all()` adds up.
 Live since 18 Dec 2026 on the free project `gn-plus` (`lygloqbpqlwxtdopxlwq`, Frankfurt). His other project `CallCenteracademy` is not ours: leave it alone.
 Courses, the new front door and the bulk upload came later that day; kinds of accounts, the calendar and the control page (`003`) the same afternoon; fingerprints and the forgotten password (`004`) and the switch that hides the academies (`005`) in the evening; lessons apart, the lock on the page, no stolen passwords and `006` at night, after the owner asked whether everything is safe. `test/digest.sql` gives the same lines here and there. The advisor's warnings about security-definer functions are by design; `invites`, `pushes`, `rung`, `fingers` and `devices` have no policy on purpose.
 A real upload by the owner worked on the live site (18 Dec).
@@ -82,6 +86,7 @@ node test/db.test.mjs                 # every role against every table and funct
 node test/server.mjs 8124 &           # stand-in for Supabase on this machine, serves the site too
 node test/accounts.test.mjs           # needs a fresh server; test/finger.mjs is a phone with a reader, made of software
 node test/agenda.test.mjs             # calendar arithmetic and Google's file
+node test/words.test.mjs              # the word lists and the questions made out of them
 node test/ring.test.mjs               # reminders, with the example of RFC 8291
 python3 test/e2e.py                   # the whole journey in a browser (notifications need Playwright's full Chromium)
 python3 tools/leaks.py .             # is there a key or a number in any version of any file? this repository is public
@@ -103,9 +108,12 @@ window.MM?.report({ quiz: [17, 20], miss: ['النفي'], pct: 0.4, items: [{ k:
 Every field is optional. `miss` is a list of topics answered wrong (Arabic, short); `pct` is 0 to 1. Only the office can upload.
 
 ## Look and words
-- Cobalt on white glaze, taken from the academy's own lesson file: the blue Delft band, tile grout (3px `--voeg`) between items of a list, Delft tiles for groups. Fonts El Messiri and Readex Pro. Nothing else decorative.
+- A street along a canal: cobalt on white glaze by day, the same street with its lamps on by night. Fonts El Messiri and Readex Pro. Every colour is a variable in `style.css` with a value for day and one for night (`:root` and `:root[data-theme=night]`): never write a bare colour in a rule, unless it stands in the painting or on a ground of its own.
+- Three rules. **Light is what has been done**: `--lamp` is for lit windows, progress and what was finished. **What can be pressed is a tile with an edge** (3px below it) and goes down under a finger; what can only be read lies flat. **The painting hangs on the first page only**, everything below it is quiet.
+- A level has its own glaze (`.tile.tA2`, `.tB1`, …): the higher, the deeper. An article has its own colour (`.art-de`, `.art-het`, …) wherever a word stands.
+- One stylesheet, short class names: before a new one, look in `style.css` and in `tableau.css` whether it exists already (`start` and `hoek` did, and took a page apart). After a change look at the pages, day and night, 320px and wide: the tests do not see a painting that fell apart.
 - Egyptian Arabic, short and plain. Avoid wording that assumes a man ("عليه", "ابعتله"): say "باقي", "ابعت لينك".
 - Write `GN+` followed by U+200E inside Arabic text, or the plus jumps to the wrong side. `nm()` does it for titles.
-- The front door carries the picture; inside it stays quiet. Colour marks the kind of file (`.sign`), a state, or the one main button.
+- Colour marks the kind of file (`.sign`), a state, or the one main button.
 - Errors in a form are shown in the form: `no('…')` from `ui.js`. No nested dialogs.
 - Phone first. Check 320px. Titles may be Dutch: wrap them in `nm()`.

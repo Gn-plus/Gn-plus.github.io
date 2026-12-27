@@ -26,16 +26,19 @@ async def main():
         for s in (192, 512): await draw(svg, s, f'icon-{s}.png'); await draw(CUT, s, f'icon-cut-{s}.png')
         await draw(svg, 180, 'icon-180.png'); await draw(MONO, 512, 'icon-mono.png', False)
 
-        async def screen(name, role, route, w, h, before=None, scale=2):
-            c = await b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=scale, locale='ar-EG', timezone_id='Africa/Cairo', is_mobile=w < 700, has_touch=w < 700); g = await c.new_page()
-            await g.goto(f'{BASE}?demo={role}#{route}'); await g.wait_for_selector('.dock, .shell'); await g.add_style_tag(content='.demo{display:none!important}')
+        async def screen(name, role, route, w, h, before=None, scale=2, theme='day'):
+            c = await b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=scale, locale='ar-EG', timezone_id='Africa/Cairo', is_mobile=w < 700, has_touch=w < 700); await c.add_init_script(f"localStorage.setItem('gn:theme', '{theme}')"); g = await c.new_page()
+            await g.clock.install(time='2026-12-27T18:30:00+02:00')                  # in the evening the lamps are on
+            await g.goto(f'{BASE}?demo={role}#{route}'); await g.wait_for_selector('.dock, .shell')
             if before: await before(g)
-            await g.wait_for_timeout(700); im = Image.open(io.BytesIO(await g.screenshot())).convert('RGB').quantize(128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+            await g.wait_for_timeout(900); await g.evaluate("document.querySelector('.demo')?.remove()"); im = Image.open(io.BytesIO(await g.screenshot())).convert('RGB').quantize(128 if w < 700 else 255, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
             im.save(OUT / 'app' / name, optimize=True); print(name, im.size, (OUT / 'app' / name).stat().st_size // 1024, 'KB'); await c.close()
-        async def week(g): await g.get_by_role('radio', name='أسبوع').click()
+        async def quiz(g):
+            await g.get_by_role('button', name='ابدأ 10 أسئلة').click()
+            for i in range(6): await g.locator('.opt').nth(i % 2).click(); await g.locator('.after .btn').click()
         async def course(g): await g.locator('a.course').first.click()
         await screen('1.png', 'student', '', 412, 880); await screen('2.png', 'student', 'library', 412, 880, course)
-        await screen('3.png', 'student', 'progress', 412, 880); await screen('4.png', 'instructor', 'calendar', 412, 880, week)
-        await screen('wide.png', 'instructor', 'calendar', 1280, 800, week, scale=1)
+        await screen('3.png', 'student', 'progress', 412, 880); await screen('4.png', 'student', 'words', 412, 880, quiz, theme='night')
+        await screen('wide.png', 'student', '', 1280, 800, scale=1)
         await b.close()
 asyncio.run(main())

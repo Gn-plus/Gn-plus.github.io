@@ -18,6 +18,7 @@ import { viewable } from './shared.js';
 import { bellOff, bellSync } from './remind.js';
 import { alone, keepFresh } from './phone.js';
 import { watch } from './device.js';
+import { finder, listen } from './finder.js';
 import { $, h, link, nm, toast, errText, offline, limit, sheet, button, no } from './ui.js';
 
 const app = $('#app'), conf = window.GN_CONFIG, want = new URLSearchParams(location.search).get('demo');
@@ -69,10 +70,11 @@ async function lookAs(p) {
   if (mine !== run) return;
   mask = { role: p.kind, id: p.id, name: p.name, academy: v.academy }; view = v; if (hash()) location.hash = ''; else draw(true);
 }
-const frame = (tab, body) => shell(app, { bar: mask ? maskBar : demoBar, nav: view.nav(), tab, body, who: mask || who, out: mask ? null : out, me: view.me });
+const search = () => view?.index && finder(view.index());
+const frame = (tab, body, hero) => shell(app, { bar: mask ? maskBar : demoBar, nav: view.nav(), tab, body, hero, find: view.index && search, who: mask || who, out: mask ? null : out, me: view.me });
 function draw(top) {
-  const y = scrollY, r = hash(), { tab, body } = r === 'more' ? { tab: 'more', body: morePage(view.nav(), mask || who, mask ? null : out) } : view.page(r);
-  frame(tab, body);
+  const y = scrollY, r = hash(), { tab, body, hero } = r === 'more' ? { tab: 'more', body: morePage(view.nav(), mask || who, mask ? null : out) } : view.page(r);
+  frame(tab, body, hero);
   const t = $('main h1'); document.title = (t ? t.textContent + ' | ' : '') + 'GN+\u200e';
   if (!top) { scrollTo(0, y); return; }
   scrollTo(0, 0);
@@ -124,7 +126,7 @@ setInterval(() => { if (stuck) knock(); }, 4000);
 async function catchUp() {
   if (stuck && document.visibilityState === 'visible') return knock();
   if (document.visibilityState !== 'visible') { open?.flush(); return; }
-  if (!view || open || mask || Date.now() - fresh < 60000 || $('dialog[open]') || /^(mark|import|account|settings|door)/.test(hash()) || document.activeElement?.matches('input,textarea,select')) return;
+  if (!view || open || mask || view.busy || Date.now() - fresh < 60000 || $('dialog[open]') || /^(mark|import|account|settings|door)/.test(hash()) || document.activeElement?.matches('input,textarea,select')) return;
   fresh = Date.now();
   try { const r = hash(), still = () => hash() === r && !$('dialog[open]') && !document.activeElement?.matches('input,textarea,select'); if (await view.reload(still)) draw(false); } catch (e) { if (e?.code === '42501') enter(); }
 }
@@ -147,7 +149,10 @@ else {
   api.on((id, lost) => { waits.forEach(clearTimeout); waits = []; if (lost) return cut(); if (id === uid) return; uid = id; if (!id && open) { open.leave().catch(() => {}); open = null; } view = null; boot(); });
   addEventListener('hashchange', () => { if (/^(go-|(forgot|app)$)/.test(hash()) || !uid || !view) boot(); else route(); });
   document.addEventListener('visibilitychange', catchUp);
+  /* the other side of the day: the painting changes too */
+  addEventListener('gn-theme', () => { if (view && uid && !open && $('.shell')) draw(false); else gate.repaint(); });
+  listen(() => { if (!view || open || !$('.shell')) return false; search(); return true; });
   /* nothing half done that a reload would throw away */
-  keepFresh(() => !open && !mask && !$('dialog[open]') && !document.activeElement?.matches('input,textarea,select') && (view || ![...document.querySelectorAll('.door input')].some(i => i.value)));
+  keepFresh(() => !open && !mask && !view?.busy && !$('dialog[open]') && !document.activeElement?.matches('input,textarea,select') && (view || ![...document.querySelectorAll('.door input')].some(i => i.value)));
   addEventListener('online', () => { if (stuck) knock(); else open?.flush(); });
 }

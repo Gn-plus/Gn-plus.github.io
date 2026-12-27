@@ -70,14 +70,14 @@
    "sizes": "824x1760",
    "type": "image/png",
    "form_factor": "narrow",
-   "label": "المواعيد"
+   "label": "كلمة كل يوم واختبار سريع"
   },
   {
    "src": "assets/app/wide.png",
    "sizes": "1280x800",
    "type": "image/png",
    "form_factor": "wide",
-   "label": "المواعيد على الكمبيوتر"
+   "label": "المنصة على الكمبيوتر"
   }
  ],
  "shortcuts": [

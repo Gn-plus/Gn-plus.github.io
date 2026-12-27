@@ -154,6 +154,18 @@ for (const [w, f] of [['sara', 'a2'], ['sara', 'staff'], ['sara', 'hidden'], ['o
 await as('sara', T, [F.all, true, 1, null, null, null, null]);
 check('instructor sees the work of his own students only', (await as('reham', 'select home() h'))[0].h.study.length === 2 && (await as('karim', 'select home() h'))[0].h.study.length === 0);
 { let ok = false; try { await as('sara', T, [F.a1, false, 0, null, 'x'.repeat(9000), null, null]); } catch { ok = true; } check('no flooding', ok); }
+/* her days: words count without a file, and nobody but herself and the office sees them */
+const daysOf = async w => (await as(w, 'select home() h'))[0].h.days, before = (await daysOf('sara'))[0].minutes; await as('sara', 'select practise($1)', [3]); await as('sara', 'select practise($1)', [500]); await as('sara', 'select practise($1)', [-4]);
+check('practising words counts for the day, ten minutes at a time', (await daysOf('sara')).length === 1 && (await daysOf('sara'))[0].minutes === before + 13, JSON.stringify(await daysOf('sara')));
+check('it leaves no trace in a file', (await db.query('select sum(minutes)::int m from study where person_id=$1', [P.sara])).rows[0].m === (await db.query('select sum(minutes)::int m from study')).rows[0].m);
+check('others get their own days only', (await daysOf('omar')).length === 0 && await daysOf('reham') === null);
+check('the office sees them through her eyes', (await as('boss', 'select peek($1) h', [P.sara]))[0].h.days.length === 1);
+/* what the report of a month and of three counts: days, not the minutes of the files since the beginning */
+await db.query("insert into study_days (person_id, day, minutes) values ($1, app.today() - 29, 7), ($1, app.today() - 30, 11), ($1, app.today() - 89, 5), ($1, app.today() - 90, 1000)", [P.sara]);
+const spent = (await as('boss', 'select admin_all() a'))[0].a.spent, now13 = before + 13; check('minutes of 30 and of 90 days', spent[P.sara]['30'] === now13 + 7 && spent[P.sara]['90'] === now13 + 23 && !spent[P.omar], JSON.stringify(spent));
+await db.query('delete from study_days where person_id=$1 and day < app.today()', [P.sara]);
+for (const w of ['reham', 'boss', 'paused', 'waiting', 'nobody', null]) { let ok = false; try { await as(w, 'select practise(5)'); } catch (e) { ok = e.code === '42501'; } check(`${w || 'a stranger'} cannot practise`, ok); }
+for (const w of ['sara', 'reham', null]) { let ok = false; try { await as(w, 'select app.days_of($1)', [P.sara]); } catch (e) { ok = e.code === '42501'; } check(`${w || 'a stranger'} cannot ask for somebody's days`, ok); }
 
 /* ---- accepting people ---- */
 const rq = (await db.query('select id from requests')).rows[0].id;

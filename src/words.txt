@@ -1,0 +1,188 @@
+# The words of the day. One line each: word | Arabic | sentence | Arabic of the sentence. A noun carries its article.
+# The word stands in the sentence exactly as it is written here (test/words.test.mjs looks at that, and at the spelling).
+[nl A1]
+de naam|الاسم|Mijn naam is Sara.|اسمي سارة.
+het huis|البيت|Ons huis is klein, maar gezellig.|بيتنا صغير بس دافي.
+de school|المدرسة|De school begint om half negen.|المدرسة بتبدأ الساعة تمانية ونص.
+de tafel|الترابيزة|Het boek ligt op de tafel.|الكتاب على الترابيزة.
+het boek|الكتاب|Ik lees een boek in het Nederlands.|بقرا كتاب بالهولندي.
+de vraag|السؤال|Mag ik een vraag stellen?|ممكن أسأل سؤال؟
+het antwoord|الإجابة|Dat is het goede antwoord.|دي الإجابة الصح.
+de telefoon|التليفون|Mijn telefoon is leeg.|تليفوني فصل شحن.
+het nummer|الرقم|Wat is uw nummer?|رقم حضرتك كام؟
+de dag|اليوم|Het is een mooie dag.|يوم جميل النهارده.
+de week|الأسبوع|Volgende week heb ik vrij.|الأسبوع الجاي عندي أجازة.
+het brood|العيش|Ik koop brood bij de bakker.|بشتري عيش من الفرن.
+het water|المية|Mag ik een glas water?|ممكن كوباية مية؟
+de koffie|القهوة|Wil je koffie of thee?|تشرب قهوة ولا شاي؟
+de winkel|المحل|De winkel is vandaag gesloten.|المحل قافل النهارده.
+betalen|يدفع|Kan ik met pin betalen?|ينفع أدفع بالكارت؟
+duur|غالي|Die schoenen zijn te duur.|الجزمة دي غالية زيادة.
+goedkoop|رخيص|Op de markt is alles goedkoop.|في السوق كل حاجة رخيصة.
+de trein|القطر|De trein komt over vijf minuten.|القطر جاي كمان خمس دقايق.
+links|شمال|Ga hier links en dan rechtdoor.|خش شمال هنا وبعدين على طول.
+rechts|يمين|De uitgang is rechts.|المخرج على اليمين.
+de familie|العيلة|Mijn familie woont in Egypte.|عيلتي عايشة في مصر.
+de broer|الأخ|Ik heb een broer en twee zussen.|عندي أخ وأختين.
+het kind|الطفل|Het kind speelt buiten.|الطفل بيلعب بره.
+wonen|يسكن|Wij wonen in Caïro.|إحنا ساكنين في القاهرة.
+werken|يشتغل|Zij werken van negen tot vijf.|بيشتغلوا من تسعة لخمسة.
+spreken|يتكلم|Wij spreken thuis Arabisch.|بنتكلم عربي في البيت.
+begrijpen|يفهم|Ik kan u goed begrijpen.|أنا فاهم حضرتك كويس.
+herhalen|يعيد|Kunt u dat herhalen?|ممكن حضرتك تعيدها؟
+langzaam|بالراحة|Kunt u langzaam praten?|ممكن تتكلم بالراحة؟
+moe|تعبان|Na het werk ben ik moe.|ببقى تعبان بعد الشغل.
+ziek|عيان|Zij is ziek en blijft thuis.|هي عيانة وقاعدة في البيت.
+de dokter|الدكتور|Ik bel morgen de dokter.|هكلم الدكتور بكرا.
+vandaag|النهارده|Het is vandaag mooi weer.|الجو حلو النهارده.
+morgen|بكرا|Ik heb morgen les.|عندي حصة بكرا.
+gisteren|امبارح|Ik was gisteren thuis.|كنت في البيت امبارح.
+altijd|دايمًا|Hij is altijd op tijd.|هو دايمًا في ميعاده.
+nooit|عمره ما|Ik drink nooit koffie.|عمري ما بشرب قهوة.
+samen|سوا|Zullen we samen leren?|تيجي نذاكر سوا؟
+lekker|طعمه حلو|De soep is heel lekker.|الشوربة طعمها حلو أوي.
+[nl A2]
+de afspraak|الميعاد|Ik wil graag een afspraak maken.|عايز أحدد ميعاد.
+de verhuizing|العزال|De verhuizing is in maart.|العزال في مارس.
+de buurman|الجار|De buurman is erg aardig.|الجار لطيف أوي.
+het adres|العنوان|Mag ik uw adres noteren?|ممكن أكتب عنوان حضرتك؟
+de postcode|الرمز البريدي|Wat is uw postcode en huisnummer?|الرمز البريدي ورقم البيت إيه؟
+de rekening|الفاتورة|De rekening klopt niet.|الفاتورة مش مظبوطة.
+de klant|العميل|De klant wacht aan de telefoon.|العميل مستني على التليفون.
+de klacht|الشكوى|Ik heb een klacht over mijn bestelling.|عندي شكوى بخصوص الأوردر بتاعي.
+de bestelling|الأوردر|Uw bestelling komt morgen.|أوردر حضرتك هيوصل بكرا.
+bestellen|يطلب|Ik wil graag een pizza bestellen.|عايز أطلب بيتزا.
+bezorgen|يوصّل لحد البيت|Wij bezorgen het pakket morgen.|هنوصّل الطرد بكرا.
+het pakket|الطرد|Het pakket is nog niet aangekomen.|الطرد لسه موصلش.
+de vergadering|الاجتماع|De vergadering duurt een uur.|الاجتماع بياخد ساعة.
+de collega|الزميل|Mijn collega helpt u verder.|زميلي هيكمّل مع حضرتك.
+de baan|الوظيفة|Zij zoekt een nieuwe baan.|بتدوّر على وظيفة جديدة.
+solliciteren|يقدّم على شغل|Ik ga solliciteren bij een callcenter.|هقدّم على شغل في كول سنتر.
+de ervaring|الخبرة|Heeft u ervaring met klanten?|عندك خبرة مع العملاء؟
+het salaris|المرتب|Het salaris is goed.|المرتب كويس.
+ophangen|يقفل السكة|U mag nu ophangen.|تقدر تقفل السكة دلوقتي.
+terugbellen|يرجع يتصل|Kunt u mij morgen terugbellen?|ممكن ترجع تكلمني بكرا؟
+doorverbinden|يحوّل المكالمة|Ik ga u even doorverbinden.|هحوّل حضرتك ثواني.
+het gesprek|المكالمة|Het gesprek duurde tien minuten.|المكالمة خدت عشر دقايق.
+de korting|الخصم|U krijgt tien procent korting.|ليك خصم عشرة في المية.
+gratis|مجاني|De verzending is gratis.|الشحن مجاني.
+de verzekering|التأمين|Mijn verzekering betaalt de dokter.|التأمين بتاعي بيدفع للدكتور.
+het recept|الروشتة|De dokter schrijft een recept.|الدكتور بيكتب روشتة.
+de vakantie|الأجازة|In de vakantie gaan we naar zee.|في الأجازة هنروح البحر.
+het weer|الجو|Het weer is vandaag slecht.|الجو وحش النهارده.
+de reis|السفرية|De reis duurt vier uur.|السفرية بتاخد أربع ساعات.
+verdwaald|تايه|Ik ben verdwaald. Kunt u mij helpen?|أنا تايه. ممكن تساعدني؟
+vergeten|ينسى|Ik ben mijn afspraak vergeten.|نسيت ميعادي.
+het wachtwoord|الباسورد|Kies een nieuw wachtwoord.|اختار باسورد جديد.
+proberen|يجرّب|Kunt u het nog een keer proberen?|ممكن تجرّب مرة كمان؟
+ruilen|يبدّل|Ik wil deze trui ruilen.|عايز أبدّل البلوفر ده.
+de bon|الإيصال|Heeft u de bon nog?|لسه معاك الإيصال؟
+kapot|عطلان|Mijn laptop is kapot.|اللابتوب بتاعي عطلان.
+repareren|يصلّح|Kunt u mijn fiets repareren?|تقدر تصلّح عجلتي؟
+de helft|النص|De helft van de groep is ziek.|نص المجموعة عيان.
+ongeveer|حوالي|Het kost ongeveer dertig euro.|بيتكلف حوالي تلاتين يورو.
+eindelijk|أخيرًا|Ik ben eindelijk klaar!|أخيرًا خلصت!
+[nl B1]
+de opzegtermijn|مهلة الإلغاء|De opzegtermijn is één maand.|مهلة الإلغاء شهر واحد.
+opzeggen|يلغي اشتراك|Ik wil mijn abonnement opzeggen.|عايز ألغي اشتراكي.
+het abonnement|الاشتراك|Uw abonnement loopt tot juni.|اشتراك حضرتك شغال لحد يونيو.
+de storing|العطل|Er is een storing in uw wijk.|فيه عطل في منطقة حضرتك.
+de oplossing|الحل|Samen vinden we een oplossing.|سوا هنلاقي حل.
+vervelend|مزعج|Wat vervelend dat dit is gebeurd.|مزعج فعلًا إن ده حصل.
+het begrip|التفهّم|Bedankt voor uw begrip.|شكرًا على تفهّم حضرتك.
+de vertraging|التأخير|De trein heeft tien minuten vertraging.|القطر متأخر عشر دقايق.
+aanbieden|يعرض|Mag ik u een korting aanbieden?|ممكن أعرض على حضرتك خصم؟
+de aanbieding|العرض|Deze aanbieding geldt tot zondag.|العرض ده ساري لحد الحد.
+bevestigen|يأكّد|Kunt u de afspraak per mail bevestigen?|ممكن تأكّد الميعاد بالإيميل؟
+controleren|يراجع|Ik ga dat even voor u controleren.|هراجع ده لحضرتك ثواني.
+de gegevens|البيانات|Mag ik uw gegevens controleren?|ممكن أراجع بيانات حضرتك؟
+de voorwaarde|الشرط|Er is wel één voorwaarde.|بس فيه شرط واحد.
+het geduld|الصبر|Bedankt voor uw geduld.|شكرًا على صبر حضرتك.
+bereikbaar|متاح للاتصال|Wij zijn bereikbaar tot zes uur.|متاحين لحد الساعة ستة.
+overleggen|يتشاور|Ik moet even met mijn collega overleggen.|لازم أتشاور مع زميلي ثواني.
+de verantwoordelijkheid|المسؤولية|Zij krijgt meer verantwoordelijkheid.|هي بقى عليها مسؤولية أكبر.
+zelfstandig|لوحده من غير مساعدة|Hij kan goed zelfstandig werken.|بيعرف يشتغل لوحده كويس.
+de werkdruk|ضغط الشغل|De werkdruk is vandaag hoog.|ضغط الشغل عالي النهارده.
+het sollicitatiegesprek|مقابلة الشغل|Morgen heb ik een sollicitatiegesprek.|عندي مقابلة شغل بكرا.
+de eigenschap|الصفة|Geduld is een goede eigenschap.|الصبر صفة كويسة.
+de mening|الرأي|Naar mijn mening is dat beter.|في رأيي ده أحسن.
+het voordeel|الميزة|Het voordeel is dat je thuis kunt werken.|الميزة إنك تقدر تشتغل من البيت.
+het nadeel|العيب|Het nadeel is de lange reistijd.|العيب هو طول الطريق.
+de gewoonte|العادة|Elke dag lezen is een goede gewoonte.|القراية كل يوم عادة كويسة.
+de vergissing|غلطة من غير قصد|Dat was een vergissing van ons.|دي كانت غلطة مننا.
+terugbetalen|يرجّع الفلوس|Wij gaan het bedrag terugbetalen.|هنرجّع المبلغ.
+het bedrag|المبلغ|Het bedrag staat morgen op uw rekening.|المبلغ هيبقى في حسابك بكرا.
+de factuur|فاتورة الشركة|Ik stuur u de factuur per mail.|هبعت لحضرتك الفاتورة بالإيميل.
+inloggen|يسجّل دخول|Ik kan niet inloggen op mijn account.|مش عارف أدخل على حسابي.
+instellen|يظبط|U kunt de taal zelf instellen.|تقدر تظبط اللغة بنفسك.
+ondanks|رغم|We gingen wandelen ondanks de regen.|خرجنا نتمشى رغم المطر.
+bovendien|وفوق ده|Het is snel en bovendien gratis.|سريع وفوق ده مجاني.
+daarom|عشان كده|Ik was ziek, daarom was ik er niet.|كنت عيان، عشان كده مكنتش موجود.
+hoewel|مع إن|Hij belde nog, hoewel het laat was.|اتصل برضه، مع إن الوقت كان متأخر.
+tenzij|إلا لو|We gaan fietsen, tenzij het regent.|هنركب عجل، إلا لو مطرت.
+de indruk|الانطباع|Hij maakte een goede indruk.|ساب انطباع كويس.
+het doel|الهدف|Mijn doel is B1 voor de zomer.|هدفي أوصل B1 قبل الصيف.
+bereiken|يحقق|Ik wil dit jaar mijn doel bereiken.|عايز أحقق هدفي السنة دي.
+[de A1]
+der Name|الاسم|Wie ist Ihr Name?|اسم حضرتك إيه؟
+das Haus|البيت|Das Haus hat einen Garten.|البيت فيه جنينة.
+die Familie|العيلة|Meine Familie wohnt in Ägypten.|عيلتي عايشة في مصر.
+der Bruder|الأخ|Mein Bruder ist Arzt.|أخويا دكتور.
+das Kind|الطفل|Das Kind spielt im Park.|الطفل بيلعب في الجنينة.
+die Frage|السؤال|Ich habe eine Frage.|عندي سؤال.
+die Antwort|الإجابة|Die Antwort ist richtig.|الإجابة صح.
+das Buch|الكتاب|Das Buch liegt auf dem Tisch.|الكتاب على الترابيزة.
+der Tisch|الترابيزة|Der Tisch ist neu.|الترابيزة جديدة.
+die Arbeit|الشغل|Die Arbeit beginnt um acht Uhr.|الشغل بيبدأ الساعة تمانية.
+das Wasser|المية|Ein Glas Wasser, bitte.|كوباية مية من فضلك.
+das Brot|العيش|Ich kaufe Brot beim Bäcker.|بشتري عيش من الفرن.
+kaufen|يشتري|Ich möchte ein Ticket kaufen.|عايز أشتري تذكرة.
+verstehen|يفهم|Ich kann Sie gut verstehen.|أنا فاهم حضرتك كويس.
+sprechen|يتكلم|Können Sie bitte langsam sprechen?|ممكن تتكلم بالراحة من فضلك؟
+heute|النهارده|Wir lernen heute Deutsch.|هنتعلم ألماني النهارده.
+morgen|بكرا|Ich komme morgen wieder.|هاجي تاني بكرا.
+links|شمال|Gehen Sie hier links.|خش شمال هنا.
+müde|تعبان|Ich bin heute sehr müde.|أنا تعبان أوي النهارده.
+teuer|غالي|Das Handy ist zu teuer.|الموبايل غالي زيادة.
+[de A2]
+der Termin|الميعاد|Ich möchte einen Termin machen.|عايز أحدد ميعاد.
+die Rechnung|الفاتورة|Die Rechnung stimmt nicht.|الفاتورة مش مظبوطة.
+der Kunde|العميل|Der Kunde wartet am Telefon.|العميل مستني على التليفون.
+die Bestellung|الأوردر|Ihre Bestellung kommt morgen.|أوردر حضرتك هيوصل بكرا.
+bestellen|يطلب|Ich möchte eine Pizza bestellen.|عايز أطلب بيتزا.
+das Paket|الطرد|Das Paket ist noch nicht da.|الطرد لسه موصلش.
+die Adresse|العنوان|Wie ist Ihre Adresse?|عنوان حضرتك إيه؟
+der Kollege|الزميل|Mein Kollege hilft Ihnen gern.|زميلي هيساعد حضرتك.
+die Stelle|الوظيفة|Sie sucht eine neue Stelle.|بتدوّر على وظيفة جديدة.
+die Erfahrung|الخبرة|Haben Sie Erfahrung mit Kunden?|عندك خبرة مع العملاء؟
+zurückrufen|يرجع يتصل|Können Sie mich morgen zurückrufen?|ممكن ترجع تكلمني بكرا؟
+das Gespräch|المكالمة|Das Gespräch dauert zehn Minuten.|المكالمة بتاخد عشر دقايق.
+der Rabatt|الخصم|Sie bekommen zehn Prozent Rabatt.|ليك خصم عشرة في المية.
+kostenlos|مجاني|Der Versand ist kostenlos.|الشحن مجاني.
+die Versicherung|التأمين|Die Versicherung bezahlt den Arzt.|التأمين بيدفع للدكتور.
+das Passwort|الباسورد|Wählen Sie ein neues Passwort.|اختار باسورد جديد.
+vergessen|ينسى|Ich habe den Termin vergessen.|نسيت الميعاد.
+kaputt|عطلان|Mein Laptop ist kaputt.|اللابتوب بتاعي عطلان.
+ungefähr|حوالي|Es kostet ungefähr dreißig Euro.|بيتكلف حوالي تلاتين يورو.
+umtauschen|يبدّل|Ich möchte die Jacke umtauschen.|عايز أبدّل الجاكيت.
+[de B1]
+kündigen|يلغي عقد|Ich möchte meinen Vertrag kündigen.|عايز ألغي العقد بتاعي.
+der Vertrag|العقد|Ihr Vertrag läuft bis Juni.|عقد حضرتك شغال لحد يونيو.
+die Störung|العطل|Es gibt eine Störung im Netz.|فيه عطل في الشبكة.
+die Lösung|الحل|Wir finden zusammen eine Lösung.|هنلاقي حل سوا.
+lösen|يحلّ|Ich kann das Problem lösen.|أقدر أحلّ المشكلة.
+die Beschwerde|الشكوى|Ich habe eine Beschwerde.|عندي شكوى.
+das Verständnis|التفهّم|Vielen Dank für Ihr Verständnis.|شكرًا على تفهّم حضرتك.
+die Verspätung|التأخير|Der Zug hat zehn Minuten Verspätung.|القطر متأخر عشر دقايق.
+das Angebot|العرض|Das Angebot gilt bis Sonntag.|العرض ساري لحد الحد.
+bestätigen|يأكّد|Können Sie den Termin bestätigen?|ممكن تأكّد الميعاد؟
+überprüfen|يراجع|Ich werde das kurz überprüfen.|هراجع ده ثواني.
+die Geduld|الصبر|Vielen Dank für Ihre Geduld.|شكرًا على صبر حضرتك.
+erreichbar|متاح للاتصال|Wir sind bis sechs Uhr erreichbar.|متاحين لحد الساعة ستة.
+das Vorstellungsgespräch|مقابلة الشغل|Morgen habe ich ein Vorstellungsgespräch.|عندي مقابلة شغل بكرا.
+die Verantwortung|المسؤولية|Sie übernimmt mehr Verantwortung.|بتشيل مسؤولية أكبر.
+selbstständig|لوحده من غير مساعدة|Er kann sehr gut selbstständig arbeiten.|بيعرف يشتغل لوحده كويس أوي.
+der Vorteil|الميزة|Der Vorteil ist die kurze Fahrt.|الميزة إن المشوار قصير.
+der Nachteil|العيب|Der Nachteil ist der hohe Preis.|العيب هو السعر العالي.
+trotzdem|ومع كده|Es regnet, trotzdem gehen wir spazieren.|بتمطر، ومع كده خارجين نتمشى.
+das Ziel|الهدف|Mein Ziel ist B2 in diesem Jahr.|هدفي أوصل B2 السنة دي.

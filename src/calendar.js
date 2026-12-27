@@ -1,7 +1,7 @@
 /* A calendar of one's own: the day as a list, the week as a grid, the month at a glance.
    The lessons of the groups stand in it by themselves; everything else is written here and seen by nobody else. */
 import { h, mount, button, doer, field, form, pick, chips, sheet, ask, actions, icon, tag, toast, errText, no, nm, say, link, W, mins, money, iso, longDay, shortDay, monthName, count } from './ui.js';
-import { clock, dayWord, DAYS, crest, belongs, dot } from './shared.js';
+import { clock, dayWord, DAYS, crest, belongs, dot, weekHouses } from './shared.js';
 import { num, shift, dow, weekOf, toMin, toClock, monthShift, spread, layout, clashes, readCode } from './agenda.js';
 import { readIcs, fromIcs } from './ics.js';
 import { bellNotice } from './remind.js';
@@ -180,5 +180,11 @@ export function calendar({ api, me, redraw, go, data, can = {}, saveGroup, tell 
 
   /* lessons of today for the first page: his own and those of the groups */
   const today = () => { const now = iso(); return look(now, now).filter(o => o.day === now && o.t && o.academy_id); };
-  return { page, today, show, edit, color, place };
+  /* the week as a street for the first page: the more lessons a day has, the more windows are lit; what is still to come stays dark */
+  function street() {
+    const now = iso(), from = weekOf(now), list = look(from, shift(from, 6)).filter(o => o.t && o.academy_id && o.day >= from), top = Math.max(3, ...Array.from({ length: 7 }, (_, i) => list.filter(o => o.day === shift(from, i)).length)), n = l => l.reduce((a, o) => a + o.m, 0);
+    const days = Array.from({ length: 7 }, (_, i) => { const d = shift(from, i), l = list.filter(o => o.day === d); return { t: weekHouses[dow(d)], name: longDay(d), lit: l.length / top, now: d === now, later: d > now, sub: l.length || '', tell: l.length ? listed(l.slice(0, 4).map(o => `${o.title} ${clock(o.t)}`)) + (l.length > 4 ? ` و${l.length - 4} كمان` : '') : 'مفيش حصص' }; });
+    return { days, label: 'حصص الأسبوع ده', line: list.length ? ['الأسبوع ده: ', h('b', null, W.session(list.length)), `، ${hours(n(list))}.`] : 'الأسبوع ده لسه من غير حصص.' };
+  }
+  return { page, today, street, show, edit, color, place };
 }

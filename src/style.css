@@ -737,6 +737,12 @@ section>h2+.wdcard{margin-top:0}
 .sp-turn{display:flex;align-items:center;gap:6px;margin-top:6px;color:var(--kobalt);font-weight:600}
 .sp-turn .ic{width:20px;height:20px}
 .chat .sp-card{margin-top:8px;border:2px solid var(--voeg)}
+.cal-add{margin-top:12px;width:100%;justify-content:flex-start}
+.cal-add .ic{color:var(--kobalt)}
+.cal-way{margin-top:18px}
+.cal-way h3{margin-bottom:8px}
+.cal-way .list{margin-top:8px}
+.cal-way .btn .ic{width:18px;height:18px}
 
 /* five weeks as a wall of tiles */
 .muur{max-width:440px}

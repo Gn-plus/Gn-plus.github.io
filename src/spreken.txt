@@ -1,0 +1,88 @@
+# Conversations to say out loud: call-centre calls and job interviews. Written for GN+ by Claude, to be read by the owner.
+# [kind id] Dutch title | Arabic title | who you are   (kind: cc = a call, job = an interview)
+# k|what the other side says (the phone says it)|Arabic       j|what you say (the platform listens)|Arabic
+# A number in a line of yours is written as a word: the phone may hear it as digits, and both count.
+
+[cc open] Het gesprek openen | تفتح المكالمة وتتأكد من العميل | موظف خدمة العملاء
+k|Hallo, ik heb een vraag over mijn account.|ألو، عندي سؤال عن حسابي.
+j|Goedemiddag, u spreekt met de klantenservice. Waarmee kan ik u helpen?|مساء الخير، معاك خدمة العملاء. أقدر أساعد حضرتك إزاي؟
+k|Ik kan niet meer inloggen.|مش عارف أدخل على حسابي.
+j|Dat ga ik voor u bekijken. Mag ik uw klantnummer?|هبصّلك عليها. ممكن رقم العميل بتاع حضرتك؟
+k|Ja, natuurlijk. Het is vier vijf acht twee een zeven.|أيوه طبعًا. الرقم ٤٥٨٢١٧.
+j|Dank u wel. Kunt u ook uw geboortedatum noemen?|شكرًا. ممكن كمان تقولي تاريخ ميلاد حضرتك؟
+k|Twaalf maart negentienhonderd negentig.|١٢ مارس ١٩٩٠.
+j|Bedankt, ik heb uw gegevens gevonden.|شكرًا، لقيت بيانات حضرتك.
+
+[cc storing] Het internet doet het niet | النت عند العميل واقع | موظف الدعم الفني
+k|Mijn internet doet het al twee dagen niet.|النت عندي مش شغال من يومين.
+j|Wat vervelend voor u. Ik ga u zo snel mogelijk helpen.|آسف إن ده حصل مع حضرتك. هساعدك بأسرع وقت.
+k|Ik heb de router al uit- en aangezet.|أنا قفلت الراوتر وفتحته.
+j|Ziet u lampjes op de modem branden?|حضرتك شايف لمبات منوّرة على المودم؟
+k|Ja, er knippert een rood lampje.|أيوه، فيه لمبة حمرا بتنوّر وتطفي.
+j|Wilt u de stekker uit het stopcontact halen en dertig seconden wachten?|ممكن تشيل الفيشة من الكهربا وتستنى تلاتين ثانية؟
+k|Oké, wacht even. Ja, het werkt weer!|ماشي، ثانية. أيوه، رجع اشتغل!
+j|Fijn om te horen. Kan ik u nog ergens anders mee helpen?|كويس إني سمعت كده. أقدر أساعد حضرتك في أي حاجة تانية؟
+
+[cc rekening] Een te hoge rekening | العميل فاتورته عالية | موظف خدمة العملاء
+k|Mijn rekening is deze maand veel te hoog.|الفاتورة الشهر ده عالية جدًا.
+j|Ik begrijp dat u daarvan schrikt. Ik kijk even met u mee.|فاهم إن ده خضّك. هبص معاك.
+k|Normaal betaal ik dertig euro.|أنا عادةً بدفع تلاتين يورو.
+j|Ik zie dat u deze maand naar het buitenland hebt gebeld.|شايف إن حضرتك اتصلت بره البلد الشهر ده.
+k|Dat klopt, naar mijn familie.|صح، بكلم عيلتي.
+j|Ik kan u een bundel aanbieden waarmee u goedkoper belt.|أقدر أعرض على حضرتك باقة تخليك تتكلم أرخص.
+k|Graag, dat is fijn.|ياريت، كويس.
+j|Ik heb de bundel voor u aangezet. Hij gaat morgen in.|فعّلت الباقة لحضرتك. هتبدأ من بكرا.
+
+[cc verhuizen] Een nieuw adres doorgeven | العميل بيغيّر عنوانه | موظف خدمة العملاء
+k|Ik ga volgende maand verhuizen.|أنا هنقل الشهر الجاي.
+j|Gefeliciteerd! Wat is uw nieuwe adres?|مبروك! إيه العنوان الجديد؟
+k|Kerkstraat twaalf in Utrecht.|شارع كيركسترات ١٢ في أوترخت.
+j|Ik herhaal het even: Kerkstraat twaalf in Utrecht. Klopt dat?|هعيده: كيركسترات ١٢ في أوترخت. صح كده؟
+k|Ja, dat klopt.|أيوه، صح.
+j|Vanaf welke datum woont u daar?|حضرتك هتسكن هناك من إمتى؟
+k|Vanaf één februari.|من أول فبراير.
+j|Ik heb alles aangepast. U krijgt een bevestiging per e-mail.|عدّلت كل حاجة. هيوصلك تأكيد على الإيميل.
+
+[cc pakket] Het pakket is niet aangekomen | الشحنة موصلتش | موظف خدمة العملاء
+k|Ik heb mijn pakket nog steeds niet ontvangen.|لسه الشحنة بتاعتي موصلتش.
+j|Excuses voor het ongemak. Mag ik uw ordernummer?|آسف على الإزعاج. ممكن رقم الطلب؟
+k|Het ordernummer is drie vier zes negen.|رقم الطلب ٣٤٦٩.
+j|Ik zie dat uw pakket op het verkeerde adres is bezorgd.|شايف إن الشحنة اتسلّمت على عنوان غلط.
+k|Wat? Dat is niet mijn fout!|إيه؟ دي مش غلطتي!
+j|U heeft gelijk. We sturen vandaag gratis een nieuw pakket.|عندك حق. هنبعت شحنة جديدة ببلاش النهارده.
+k|Wanneer krijg ik het?|هتوصلني إمتى؟
+j|U krijgt het binnen twee werkdagen.|هتوصل حضرتك خلال يومين شغل.
+
+[cc opzeggen] De klant wil opzeggen | العميل عايز يلغي الاشتراك | موظف خدمة العملاء
+k|Ik wil mijn abonnement opzeggen.|أنا عايز ألغي الاشتراك.
+j|Dat is jammer. Mag ik vragen waarom u wilt opzeggen?|خسارة. ممكن أعرف حضرتك عايز تلغي ليه؟
+k|Het is te duur voor mij.|غالي عليا.
+j|Ik kan u drie maanden vijftig procent korting geven.|أقدر أدي حضرتك خصم خمسين في المية لمدة تلات شهور.
+k|Hmm, dat klinkt goed.|امم، ده كلام حلو.
+j|Zal ik de korting meteen voor u regelen?|أظبطلك الخصم دلوقتي؟
+k|Ja, doe maar.|أيوه، ماشي.
+j|Het is geregeld. Bedankt voor het bellen en nog een fijne dag!|اتظبط. شكرًا على المكالمة، ويومك سعيد!
+
+[job kennis] Sollicitatiegesprek: wie bent u? | انترفيو: عرّف نفسك | المتقدم للشغل
+k|Welkom. Kunt u iets over uzelf vertellen?|أهلًا بيك. ممكن تحكيلنا عن نفسك؟
+j|Ik ben vierentwintig jaar en ik woon in Caïro. Ik leer al een jaar Nederlands.|عندي ٢٤ سنة وساكن في القاهرة. بتعلم هولندي من سنة.
+k|Waarom wilt u bij ons werken?|ليه عايز تشتغل معانا؟
+j|Ik werk graag met mensen en ik wil mijn Nederlands elke dag gebruiken.|بحب الشغل مع الناس، وعايز أستخدم الهولندي كل يوم.
+k|Wat zijn uw sterke punten?|إيه نقط قوتك؟
+j|Ik ben geduldig, ik luister goed en ik blijf rustig.|أنا صبور، وبسمع كويس، وبفضل هادي.
+k|Heeft u ervaring met klantenservice?|عندك خبرة في خدمة العملاء؟
+j|Ja, ik heb een jaar in een callcenter gewerkt, in het Engels.|أيوه، اشتغلت سنة في كول سنتر بالإنجليزي.
+k|Kunt u in ploegen werken, ook in het weekend?|تقدر تشتغل شيفتات، وفي الويك إند كمان؟
+j|Ja, dat is geen probleem. Ik ben flexibel.|أيوه، مفيش مشكلة. أنا مرن.
+
+[job situaties] Sollicitatiegesprek: wat doet u als…? | انترفيو: تعمل إيه لو…؟ | المتقدم للشغل
+k|Wat doet u als een klant boos is?|تعمل إيه لو العميل متعصب؟
+j|Ik blijf rustig, ik laat de klant uitpraten en ik zoek een oplossing.|بفضل هادي، وبسيب العميل يخلّص كلامه، وبدوّر على حل.
+k|En als u het antwoord niet weet?|ولو مش عارف الإجابة؟
+j|Dan zeg ik dat eerlijk en vraag ik het aan een collega.|بقول كده بصراحة وبسأل زميل.
+k|Hoe gaat u om met werkdruk?|بتتعامل إزاي مع ضغط الشغل؟
+j|Ik maak een planning en ik doe één ding tegelijk.|بعمل خطة وبعمل حاجة واحدة في المرة.
+k|Waar ziet u uzelf over vijf jaar?|شايف نفسك فين بعد خمس سنين؟
+j|Over vijf jaar wil ik teamleider zijn.|بعد خمس سنين عايز أبقى تيم ليدر.
+k|Heeft u nog vragen voor ons?|عندك أي أسئلة لينا؟
+j|Ja, hoe ziet een normale werkdag eruit?|أيوه، اليوم العادي في الشغل شكله إيه؟

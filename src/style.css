@@ -713,6 +713,30 @@ section>h2+.wdcard{margin-top:0}
 .sp-next{justify-content:center;margin-top:20px}
 .sp-row{flex:none;width:150px}
 .sp-row .rijtje{display:block;width:100%;height:auto}
+.sp-ways{margin-top:12px}
+.sp-ways .item b,.sp-calls .item b{display:block;font-weight:600}
+.sp-ways .item small,.sp-calls .item small{display:block;color:var(--mist)}
+.sp-ways .much{margin-inline-start:6px}
+.sp-hide{margin-top:8px}
+.sp-calls{margin-top:14px}
+.sp-calls .item b{text-align:start}
+.sp-s.hid{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.veil{color:var(--voeg);letter-spacing:.06em;user-select:none}
+.peek{font-size:.95rem}
+.sp-role{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:6px;color:var(--mist);font-weight:500}
+.chat h1{color:var(--inkt);font-size:1.5rem}
+.bubs{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.bub{display:flex;align-items:flex-start;gap:10px;max-width:88%;padding:10px 14px;border-radius:18px;box-shadow:var(--sch)}
+.bub p{font-weight:600;text-align:left;overflow-wrap:anywhere}
+.bub small{display:block;margin-top:2px;color:var(--mist)}
+.bub.them{align-self:flex-end;background:var(--wit);border-start-end-radius:5px}
+.bub.us{align-self:flex-start;background:var(--glazuur);border-start-start-radius:5px}
+.bub.us .tag{flex:none}
+.sp-now{display:flex;flex-direction:column;gap:10px;scroll-margin-top:80px}
+.sp-now .bub.them{animation:up .35s ease-out}
+.sp-turn{display:flex;align-items:center;gap:6px;margin-top:6px;color:var(--kobalt);font-weight:600}
+.sp-turn .ic{width:20px;height:20px}
+.chat .sp-card{margin-top:8px;border:2px solid var(--voeg)}
 
 /* five weeks as a wall of tiles */
 .muur{max-width:440px}

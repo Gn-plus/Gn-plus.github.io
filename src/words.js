@@ -65,7 +65,7 @@ const rowOf = w => h('li.wdrow', null, voice(w, w.w, 'sm'), h('details.grow', nu
 export function trainer({ who, langs, redraw, practised }) {
   const KEY = 'gn:wl'; let on = 0, run = null; try { on = localStorage.getItem(KEY) || 0; } catch {}
   const now = () => langs().find(x => x.lang === on) || langs()[0], pool = () => poolOf(now().lang, now().level);
-  const talk = talker({ who, pool: () => pool(), practised, redraw });
+  const talk = talker({ who, pool: () => pool(), lang: () => now().lang, practised, redraw });
   const ear = () => canSpeak && speechSynthesis.getVoices().some(v => v.lang.replace('_', '-').toLowerCase().startsWith(now().lang));
 
   function page() {

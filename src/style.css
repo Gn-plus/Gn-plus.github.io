@@ -743,6 +743,17 @@ section>h2+.wdcard{margin-top:0}
 .cal-way h3{margin-bottom:8px}
 .cal-way .list{margin-top:8px}
 .cal-way .btn .ic{width:18px;height:18px}
+.shelved{position:relative}
+.shelved>.course{padding-inline-end:52px}
+.shelfb{position:absolute;top:8px;inset-inline-end:6px;z-index:1}
+.shelfb .ic{width:20px;height:20px}
+.pinned>.course{box-shadow:inset 0 0 0 2px var(--lamp),0 3px 0 var(--lamp)}
+.pinned .shelfb{color:var(--lamp-d)}
+.hidden-courses{margin-top:22px}
+.hidden-courses summary{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--mist);font-weight:600;cursor:pointer}
+.hidden-courses small{display:inline-grid;place-items:center;min-width:26px;height:24px;padding:0 7px;border-radius:8px;background:var(--glazuur)}
+.hidden-courses .course{opacity:.75}
+.shelf-note{margin-bottom:10px}
 
 /* five weeks as a wall of tiles */
 .muur{max-width:440px}

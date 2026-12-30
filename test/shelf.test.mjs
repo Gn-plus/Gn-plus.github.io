@@ -1,0 +1,25 @@
+/* node test/shelf.test.mjs   One's own order of courses: pinned on top, out of sight at the end, on this phone only. */
+import { build } from 'esbuild';
+import { rmSync } from 'node:fs';
+globalThis.window = globalThis; globalThis.matchMedia = () => ({ matches: false, addEventListener() {} }); globalThis.document = { documentElement: { dataset: {} }, createElement: () => ({ content: {} }) };
+const store = {}; globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } };
+const out = new URL('./.shelf.mjs', import.meta.url).pathname;
+await build({ entryPoints: [new URL('../src/shelf.js', import.meta.url).pathname], outfile: out, bundle: true, format: 'esm', loader: { '.svg': 'text', '.txt': 'text' }, logLevel: 'error' });
+const { arrange, pin, hide } = await import(out); rmSync(out);
+let n = 0, bad = 0; const check = (what, ok, more = '') => { n++; if (!ok) { bad++; console.log('FAIL', what, more); } };
+const list = ['a', 'b', 'c', 'd'].map(id => ({ id, title: id })), ids = x => x.map(c => c.id).join('');
+check('nothing chosen: as it came', ids(arrange('me', list).shown) === 'abcd' && !arrange('me', list).hidden.length);
+pin('me', 'c', true); pin('me', 'a', true);
+check('pinned on top, in the order they were pinned', ids(arrange('me', list).shown) === 'cabd', ids(arrange('me', list).shown));
+hide('me', 'd', true);
+check('out of sight at the end', ids(arrange('me', list).shown) === 'cab' && ids(arrange('me', list).hidden) === 'd');
+hide('me', 'c', true);
+check('hiding a pinned course takes the pin off', ids(arrange('me', list).shown) === 'ab' && ids(arrange('me', list).hidden) === 'cd');
+pin('me', 'd', true);
+check('pinning a hidden course brings it back', ids(arrange('me', list).shown) === 'adb' && ids(arrange('me', list).hidden) === 'c', ids(arrange('me', list).shown));
+check('someone else on the same phone has an order of their own', ids(arrange('other', list).shown) === 'abcd');
+check('a course that is gone is no trouble', ids(arrange('me', list.filter(c => c.id !== 'a')).shown) === 'db');
+hide('me', 'c', false); pin('me', 'a', false);
+check('and everything can be undone', ids(arrange('me', list).shown) === 'dabc', ids(arrange('me', list).shown));
+store['gn:shelf:me'] = '{broken'; check('a broken memory is no memory', ids(arrange('me', list).shown) === 'abcd');
+console.log(`${n - bad} of ${n} shelf checks passed`); if (bad) process.exit(1);

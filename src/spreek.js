@@ -77,6 +77,7 @@ export function talker({ who, pool, lang, practised, redraw }) {
     const { list, i, got } = run, close = () => { stop(); redraw(); };
     if (i >= list.length) return end();
     const w = list[i], said = h('p.sp-s', { lang: w.lang, dir: 'ltr' }), heard = h('div.sp-heard', { role: 'status', 'aria-live': 'polite' }), score = h('div.sp-score'), tools = h('div.row.sp-next');
+    const next = () => { hush(); run.i++; redraw(); scrollTo(0, 0); };
     const fill = r => mount(said, bits(w.s, w.lang).length && r ? colour(w.s, r.hit) : w.s);
     function colour(text, hit) {                                         // the sentence as written, each word green or red
       let k = 0; return text.split(/(\s+)/).map(part => { if (!/[\p{L}\p{N}]/u.test(part)) return part; const n = bits(part, w.lang).length, ok = hit.slice(k, k + n).every(Boolean); k += n; return h('span', { cls: ok ? 'hit' : 'miss' }, part); });
@@ -84,7 +85,7 @@ export function talker({ who, pool, lang, practised, redraw }) {
     function show(r, fresh) {
       fill(r); mount(score, h('b', null, pctText(r.pct)), h('span', null, verdict(r.pct)));
       mount(heard, r.t ? [h('small', null, 'سمعتك بتقول:'), h('p', { lang: w.lang, dir: 'ltr' }, r.t)] : null);
-      mount(tools, button('', [icon('again'), 'قولها تاني'], listen), button('pri', i + 1 < list.length ? 'الجملة اللي بعدها' : 'النتيجة', () => { hush(); run.i++; redraw(); scrollTo(0, 0); }));
+      mount(tools, button('', [icon('again'), 'قولها تاني'], listen), button('pri', i + 1 < list.length ? 'الجملة اللي بعدها' : 'النتيجة', next));
       if (fresh) { keep(who, w.id, r.pct); if (!got[i] || r.pct > got[i].pct) got[i] = r; }
       mic.classList.toggle('done', r.pct >= .7);
     }
@@ -98,7 +99,7 @@ export function talker({ who, pool, lang, practised, redraw }) {
       e.onend = () => { if (ear !== e) return; ear = null; mic.classList.remove('on'); mount(hint, 'اضغط على المايك وقول الجملة'); if (last.length) show(bestOf(w.s, last, w.lang), true); else if (!final) mount(hint, h('span.warn', null, WHY['no-speech'])); };
       try { e.start(); mic.classList.add('on'); mount(hint, h('b', null, 'بسمعك… قول الجملة')); mount(heard); } catch { ear = null; mount(hint, h('span.warn', null, 'المايك مش جاهز. استنى ثانية وجرّب تاني.')); }
     }
-    if (got[i]) show(got[i], false); else fill(null);
+    if (got[i]) show(got[i], false); else { fill(null); mount(tools, button('text', i + 1 < list.length ? 'عدّي الجملة دي' : 'النتيجة', next)); }
     const ear2 = canSpeak && h('div.row.sp-ear', null, button('', [icon('sound'), 'اسمعها'], () => speak([[w.s, TAG[w.lang], .85]])), button('', [icon('sound'), 'بالراحة'], () => speak([[w.s, TAG[w.lang], .55]])));
     return [h('div.quizbar', null, h('button.icon', { type: 'button', 'aria-label': 'اقفل التدريب', onclick: close }, icon('x')), meter(i, list.length, `جملة ${i + 1} من ${list.length}`), h('span.much', null, `${i + 1} من ${list.length}`)),
       h('div.speak', null, h('h1', null, 'قول الجملة دي'), h('div.sp-card', null, said, h('p.under', null, w.sar), ear2), h('div.sp-mic', null, mic, hint), score, heard, tools)];

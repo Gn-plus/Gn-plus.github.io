@@ -130,7 +130,7 @@ export function talker({ who, pool, lang = () => 'nl', practised, redraw }) {
     function colour(text, hit) {                                         // the sentence as written, each word green or red
       let k = 0; return text.split(/(\s+)/).map(part => { if (!/[\p{L}\p{N}]/u.test(part)) return part; const n = bits(part, w.lang).length, ok = hit.slice(k, k + n).every(Boolean); k += n; return h('span', { cls: ok ? 'hit' : 'miss' }, part); });
     }
-    const veil = () => [h('span.veil', { 'aria-label': 'الجملة مستخبية' }, w.s.replace(/[\p{L}\p{N}]/gu, '•')), button('sm peek', [icon('eye'), 'وريني'], () => { said.classList.remove('hid'); mount(said, w.s); })];
+    const veil = () => [h('span.veil', { 'aria-label': 'الجملة مستخبية' }, w.s.replace(/[\p{L}\p{N}]/gu, '•')), button('sm sp-show', [icon('eye'), 'وريني'], () => { said.classList.remove('hid'); mount(said, w.s); })];
     const fill = r => { said.classList.toggle('hid', !r && hide); mount(said, r ? colour(w.s, r.hit) : hide ? veil() : w.s); };
     function show(r, fresh) {
       fill(r); mount(score, h('b', null, pctText(r.pct)), h('span', null, verdict(r.pct)));

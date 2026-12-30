@@ -721,7 +721,7 @@ section>h2+.wdcard{margin-top:0}
 .sp-calls{margin-top:14px}
 .sp-calls .item b{text-align:start}
 .veil{display:block;color:var(--voeg);letter-spacing:.06em;user-select:none;padding:0}
-.sp-s .peek{margin-top:8px;font:500 .95rem/1.2 var(--body);white-space:nowrap}
+.sp-s .sp-show{margin-top:8px;font:500 .95rem/1.2 var(--body);white-space:nowrap}
 .chat .sp-s{font-size:clamp(1.2rem,5.2vw,1.55rem)}
 .sp-role{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:6px;color:var(--mist);font-weight:500}
 .chat h1{color:var(--inkt);font-size:1.5rem}

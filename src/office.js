@@ -108,7 +108,7 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
         h('div', null, todo.length > 0 && h('section', null, h('h2', null, 'محتاج منك'), h('ul.list.todo', null, todo.map(([n, t, r]) => h('li', null, h('a.item', { href: '#' + r }, h('b.num', null, n), h('span.grow', null, t), icon('next')))))),
           call.length > 0 && h('section', null, h('div.head', null, h('h2', null, 'محتاجين متابعة'), h('a.btn.sm', { href: '#follow' }, call.length > 3 ? `الكل (${call.length})` : 'التفاصيل')), h('ul.list', null, call.slice(0, 3).map(x => followRow(x, '#student/' + x.p.id)))))),
       S.study.length > 0 && h('div.duo', null,
-        h('section.panel', null, h('div.head', null, h('h2', null, 'مذاكرة الطلبة'), h('a.btn.sm', { href: '#stats' }, 'كل الإحصائيات')), activity(days14(active.map(p => p.id)))),
+        h('section.panel', null, h('div.head', null, h('h2', null, 'مذاكرة الطلبة'), h('a.btn.sm', { href: '#stats' }, 'كل الإحصائيات')), activity(days14(pupils().map(p => p.id)))),
         wrong.length > 0 && h('section.panel', null, h('div.head', null, h('h2', null, 'أكتر الأخطاء'), h('a.btn.sm', { href: '#stats' }, 'التفاصيل')), ranked(wrong))),
     ] };
   }

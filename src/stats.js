@@ -81,7 +81,7 @@ export function stats({ S, P, F, pupils, groupsOf, back, redraw }) {
           h('div.axis', { 'aria-hidden': 'true' }, h('span', null, shortDay(f.daily[0].day)), h('span', null, 'النهارده')), h('p.under', null, 'الرقم فوق العمود: عدد الطلبة اللي ذاكروا اليوم ده.')),
         h('section.panel', null, h('h2', null, 'رحلة الطالب'), h('p.under', null, 'من التسجيل لحد ما يخلّص أول درس. أكبر فرق بين خطوتين هو اللي محتاج شغلك.'),
           h('ol.funnel', null, f.funnel.map(([t, n], i) => h('li', null, h('span', null, t), h('b', null, n, h('small', null, i ? ` ${pct(n, f.funnel[0][1])}%` : '')), h('i', { vars: { v: f.funnel[0][1] ? n / f.funnel[0][1] : 0 } })))))),
-      h('section.panel.st-miss', null, h('div.head', null, h('h2', null, 'الغلطات المتكررة'), f.mistakes.length > 0 && h('span.much', null, `${f.mistakes.length} موضوع`)),
+      h('section.panel.st-miss', null, h('div.head', null, h('h2', null, 'الغلطات المتكررة'), f.mistakes.length > 0 && h('span.much', null, f.mistakes.length > 10 ? `${f.mistakes.length} موضوع` : `${f.mistakes.length} مواضيع`)),
         !f.mistakes.length ? h('p.empty', null, 'لسه مفيش غلطات متسجلة من الدروس. الدروس التفاعلية بتبعت الغلطات لوحدها.') : [
           lead && h('p.tip', null, icon('alert'), h('span', null, 'أكتر حاجة بيغلطوا فيها: ', h('b', null, nm(lead.k)), ` (${lead.n} مرة من ${W.student(lead.who.size)}). ممكن تبدأ بيها الحصة الجاية.`)),
           h('ol.st-bars', null, f.mistakes.slice(0, 10).map(m => h('li', null, h('details', null, h('summary', null, h('span.grow', null, nm(m.k)), h('b', null, m.n), h('small', null, W.student(m.who.size)), h('i', { vars: { v: m.n / f.mistakes[0].n } })),

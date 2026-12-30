@@ -7,6 +7,7 @@ import { speak, canSpeak } from './street.js';
 import { isNight } from './theme.js';
 import { LANG, corners } from './shared.js';
 import TEXT from './words.txt';
+import { talker } from './spreek.js';
 
 const TAG = { nl: 'nl-NL', de: 'de-DE' }, LEVEL = { A0: 'A1', A1: 'A1', A2: 'A2', B1: 'B1', B2: 'B1', C1: 'B1', C2: 'B1' }, ART = { nl: ['de', 'het'], de: ['der', 'die', 'das'] };
 /* { nl: { A1: [word, …] }, … }; a word: { id, w: as it is said, bare: without its article, art, ar, s: sentence, sar, kind: n | v | o } */
@@ -64,15 +65,17 @@ const rowOf = w => h('li.wdrow', null, voice(w, w.w, 'sm'), h('details.grow', nu
 export function trainer({ who, langs, redraw, practised }) {
   const KEY = 'gn:wl'; let on = 0, run = null; try { on = localStorage.getItem(KEY) || 0; } catch {}
   const now = () => langs().find(x => x.lang === on) || langs()[0], pool = () => poolOf(now().lang, now().level);
+  const talk = talker({ who, pool: () => pool(), practised, redraw });
   const ear = () => canSpeak && speechSynthesis.getVoices().some(v => v.lang.replace('_', '-').toLowerCase().startsWith(now().lang));
 
   function page() {
     if (run) return quiz();
+    if (talk.on) return talk.page();
     const p = pool(), k = known(who, p), today = iso(), past = Array.from({ length: 6 }, (_, i) => wordOf(p, dayFrom(-1 - i)));
     return [h('div.head', null, h('h1', null, 'الكلمات'), langs().length > 1 && pick('', langs().map(l => [l.lang, LANG[l.lang]]), now().lang, l => { on = l; try { localStorage.setItem(KEY, l); } catch {} redraw(); })),
       h('div.duo.words', null,
         h('div', null, h('section', null, h('h2', null, 'كلمة اليوم'), wordCard(wordOf(p, today))),
-          h('section.panel.test', null, h('div.head', null, h('h2', null, 'اختبر نفسك'), h('span.much', null, `حافظ ${k} من ${p.length}`)), meter(k, p.length, 'الكلمات اللي حفظتها'), h('p', null, '10 أسئلة على كلمات مستواك. اللي تغلط فيها بترجعلك لحد ما تحفظها.'), button('pri wide', 'ابدأ 10 أسئلة', () => { run = { list: questions(p, memory(who), { ear: ear() }), i: 0, good: 0, wrong: [], at: Date.now() }; redraw(); scrollTo(0, 0); }))),
+          h('section.panel.test', null, h('div.head', null, h('h2', null, 'اختبر نفسك'), h('span.much', null, `حافظ ${k} من ${p.length}`)), meter(k, p.length, 'الكلمات اللي حفظتها'), h('p', null, '10 أسئلة على كلمات مستواك. اللي تغلط فيها بترجعلك لحد ما تحفظها.'), button('pri wide', 'ابدأ 10 أسئلة', () => { run = { list: questions(p, memory(who), { ear: ear() }), i: 0, good: 0, wrong: [], at: Date.now() }; redraw(); scrollTo(0, 0); })), talk.card()),
         h('section', null, h('h2', null, 'كلمات الأيام اللي فاتت'), h('ul.list', null, past.map(rowOf)), h('details.allwords', null, h('summary', null, `كل كلمات ${LANG[now().lang]} ${LEVEL[now().level] || 'A1'}`, h('small', null, p.length)), h('ul.list', null, p.map(rowOf)))))];
   }
   /* the windows of this house are the ten questions */
@@ -99,5 +102,5 @@ export function trainer({ who, langs, redraw, practised }) {
     return [h('div.quizbar', null, h('button.icon', { type: 'button', 'aria-label': 'اقفل الاختبار', onclick: stop }, icon('x')), meter(i, list.length, `سؤال ${i + 1} من ${list.length}`), h('span.much', null, `${i + 1} من ${list.length}`)),
       h('div.quiz', null, h('div.q', null, h('h1', null, typeof ASK[q.type] === 'string' ? ASK[q.type] : ASK[q.type][w.lang]), h('div.face', null, face), h('div.opts', { cls: q.type === 'art' ? 'few' : '' }, all), tell), box)];
   }
-  return { page, get busy() { return !!run; }, today: () => wordOf(pool(), iso()), stop: () => { run = null; } };
+  return { page, get busy() { return !!run || talk.on; }, today: () => wordOf(pool(), iso()), stop: () => { run = null; talk.stop(); }, speak: () => { run = null; talk.begin(true); } };
 }

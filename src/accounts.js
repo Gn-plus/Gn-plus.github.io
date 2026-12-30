@@ -5,7 +5,7 @@ import { crest, oneOf } from './shared.js';
 import { logoOf } from './picture.js';
 import { appShare } from './phone.js';
 
-const ROOT = location.origin + location.pathname;
+const ROOT = location.origin + location.pathname.replace(/\/preview\/$/, '/');      // links made in the copy to try lead to the platform itself
 const KIND = { student: 'طالب', instructor: 'انستراكتور', admin: 'إدارة' };
 const JOIN = `أهلًا بيك.\nاعمل حسابك على منصة GN+\u200e من هنا:\n${ROOT}#new\n\nاختار نوع حسابك واكتب بياناتك، وأول ما نوافق هتلاقي كورساتك ومواعيدك.`;
 const joinAs = a => `أهلًا بيك.\nاعمل حسابك ${a ? a.plain ? '' : `كطالب ${a.name} ` : 'كانستراكتور '}على منصة GN+\u200e من هنا:\n${ROOT}#new-${a ? a.slug : 'instructor'}\n\nاكتب بياناتك واختار باسورد، وأول ما نوافق هتلاقي ${a ? 'كورساتك ومواعيدك' : 'مجموعاتك'}.`;

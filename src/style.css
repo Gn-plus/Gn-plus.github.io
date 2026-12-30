@@ -680,6 +680,39 @@ section>h2+.wdcard{margin-top:0}
 .quizend{display:flex;align-items:center;gap:22px;margin-top:10px}
 .quizend .house{flex:none;width:118px}
 .quizend h1{font-size:2.6rem;line-height:1.15}
+.talk h2{display:flex;align-items:center;gap:8px}
+.talk h2 .ic{width:22px;height:22px;color:var(--kobalt)}
+.talk .meter{margin:2px 0 10px}
+.talk .btn{margin-top:14px}
+.speak{max-width:640px;margin:14px auto 0}
+.speak h1{font-size:1.35rem;color:var(--mist)}
+.sp-card{margin-top:12px;padding:22px 22px 18px;background:var(--wit);border-radius:var(--R);box-shadow:var(--sch)}
+.sp-s{font:600 clamp(1.35rem,6vw,1.85rem)/1.6 var(--body);text-align:left;overflow-wrap:anywhere}
+.sp-s span{border-radius:7px;padding:0 3px;transition:background .3s}
+.sp-s .hit{color:var(--goed);background:var(--goed-l)}
+.sp-s .miss{color:var(--rood);background:var(--fout-l);text-decoration:underline wavy;text-underline-offset:6px;text-decoration-thickness:1.5px}
+.sp-card .under{margin-top:6px}
+.sp-ear{margin-top:12px}
+.sp-mic{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:28px;text-align:center}
+.mic{position:relative;width:104px;height:104px;border-radius:50%;display:grid;place-items:center;background:var(--knop);color:var(--knop-t);box-shadow:0 6px 0 var(--knop-r);transition:transform .1s,box-shadow .1s,background .2s}
+.mic .ic{width:46px;height:46px}
+.mic:active{transform:translateY(6px);box-shadow:0 0 0 var(--knop-r)}
+.mic.on{background:var(--rood-v);box-shadow:0 6px 0 var(--rood-r);color:#fff}
+.mic.on::after{content:"";position:absolute;inset:-12px;border-radius:50%;border:3px solid var(--rood-v);animation:luister 1.2s ease-out infinite}
+.mic.done{outline:5px solid var(--goed-l);outline-offset:4px}
+@keyframes luister{from{opacity:.9;transform:scale(.88)}to{opacity:0;transform:scale(1.28)}}
+.sp-hint{min-height:1.7em;color:var(--mist);font-weight:500}
+.sp-score{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:4px 12px;margin-top:20px;text-align:center}
+.sp-score:empty,.sp-heard:empty{display:none}
+.sp-score b{font:700 2.5rem/1 var(--disp);color:var(--kobalt)}
+.sp-score span{font-weight:500}
+.sp-heard{margin-top:14px;padding:10px 14px;border-radius:13px;background:var(--glazuur)}
+.sp-heard small{display:block;color:var(--mist)}
+.sp-heard p{font-weight:500;text-align:left}
+.sp-heard .live{color:var(--mist)}
+.sp-next{justify-content:center;margin-top:20px}
+.sp-row{flex:none;width:150px}
+.sp-row .rijtje{display:block;width:100%;height:auto}
 
 /* five weeks as a wall of tiles */
 .muur{max-width:440px}

@@ -9,6 +9,7 @@ import { DAYS, LANG, tile, tiles, when, clock, lessonsOn, nextLesson, dayWord, M
 import { painting, hello, houses } from './street.js';
 import { weekOf, shift, dow, num } from './agenda.js';
 import { trainer, has, wordCard } from './words.js';
+import { canHear } from './spreek.js';
 import { signs, byNeed, followRow } from './follow.js';
 import { chosen, choose } from './theme.js';
 import { cheer } from './cheer.js';
@@ -110,7 +111,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
         last && h('section', null, h('h2', null, 'كمّل من مكان ما وقفت'), h('button.resume', { type: 'button', onclick: () => openFile(last) }, sign(last), h('span.grow', null, h('b', null, nm(last.title)), h('small', null, [C(last.course_id)?.title, state(last)].filter(Boolean).map((x, i) => [i ? '، ' : '', nm(x)])), last.study.pct > 0 && houses(last.study.pct * 8, 8, `تقدمك في الدرس ${Math.round(last.study.pct * 100)}%`)), h('span.btn.pri', null, 'كمّل'))),
         H.courses.length > 0 && h('section', null, h('h2', null, 'كورساتك'), h('ul.courses', null, H.courses.slice(0, 6).map(card))),
         news.length > 0 && h('section', null, h('h2', null, 'نزل جديد'), h('ul.list', null, news.map(f => row(f, C(f.course_id)?.title))))),
-      h('div', null, learns && h('section', null, h('h2', null, 'كلمة اليوم'), wordCard(words.today(), !glasses && h('a.btn.pri.sm', { href: '#words' }, 'اختبر نفسك'))),
+      h('div', null, learns && h('section', null, h('h2', null, 'كلمة اليوم'), wordCard(words.today(), !glasses && [h('a.btn.pri.sm', { href: '#words' }, 'اختبر نفسك'), canHear && h('a.btn.sm', { href: '#words/speak' }, icon('mic'), 'اتكلم')])),
         H.show.attendance && marks.length > 0 && h('section.panel', null, h('div.head', null, h('h2', null, 'حضورك'), h('a.btn.sm', { href: '#progress' }, 'التفاصيل')), h('p', null, `حضرت ${marks.filter(m => m.mark !== 'a').length} من ${marks.length}`), strip(marks.slice(-14).map(m => [m.day, m.mark])))))] };
   }
   /* five weeks as a wall: a day with study gets a painted tile */
@@ -186,7 +187,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
     h('div', null, h('section.panel', null, h('div.whois', null, avatar(H.me.name, 'big'), h('div', null, h('h2', null, H.me.name), h('p.under', null, nm(kind))), mine?.slug !== 'gn' && crest(mine)), kv([H.me.level && [pupil ? 'المستوى' : 'بتدرّس', H.me.level], H.groups.length > 0 && ['المجموعات', H.groups.map(g => g.name).join('، ')], H.balance != null && ['الحساب', +H.balance > 0 ? `باقي ${money(+H.balance)}` : 'خالص'], H.pay && ['مستحق ليك', money(+H.pay.left)]]), h('p.note', null, 'لو فيه حاجة غلط، كلم الإدارة تعدلها.'), !glasses && h('div.row', null, button('', [icon('out'), 'خروج'], out))), !glasses && lookPanel()),
     !glasses && h('div', null, bellPanel(api), fingerPanel(api, me), h('section.panel', null, h('h2', null, 'غيّر الباسورد'), passwordForm(api)), appPanel(api.demo)))];
   const cal = !pupil && calendar({ api, me, redraw, go, can: { mark: !glasses }, data: () => ({ events: H.events, groups: H.groups, academies: [...new Map(H.groups.filter(g => g.academy).map(g => [g.academy.id, g.academy])).values()] }) });
-  const wordsPage = () => spoken().length ? words.page() : gone();
+  const wordsPage = a => { if (!spoken().length) return gone(); if (a === 'speak') { if (!glasses && !words.busy) words.speak(); history.replaceState(null, '', '#words'); } return words.page(); };
 
   const PAGES = pupil ? { '': studentHome, calendar: studentHome, library, files: library, course, words: wordsPage, progress: progressPage, attendance: progressPage, account } : { '': teacherHome, calendar: cal.page, groups, group, mark, library, files: library, course, account };
   const UNDER = { group: 'groups', mark: 'groups', course: 'library', files: 'library', attendance: 'progress', ...(pupil ? { calendar: '' } : {}) };      // the icon's own menu offers the calendar to everybody; a student's is on the first page

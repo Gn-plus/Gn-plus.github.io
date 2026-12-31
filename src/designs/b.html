@@ -165,7 +165,7 @@ h2{font-size:18px}
 </head>
 <body>
 <div id="root"></div>
-<script src="shared.js?v=6"></script>
+<script src="shared.js?v=7"></script>
 <script>
 const NAVS = [['home', 'الطريق'], ['book', 'الكورسات'], ['words', 'الكلمات'], ['trophy', 'الترتيب'], ['user', 'حسابي']];
 const NAVO = [['home', 'النهارده'], ['cal', 'التقويم'], ['users', 'الطلبة'], ['book', 'الكورسات'], ['chart', 'الإحصائيات']];
@@ -184,7 +184,7 @@ function home() {
   const u = D.units[2], nodes = u.lessons.map(([k, t, m, s]) => ({ k, t, m, s })), X = [0, 56, 84, 56, 0, -56, -84];
   return `<div class="app">${side(NAVS, 0, ['#', '#course'])}<div>${topbar()}<main>
   <div class="mobile-only">${goal()}</div>
-  <div class="unitban done"><div><small>تيمة 1 و 2</small><h2><bdi>Hallo!</bdi> و <bdi>De school</bdi></h2></div><span class="btn">${ic('check')}خلصتهم</span></div>
+  <div class="unitban done"><div><small>تيمة 1 و 2</small><h2><bdi dir="ltr">Hallo!</bdi> و <bdi dir="ltr">De school</bdi></h2></div><span class="btn">${ic('check')}خلصتهم</span></div>
   <div class="unitban"><div><small>هولندي A1، التيمة 3</small><h2>${u.t}</h2></div><a class="btn" href="#course">${ic('book')}الدليل</a></div>
   <div class="path">${nodes.map((n, k) => `<div style="transform:translateX(${X[k]}px)"><a class="node ${n.s === 'done' ? 'done' : n.s === 'now' ? 'now' : 'lock'}" href="#">${n.s === 'done' ? ic('check') : n.s === 'now' ? ic(n.k) : ic(n.k)}${n.s === 'now' ? `<span class="bubble"><b>${n.t}</b><span class="sub">${KIND[n.k]}، ${n.m}</span><span class="btn or">ابدأ +20 ${ic('bolt')}</span></span>` : ''}</a></div>`).join('')}
    <div style="transform:translateX(56px)"><span class="node chest">${ic('trophy')}</span></div>

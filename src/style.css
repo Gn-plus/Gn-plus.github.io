@@ -1129,7 +1129,7 @@ body{background-image:radial-gradient(color-mix(in srgb,var(--kobalt) 9%,transpa
 :root[data-theme=night] .panel{box-shadow:0 0 0 1px color-mix(in srgb,var(--voeg) 80%,transparent),0 18px 36px -24px rgba(0,0,0,.6)}
 .panel>h2,.panel>.head>h2{display:flex;align-items:center;gap:10px}
 .panel>h2::before,.panel>.head>h2::before{content:"";width:5px;height:1.05em;flex:none;border-radius:3px;background:linear-gradient(var(--kobalt),color-mix(in srgb,var(--kobalt) 45%,var(--lamp)))}
-.head>h1::after,.head>div>h1::after{content:"";display:block;width:48px;height:4px;margin-top:8px;border-radius:2px;background:linear-gradient(90deg,var(--kobalt),var(--oranje))}
+.head>h1::after,.head>div>h1::after{content:"";display:block;width:48px;height:4px;margin-top:8px;border-radius:2px;background:linear-gradient(to left,var(--kobalt),var(--oranje))}
 .btn.pri{background:linear-gradient(180deg,color-mix(in srgb,var(--knop) 82%,#fff),var(--knop) 70%)}
 :root[data-theme=night] .btn.pri{background:linear-gradient(180deg,color-mix(in srgb,var(--knop) 86%,#fff),var(--knop) 70%)}
 .btn{border-radius:13px}
@@ -1149,6 +1149,7 @@ body{background-image:radial-gradient(color-mix(in srgb,var(--kobalt) 9%,transpa
 
 /* the head of a person, group, course or file: a banner in the colour of the menu */
 .hero{position:relative;padding:20px;border-radius:22px;background:radial-gradient(120% 140% at 100% 0,var(--zij-l),var(--zij) 62%);color:#fff;box-shadow:0 20px 40px -28px rgba(10,25,60,.7);overflow:hidden;isolation:isolate}
+:root[data-theme=night] .hero{background:radial-gradient(120% 140% at 100% 0,#3462BE,#1D3467 64%);box-shadow:0 0 0 1px rgba(169,199,255,.16),0 20px 40px -26px rgba(0,0,0,.8)}
 .hero::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(rgba(255,255,255,.09) 1.2px,transparent 1.6px);background-size:18px 18px;-webkit-mask:linear-gradient(90deg,transparent,#000 70%);mask:linear-gradient(90deg,transparent,#000 70%)}
 .hero h1{color:#fff}
 .hero .under,.hero p{color:var(--zij-t)}

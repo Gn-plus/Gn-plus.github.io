@@ -66,10 +66,10 @@ export function profileStats(S, p, peers) {
       kpi('clock', ...hours(f.week), 'مذاكرة آخر 7 أيام', trend == null ? (f.week ? 'أول أسبوع يذاكر فيه' : 'مذاكرش الأسبوع ده') : trend === 0 ? 'زي الأسبوع اللي قبله' : `${trend > 0 ? '+' : ''}${trend}% عن الأسبوع اللي قبله`, f.week === 0 ? 'warn' : trend > 0 ? 'good' : trend < 0 ? 'warn' : ''),
       kpi('calendar', ...hours(f.month), 'مذاكرة آخر 30 يوم', f.studied ? `ذاكر ${W.day(f.studied)} من آخر 15` : 'لسه مذاكرش'),
       kpi('medal', f.score == null ? '–' : Math.round(f.score * 100), f.score == null ? null : '%', 'متوسط الاختبارات', f.score == null ? 'لسه مفيش اختبارات' : vs == null ? `${f.quizzes} اختبار آخر 30 يوم` : vs === 0 ? 'زي متوسط مجموعته' : `${vs > 0 ? 'أعلى' : 'أقل'} من مجموعته بـ ${Math.abs(vs)}%`, f.score == null ? '' : f.score >= .7 ? 'good' : f.score < .5 ? 'warn' : ''),
-      kpi('check', f.came == null ? '–' : Math.round(f.came * 100), f.came == null ? null : '%', 'الحضور', f.came == null ? 'لسه مفيش حضور متسجل' : `${marks.filter(s => s.att[p.id] !== 'a').length} من ${marks.length} حصة`, f.came == null ? '' : f.came >= .8 ? 'good' : f.came < .6 ? 'warn' : ''),
+      kpi('check', f.came == null ? '–' : Math.round(f.came * 100), f.came == null ? null : '%', 'الحضور', f.came == null ? 'لسه مفيش حضور متسجل' : `${marks.filter(s => s.att[p.id] !== 'a').length} من ${W.session(marks.length)}`, f.came == null ? '' : f.came >= .8 ? 'good' : f.came < .6 ? 'warn' : ''),
       kpi('book', f.done, null, 'دروس خلصها', f.opened ? `من ${W.lesson(f.opened)} فتحها` : 'لسه مفتحش دروس'),
       kpi('eye', f.streak || (f.seen ? ago(f.seen) : '–'), f.streak ? (f.streak === 1 ? 'يوم' : 'أيام') : null, f.streak ? 'مذاكرة ورا بعض' : 'آخر دخول', f.streak ? (f.seen ? `آخر دخول ${ago(f.seen)}` : null) : f.seen ? null : 'لسه مدخلش المنصة', !f.seen || Date.now() - new Date(f.seen) >= 7 * 864e5 ? 'warn' : '')),
-    f.place > 0 && h('p.me-place', null, icon('chart'), h('span', null, 'ترتيبه في المذاكرة وسط مجموعته: ', h('b', null, `${f.place} من ${f.of}`), f.place === 1 ? '. الأول، يستاهل كلمة حلوة.' : f.place === f.of && f.of > 2 ? '. الأخير، ممكن تكلمه.' : '.')));
+    f.place > 0 && h('p.me-place', null, icon('chart'), h('span', null, 'الترتيب في المذاكرة وسط المجموعة آخر 30 يوم: ', h('b', null, `${f.place} من ${f.of}`), f.place === 1 ? '، الأول.' : f.place === f.of && f.of > 2 ? '، الأخير.' : '.')));
 }
 
 /* one line per student, for Excel */

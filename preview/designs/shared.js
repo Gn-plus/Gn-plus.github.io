@@ -86,5 +86,5 @@ const route = draw => { const go = () => { const s = location.hash.slice(1) || '
 const ring = (v, max, r = 26, w = 7) => { const c = 2 * Math.PI * r, f = Math.min(1, v / max); return `<svg class="ring" viewBox="0 0 ${2 * r + w} ${2 * r + w}"><circle cx="${r + w / 2}" cy="${r + w / 2}" r="${r}" fill="none" stroke-width="${w}" class="ring-bg"/><circle cx="${r + w / 2}" cy="${r + w / 2}" r="${r}" fill="none" stroke-width="${w}" stroke-linecap="round" class="ring-fg" stroke-dasharray="${c * f} ${c}" transform="rotate(-90 ${r + w / 2} ${r + w / 2})"/></svg>`; };
 const $ = s => document.querySelector(s);
 /* Dutch titles keep their own direction inside the Arabic page */
-const L = s => /[\u0600-\u06FF]/.test(s) ? s : `<bdi>${s}</bdi>`;
+const L = s => /[\u0600-\u06FF]/.test(s) ? s : `<bdi dir="ltr">${s}</bdi>`;
 D.cont.lesson = L(D.cont.lesson); D.word.ex = L(D.word.ex); D.units.forEach(u => { u.t = L(u.t); (u.lessons || []).forEach(l => { l[1] = L(l[1]); }); });

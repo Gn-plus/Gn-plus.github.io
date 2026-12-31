@@ -14,9 +14,5 @@
   "esbuild": "^0.28.2",
   "fflate": "^0.8.4",
   "qrcode": "^1.5.4"
- },
- "dependencies": {
-  "@fontsource-variable/cairo": "^6.0.0",
-  "@fontsource-variable/noto-kufi-arabic": "^6.0.1"
  }
 }

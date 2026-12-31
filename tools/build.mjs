@@ -14,7 +14,7 @@ const SITE = 'https://gn-plus.github.io/';
 const TRY = process.argv.includes('--preview'), OUT = TRY ? 'preview/' : '';
 const at = p => new URL('../' + p, import.meta.url), path = p => at(p).pathname, to = p => at(OUT + p), toPath = p => to(p).pathname;
 mkdirSync(to('assets/fonts'), { recursive: true });
-for (const f of ['el-messiri', 'readex-pro', 'cairo', 'noto-kufi-arabic']) for (const s of ['arabic', 'latin'])
+for (const f of ['el-messiri', 'readex-pro']) for (const s of ['arabic', 'latin'])
   copyFileSync(at(`node_modules/@fontsource-variable/${f}/files/${f}-${s}-wght-normal.woff2`), to(`assets/fonts/${f}-${s}.woff2`));
 if (TRY) { for (const f of ['icon.svg', 'icon-180.png', 'icon-192.png', 'badge.png']) copyFileSync(at('assets/' + f), to('assets/' + f)); copyFileSync(at('config.js'), to('config.js')); }
 
@@ -33,8 +33,7 @@ const named = f => `${f}?v=${tag(f)}`;
 let page = readFileSync(at('src/index.html'), 'utf8').replace('{{csp}}', CSP).replace(/\{\{([^}]+)\}\}/g, (_, f) => named(f));
 if (TRY) {                                                              // the copy to try says so, and leads back
   page = page.replace(/<link rel="manifest"[^>]*>\n/, '').replace('<title>GN+‎</title>', '<title>GN+‎ تجربة</title>')
-    .replace('<body>\n', '<body>\n<aside class="demo trial" aria-label="نسخة تجربة"><span>دي نسخة التجربة للتحسين الجديد، على نفس حسابك وبياناتك.</span><span class="looks">اختار الشكل: <a href="?look=fresh" data-pick-look="fresh">1. هادي</a> <a href="?look=vivid" data-pick-look="vivid">2. ملوّن</a> <a href="?look=deep" data-pick-look="deep">3. فخم</a> <a href="?look=old" data-pick-look="old">القديم</a></span><a href="../">ارجع للمنصة</a></aside>\n')
-    .replace('<html lang="ar" dir="rtl">', '<html lang="ar" dir="rtl" data-look-default="fresh">');
+    .replace('<body>\n', '<body>\n<aside class="demo trial" aria-label="نسخة تجربة"><span>دي نسخة التجربة للتحسين الجديد، على نفس حسابك وبياناتك.</span><a href="../">ارجع للمنصة</a></aside>\n');
   writeFileSync(to('index.html'), page);
   console.log('preview', (readFileSync(to('assets/app.js')).length / 1024).toFixed(0), 'KB');
   process.exit(0);

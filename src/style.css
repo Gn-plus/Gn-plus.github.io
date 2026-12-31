@@ -1123,8 +1123,61 @@ dialog{border:0;padding:0;color:inherit}
 @media (min-width:760px){.paper.sheet{width:720px}}
 @media (min-width:760px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:1200px){.kpis{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* ---- the finish (31 Dec 2026): the same street, dressed for work. Layered on top, so the rules above still hold. ---- */
+body{background-image:radial-gradient(color-mix(in srgb,var(--kobalt) 9%,transparent) 1px,transparent 1.4px);background-size:22px 22px;background-attachment:fixed}
+.panel{border-radius:20px;padding:20px;box-shadow:0 0 0 1px color-mix(in srgb,var(--voeg) 70%,transparent),0 1px 2px rgba(15,35,80,.05),0 18px 36px -26px rgba(15,35,80,.42)}
+:root[data-theme=night] .panel{box-shadow:0 0 0 1px color-mix(in srgb,var(--voeg) 80%,transparent),0 18px 36px -24px rgba(0,0,0,.6)}
+.panel>h2,.panel>.head>h2{display:flex;align-items:center;gap:10px}
+.panel>h2::before,.panel>.head>h2::before{content:"";width:5px;height:1.05em;flex:none;border-radius:3px;background:linear-gradient(var(--kobalt),color-mix(in srgb,var(--kobalt) 45%,var(--lamp)))}
+.head>h1::after,.head>div>h1::after{content:"";display:block;width:48px;height:4px;margin-top:8px;border-radius:2px;background:linear-gradient(90deg,var(--kobalt),var(--oranje))}
+.btn.pri{background:linear-gradient(180deg,color-mix(in srgb,var(--knop) 82%,#fff),var(--knop) 70%)}
+:root[data-theme=night] .btn.pri{background:linear-gradient(180deg,color-mix(in srgb,var(--knop) 86%,#fff),var(--knop) 70%)}
+.btn{border-radius:13px}
+.btn.sm{border-radius:11px}
+.list{gap:6px;box-shadow:none;border-radius:0;overflow:visible}
+.list>li{border-radius:16px;box-shadow:0 0 0 1px color-mix(in srgb,var(--voeg) 70%,transparent),0 10px 22px -20px rgba(15,35,80,.5);transition:transform .15s,box-shadow .15s}
+.list>li:has(>a:hover,>.item:hover){transform:translateY(-1px);box-shadow:0 0 0 1px var(--voeg),0 14px 26px -18px rgba(15,35,80,.45)}
+.list>li>.item,.list>li>a{border-radius:16px}
+.panel .list>li{box-shadow:inset 0 0 0 1px var(--voeg)}
+.panel .list>li:has(>a:hover,>.item:hover){transform:none;box-shadow:inset 0 0 0 1px var(--kobalt)}
+.av{background:linear-gradient(140deg,var(--glazuur),color-mix(in srgb,var(--glazuur) 55%,var(--voeg)));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--voeg) 60%,transparent)}
+.kv{gap:0 16px}
+.kv>dt,.kv>dd{padding:9px 0;border-bottom:1px solid color-mix(in srgb,var(--voeg) 60%,transparent)}
+.kv>dt:nth-last-of-type(1),.kv>dd:nth-last-of-type(1){border-bottom:0}
+.kv dd{font-weight:500}
+.dock{background:color-mix(in srgb,var(--wit) 90%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3)}
+
+/* the head of a person, group, course or file: a banner in the colour of the menu */
+.hero{position:relative;padding:20px;border-radius:22px;background:radial-gradient(120% 140% at 100% 0,var(--zij-l),var(--zij) 62%);color:#fff;box-shadow:0 20px 40px -28px rgba(10,25,60,.7);overflow:hidden;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(rgba(255,255,255,.09) 1.2px,transparent 1.6px);background-size:18px 18px;-webkit-mask:linear-gradient(90deg,transparent,#000 70%);mask:linear-gradient(90deg,transparent,#000 70%)}
+.hero h1{color:#fff}
+.hero .under,.hero p{color:var(--zij-t)}
+.hero a:not(.btn){color:#fff}
+.hero .crest{background:#fff;border-radius:12px;padding:5px 7px;box-sizing:content-box}
+.hero .av{background:linear-gradient(140deg,#fff,#DCE7F8);color:#17336B;box-shadow:0 0 0 3px rgba(255,255,255,.22)}
+.hero .meter{background:rgba(255,255,255,.22)}
+.hero+.row,.hero+*{margin-top:16px}
+
+/* a student's number */
+.codetag{display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:3px 4px 3px 12px;border-radius:999px;background:var(--glazuur);color:var(--inkt);box-shadow:inset 0 0 0 1px var(--voeg)}
+.codetag small{color:var(--mist);font-size:.82rem}
+.codetag b{padding:1px 10px;border-radius:999px;background:var(--kobalt);color:var(--wit);font:700 1rem/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.12em}
+.codetag:hover{box-shadow:inset 0 0 0 1px var(--kobalt)}
+.hero .codetag{background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);color:#fff}
+.hero .codetag small{color:var(--zij-t)}
+.hero .codetag b{background:var(--lamp);color:#3D2400}
+.list .code{display:inline-block;margin-inline-start:8px;padding:0 7px;border-radius:7px;background:var(--glazuur);color:var(--mist);font:600 .8rem/1.6 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.06em;vertical-align:2px}
+
+/* a student's numbers in the office */
+.me-stats .head small{color:var(--mist)}
+.me-stats .kpis{margin-top:14px;gap:10px}
+.me-stats .kpi{background:color-mix(in srgb,var(--glazuur) 45%,var(--wit));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--voeg) 70%,transparent);padding:14px 14px 12px}
+.me-stats .kpi b{font-size:1.7rem}
+.me-place{display:flex;align-items:center;gap:10px;margin-top:14px;padding:11px 14px;border-radius:14px;background:var(--lamp-l);color:var(--lamp-d)}
+.me-place b{color:inherit}
+
 #print{display:none}
 @media (min-width:1340px){.doek .spr{padding-inline-end:214px}}
 @media (min-width:1200px){.quick{grid-template-columns:repeat(6,minmax(0,1fr))}.quick .btn{padding-inline:11px;gap:9px;font-size:.95rem}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-@media print{.top,.side,.dock,.demo,.btn,.icon,.tick{display:none!important}.shell{display:block}body{background:#fff}.printing>:not(#print){display:none!important}.printing #print{display:block}#print img{display:block;max-width:100%;max-height:98vh;margin:auto}}
+@media print{.top,.side,.dock,.demo,.btn,.icon,.tick{display:none!important}.shell{display:block}body{background:#fff;background-image:none}.printing>:not(#print){display:none!important}.printing #print{display:block}#print img{display:block;max-width:100%;max-height:98vh;margin:auto}}

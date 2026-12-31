@@ -19,7 +19,7 @@ const academies = [
   kindOfAccount('molen', 'Molen', '#0B7A75', { codes: 'mo8', pay: 200, pos: 4 }),
 ], [PLAIN, GN, TULP, DUIN, MOLEN] = academies;
 
-const person = (kind, name, i, more) => ({ id: uid(), kind, status: 'active', name, phone: '2010000' + String(10000 + i), email: '', level: '', rate: 0, note: '', since: day(int(20, 160)), created_at: new Date(Date.now() - 2e9).toISOString(), login: true, invited: null, academy_id: PLAIN.id, seen_at: new Date(Date.now() - int(0, 5) * DAY).toISOString(), ...more });
+const person = (kind, name, i, more) => ({ id: uid(), kind, status: 'active', name, phone: '2010000' + String(10000 + i), email: '', level: '', rate: 0, note: '', since: day(int(20, 160)), created_at: new Date(Date.now() - 2e9).toISOString(), login: true, invited: null, academy_id: PLAIN.id, seen_at: new Date(Date.now() - int(0, 5) * DAY).toISOString(), code: kind === 'student' ? String(1000 + (i * 7919 + 4321) % 9000) : null, ...more });
 const office = person('admin', 'محمود الأسواني', 0);
 const teachers = [['ريهام سعيد', 'هولندي A1-B1', 200], ['كريم نبيل', 'هولندي A1-A2', 180], ['سلمى فؤاد', 'ألماني A1-A2', 190]].map(([n, l, r], i) => person('instructor', n, i + 1, { level: l, rate: r, login: i < 2 }));
 const NAMES = 'سارة عادل,أحمد سامي,منة خالد,كريم فتحي,يوسف جمال,نورهان علي,عمر طارق,هدير مصطفى,محمد رضا,آية حسن,مروان شريف,ندى إبراهيم,حسام وليد,ريم أشرف,زياد ماهر,بسنت كمال,عبد الله صبري,دينا هشام,مازن أيمن,شهد ياسر,أمنية ربيع,طه محمود'.split(',');
@@ -124,7 +124,7 @@ export function demo(role) {
     on(f) { cb = f; setTimeout(() => set(true)); },
     async signIn() { await wait(); set(true); }, async signOut() { set(false); }, newPassword: () => wait(),
     async account(what, b) { await wait(); const p = S.people.find(x => x.id === b.person); if (what === 'remove') { if (p) p.login = false; if (b.request) S.requests.splice(S.requests.findIndex(r => r.id === b.request), 1); } if (what === 'set' && p) { p.login = true; p.invited = null; } return what === 'hello' ? { name: 'سارة عادل', phone: '201000010010' } : { ok: true, phone: '201000010010' }; },
-    who: () => wait({ role: me.kind, id: me.id, name: me.name, academy: me.kind === 'student' ? cardOf(me.academy_id) : null }), peek: id => wait(homeOf(S.people.find(p => p.id === id))),
+    who: () => wait({ role: me.kind, id: me.id, name: me.name, academy: me.kind === 'student' ? cardOf(me.academy_id) : null }), peek: id => wait(homeOf(S.people.find(p => p.id === id))), myCode: () => wait(me.code || null),
     door: want => wait({ academies: S.academies.filter(a => (a.listed || a.slug === want) && (a.plain || a === GN || a.open || flag('academies'))).map(a => cardOf(a.id)), join: { student: flag('join_student'), instructor: flag('join_instructor') }, office: { name: S.settings.office_name, phone: S.settings.office_phone, hello: S.settings.hello } }), home: () => wait(homeOf(me)), all: () => wait({ ...S, spent: Object.fromEntries(pupils.map(p => { const m = S.days.filter(d => d.person_id === p.id).reduce((n, d) => n + d.minutes, 0); return [p.id, { 30: m, 90: m }]; })) }),
     async approve(id, kind, grp) { await wait(); const i = S.requests.findIndex(r => r.id === id), r = S.requests.splice(i, 1)[0], p = person(kind, r.name, 0, { phone: r.phone, level: r.level, note: r.note, since: iso(), academy_id: r.academy_id, seen_at: null }); S.people.push(p); if (grp) S.groups.find(g => g.id === grp).members.push(p.id); return p.id; },
     async invite(id) { await wait(); S.people.find(p => p.id === id).invited = new Date().toISOString(); return '0123456789abcdef0123456789abcdef'; },
@@ -133,7 +133,7 @@ export function demo(role) {
     async saveSession(g, d, n, about, marks) { await wait(); let s = S.sessions.find(x => x.group_id === g && x.day === d); const i = S.groups.find(x => x.id === g).instructor_id; if (!s) S.sessions.push(s = { id: uid(), group_id: g, day: d, instructor_id: i, rate: S.people.find(p => p.id === i)?.rate || 0 }); Object.assign(s, { minutes: n, topic: about, att: marks }); return structuredClone(s); },
     async put(table, { id, ...row }) {
       await wait(); if (table === 'settings') { S.settings = row.data; return { data: row.data }; } const list = T[table]; if (row.phone) { row.phone = phoneOf(row.phone); if (list.some(p => p.phone === row.phone && p.id !== id)) throw { code: '23505' }; }
-      let r = id && list.find(x => x.id === id); if (!r) list.push(r = { ...base[table](), id: uid() }); Object.assign(r, row); return rest(table, r);
+      let r = id && list.find(x => x.id === id); if (!r) list.push(r = { ...base[table](), id: uid() }); Object.assign(r, row); if (table === 'people' && r.kind === 'student' && !r.code) { let c; do c = String(1000 + Math.floor(Math.random() * 9000)); while (list.some(p => p.code === c)); r.code = c; } return rest(table, r);
     },
     async many(table, rows) {
       await wait(); if (table === 'members') rows.forEach(r => { const m = S.groups.find(g => g.id === r.group_id).members; m.includes(r.person_id) || m.push(r.person_id); });

@@ -299,6 +299,21 @@ for (const w of ['boss', 'reham', 'sara', null]) await no(w, 'call the bell', 's
   await db.query("insert into invites values ($1,'office',now()+interval '1 day')", [P.boss]); await db.query('delete from invites where person_id=$1', [P.boss]); check('a link from the office begins anew', (await me()).role === 'held' && (await knock('boss', 'f')).state === 'in' && (await me()).role === 'admin' && (await mine()).length === 1); await db.query('delete from people where user_id=$1', [U.partner]);
 }
 
+/* student codes (012) */
+{
+  const c = (await db.query("select kind, code from people")).rows;
+  check('every student has a code of four digits', c.filter(x => x.kind === 'student').every(x => /^[1-9][0-9]{3}$/.test(x.code)), JSON.stringify(c));
+  check('instructors and the office have none', c.filter(x => x.kind !== 'student').every(x => x.code === null));
+  check('no two students share one', new Set(c.filter(x => x.code).map(x => x.code)).size === c.filter(x => x.code).length);
+  const before = (await db.query('select code from people where id = $1', [P.sara])).rows[0].code;
+  await as('boss', "update people set code = '0000', name = 'سارة عادل' where id = $1", [P.sara]);
+  check('a code never changes, not even by the office', (await db.query('select code from people where id = $1', [P.sara])).rows[0].code === before);
+  await yes('sara', 'reads her own code', 'select public.my_code() as c', [], r => r[0]?.c === before);
+  await yes('reham', 'an instructor has no code', 'select public.my_code() as c', [], r => r[0]?.c === null);
+  await no(null, 'read a code without signing in', 'select public.my_code() as c');
+  await no('sara', 'pick a free code', 'select app.new_code() as c');
+}
+
 /* what is made later */
 await db.exec("create table public.later (id int); create sequence public.later_n; create function public.later_f() returns int language sql security definer as 'select 1'; create function app.later_g() returns int language sql security definer as 'select 1'");
 const later = await one(`select (select bool_or(has_table_privilege(r, 'public.later', v)) from unnest(array['anon','authenticated']) r, unnest(array['select','insert','update','delete','truncate']) v) t, (select bool_or(has_sequence_privilege(r, 'public.later_n', 'usage')) from unnest(array['anon','authenticated']) r) s, (select bool_or(has_function_privilege(r, f, 'execute')) from unnest(array['anon','authenticated']) r, unnest(array['public.later_f()','app.later_g()']) f) f, has_table_privilege('service_role', 'public.later', 'select') own`);

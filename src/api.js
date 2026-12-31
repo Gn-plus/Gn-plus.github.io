@@ -51,6 +51,7 @@ export function real({ url, key }) {
     door: (want, logos) => rpc('door', { want: want || null, logos: !!logos }),
     peek: person => rpc('peek', { person }),
     home: () => rpc('home'),
+    myCode: () => rpc('my_code'),
     all: () => rpc('admin_all'),
     approve: (request, as_kind, grp) => rpc('approve', { request, as_kind, grp: grp || null }),
     invite: id => rpc('make_invite', { person: id }),

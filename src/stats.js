@@ -5,6 +5,8 @@ import { h, mount, button, icon, nm, iso, dayFrom, longDay, shortDay, mins, ago,
 import { lastDays } from './shared.js';
 
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+export const kpi = (ic, big, unit, t, sub, tone) => h('div.kpi', { cls: tone || '' }, h('span.kpi-i', null, icon(ic)), h('b', null, big, unit && h('small', null, ' ' + unit)), h('span', null, t), sub && h('em', null, sub));
+const hours = m => m < 60 ? [m, 'دقيقة'] : [Math.round(m / 6) / 10, 'ساعة'];
 const avg = l => l.length ? l.reduce((a, x) => a + x, 0) / l.length : null;
 const quizPct = q => q.n ? q.s / q.n : null;
 const recent = (q, from) => !q.t || iso(q.t) >= from;
@@ -43,11 +45,38 @@ export function figures(S, ids) {
   };
 }
 
+/* one student's numbers, and where they stand among the others of their groups (exported for the tests) */
+export function standing(S, id, peers) {
+  const me = figures(S, [id]), days = S.days.filter(d => d.person_id === id && d.minutes > 0).map(d => d.day);
+  let streak = 0; for (let i = days.includes(iso()) ? 0 : 1; days.includes(dayFrom(-i)); i++) streak++;
+  const study = S.study.filter(s => s.person_id === id), r = me.rows[0] || {};
+  const others = peers.filter(x => x !== id), all = figures(S, [id, ...others]).rows.filter(x => x.p.status === 'active' || x.p.id === id);
+  const place = others.length ? [...all].sort((a, b) => b.minutes - a.minutes).findIndex(x => x.p.id === id) + 1 : 0;
+  const scores = all.filter(x => x.p.id !== id && x.score != null).map(x => x.score);
+  return { ...me, month: r.minutes || 0, done: r.done || 0, opened: study.length, came: r.came ?? null, seen: r.seen || null, streak,
+    studied: new Set(days).size, place, of: all.length, peers: scores.length ? avg(scores) : null };
+}
+
+/* the numbers on a student's own page in the office */
+export function profileStats(S, p, peers) {
+  const f = standing(S, p.id, peers), trend = f.before ? Math.round((f.week - f.before) / f.before * 100) : null, marks = S.sessions.filter(s => s.att?.[p.id]);
+  const vs = f.score != null && f.peers != null ? Math.round((f.score - f.peers) * 100) : null;
+  return h('section.panel.me-stats', null, h('div.head', null, h('h2', null, 'إحصائيات الطالب'), h('small.under', null, `لحد ${longDay(f.today)}`)),
+    h('div.kpis', null,
+      kpi('clock', ...hours(f.week), 'مذاكرة آخر 7 أيام', trend == null ? (f.week ? 'أول أسبوع يذاكر فيه' : 'مذاكرش الأسبوع ده') : trend === 0 ? 'زي الأسبوع اللي قبله' : `${trend > 0 ? '+' : ''}${trend}% عن الأسبوع اللي قبله`, f.week === 0 ? 'warn' : trend > 0 ? 'good' : trend < 0 ? 'warn' : ''),
+      kpi('calendar', ...hours(f.month), 'مذاكرة آخر 30 يوم', f.studied ? `ذاكر ${W.day(f.studied)} من آخر 15` : 'لسه مذاكرش'),
+      kpi('medal', f.score == null ? '–' : Math.round(f.score * 100), f.score == null ? null : '%', 'متوسط الاختبارات', f.score == null ? 'لسه مفيش اختبارات' : vs == null ? `${f.quizzes} اختبار آخر 30 يوم` : vs === 0 ? 'زي متوسط مجموعته' : `${vs > 0 ? 'أعلى' : 'أقل'} من مجموعته بـ ${Math.abs(vs)}%`, f.score == null ? '' : f.score >= .7 ? 'good' : f.score < .5 ? 'warn' : ''),
+      kpi('check', f.came == null ? '–' : Math.round(f.came * 100), f.came == null ? null : '%', 'الحضور', f.came == null ? 'لسه مفيش حضور متسجل' : `${marks.filter(s => s.att[p.id] !== 'a').length} من ${marks.length} حصة`, f.came == null ? '' : f.came >= .8 ? 'good' : f.came < .6 ? 'warn' : ''),
+      kpi('book', f.done, null, 'دروس خلصها', f.opened ? `من ${W.lesson(f.opened)} فتحها` : 'لسه مفتحش دروس'),
+      kpi('eye', f.streak || (f.seen ? ago(f.seen) : '–'), f.streak ? (f.streak === 1 ? 'يوم' : 'أيام') : null, f.streak ? 'مذاكرة ورا بعض' : 'آخر دخول', f.streak ? (f.seen ? `آخر دخول ${ago(f.seen)}` : null) : f.seen ? null : 'لسه مدخلش المنصة', !f.seen || Date.now() - new Date(f.seen) >= 7 * 864e5 ? 'warn' : '')),
+    f.place > 0 && h('p.me-place', null, icon('chart'), h('span', null, 'ترتيبه في المذاكرة وسط مجموعته: ', h('b', null, `${f.place} من ${f.of}`), f.place === 1 ? '. الأول، يستاهل كلمة حلوة.' : f.place === f.of && f.of > 2 ? '. الأخير، ممكن تكلمه.' : '.')));
+}
+
 /* one line per student, for Excel */
 export function sheetOf(f, name) {
   const q = s => /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  const lines = [['الطالب', 'المجموعة', 'المستوى', 'آخر دخول', 'دقايق مذاكرة آخر 30 يوم', 'دروس خلصها', 'متوسط الاختبارات %', 'الحضور %']]
-    .concat(f.rows.map(r => [r.p.name, name(r.p), r.p.level || '', r.seen ? iso(r.seen) : 'لسه', r.minutes, r.done, r.score == null ? '' : Math.round(r.score * 100), r.came == null ? '' : Math.round(r.came * 100)].map(String)));
+  const lines = [['الكود', 'الطالب', 'المجموعة', 'المستوى', 'آخر دخول', 'دقايق مذاكرة آخر 30 يوم', 'دروس خلصها', 'متوسط الاختبارات %', 'الحضور %']]
+    .concat(f.rows.map(r => [r.p.code || '', r.p.name, name(r.p), r.p.level || '', r.seen ? iso(r.seen) : 'لسه', r.minutes, r.done, r.score == null ? '' : Math.round(r.score * 100), r.came == null ? '' : Math.round(r.came * 100)].map(String)));
   return '\ufeff' + lines.map(l => l.map(q).join(',')).join('\r\n');
 }
 
@@ -57,8 +86,7 @@ export function stats({ S, P, F, pupils, groupsOf, back, redraw }) {
     const groups = S().groups.filter(g => g.open && g.members.length), g = groups.find(x => x.id === on), ids = g ? g.members : pupils().map(p => p.id);
     const f = figures(S(), ids), file = id => F(id), where = p => groupsOf(p.id).filter(x => x.open).map(x => x.name).join('، ');
     const chip = (id, t, n) => h('button.chip', { type: 'button', 'aria-pressed': String(on === id), onclick: () => { on = id; redraw(); } }, nm(t), h('small', null, n));
-    const kpi = (ic, big, unit, t, sub, tone) => h('div.kpi', { cls: tone || '' }, h('span.kpi-i', null, icon(ic)), h('b', null, big, unit && h('small', null, ' ' + unit)), h('span', null, t), sub && h('em', null, sub));
-    const trend = f.before ? Math.round((f.week - f.before) / f.before * 100) : null, hours = m => m < 60 ? [m, 'دقيقة'] : [Math.round(m / 6) / 10, 'ساعة'];
+    const trend = f.before ? Math.round((f.week - f.before) / f.before * 100) : null;
     const top = Math.max(1, ...f.daily.map(d => d.minutes)), told = h('p.read', { 'aria-live': 'polite' }), rest = () => mount(told, 'آخر أسبوعين: ', h('b', null, mins(f.daily.reduce((a, d) => a + d.minutes, 0))), ` مذاكرة، و${W.student(f.daily.reduce((a, d) => Math.max(a, d.people), 0))} في أكتر يوم.`); rest();
     const say = d => mount(told, longDay(d.day), ': ', h('b', null, d.minutes ? mins(d.minutes) : 'مفيش مذاكرة'), d.people ? ` من ${W.student(d.people)}` : '');
     const save = () => { const a = h('a', { href: URL.createObjectURL(new Blob([sheetOf(f, where)], { type: 'text/csv;charset=utf-8' })), download: `GN-Plus-${g ? 'group' : 'students'}-${f.today}.csv` }); document.body.append(a); a.click(); a.remove(); toast('التقرير نزل. افتحه بـ Excel أو Google Sheets.'); };

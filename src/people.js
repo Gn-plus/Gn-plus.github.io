@@ -5,7 +5,7 @@ import { appNotice, appPanel } from './phone.js';
 import { calendar } from './calendar.js';
 import { bellPanel } from './remind.js';
 import { fingerNotice, fingerPanel } from './finger.js';
-import { DAYS, LANG, tile, tiles, when, clock, lessonsOn, nextLesson, dayWord, MARK, rate, strip, attendance, best, mistakes, ranked, zoom, passwordForm, passNotice, sign, kindOf, units, locked, isDone, byLevel, courseCard, inOrder, crest, newsList, untilText, weekHouses } from './shared.js';
+import { codeTag, DAYS, LANG, tile, tiles, when, clock, lessonsOn, nextLesson, dayWord, MARK, rate, strip, attendance, best, mistakes, ranked, zoom, passwordForm, passNotice, sign, kindOf, units, locked, isDone, byLevel, courseCard, inOrder, crest, newsList, untilText, weekHouses } from './shared.js';
 import { painting, hello, houses } from './street.js';
 import { weekOf, shift, dow, num } from './agenda.js';
 import { trainer, has, wordCard } from './words.js';
@@ -23,7 +23,7 @@ export const lookPanel = () => h('section.panel', null, h('h2', null, 'شكل ا
 /* glasses: the office is looking through this person's eyes, so there is nothing to press */
 export async function desk({ api, me, openFile, out, redraw, glasses }) {
   let H;
-  const load = async still => { const x = await limit(api.home(), 40000); if (still && !still()) return false; H = x; H.courses ||= []; H.news ||= []; H.events ||= []; H.days ||= []; H.show ||= { lessons: true, attendance: true, results: true }; H.courses.sort(byLevel); return true; };
+  const load = async still => { const x = await limit(api.home(), 40000); if (still && !still()) return false; H = x; H.courses ||= []; H.news ||= []; H.events ||= []; H.days ||= []; H.show ||= { lessons: true, attendance: true, results: true }; H.courses.sort(byLevel); if (H.me.kind === 'student' && H.me.code == null) H.me.code = await api.myCode().catch(() => null); return true; };
   await load();
   const pupil = H.me.kind === 'student', G = id => H.groups.find(g => g.id === id), C = id => H.courses.find(c => c.id === id), now = iso();
   const back = (r, t) => h('a.back', { href: '#' + r }, icon('back'), t);
@@ -186,7 +186,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
   }
 
   const account = () => [h('h1', null, 'حسابي'), h('div.duo', null,
-    h('div', null, h('section.panel', null, h('div.whois', null, avatar(H.me.name, 'big'), h('div', null, h('h2', null, H.me.name), h('p.under', null, nm(kind))), mine?.slug !== 'gn' && crest(mine)), kv([H.me.level && [pupil ? 'المستوى' : 'بتدرّس', H.me.level], H.groups.length > 0 && ['المجموعات', H.groups.map(g => g.name).join('، ')], H.balance != null && ['الحساب', +H.balance > 0 ? `باقي ${money(+H.balance)}` : 'خالص'], H.pay && ['مستحق ليك', money(+H.pay.left)]]), h('p.note', null, 'لو فيه حاجة غلط، كلم الإدارة تعدلها.'), !glasses && h('div.row', null, button('', [icon('out'), 'خروج'], out))), !glasses && lookPanel()),
+    h('div', null, h('section.panel', null, h('div.whois', null, avatar(H.me.name, 'big'), h('div', null, h('h2', null, H.me.name), h('p.under', null, nm(kind)), codeTag(H.me)), mine?.slug !== 'gn' && crest(mine)), kv([H.me.level && [pupil ? 'المستوى' : 'بتدرّس', H.me.level], H.groups.length > 0 && ['المجموعات', H.groups.map(g => g.name).join('، ')], H.balance != null && ['الحساب', +H.balance > 0 ? `باقي ${money(+H.balance)}` : 'خالص'], H.pay && ['مستحق ليك', money(+H.pay.left)]]), h('p.note', null, 'لو فيه حاجة غلط، كلم الإدارة تعدلها.'), !glasses && h('div.row', null, button('', [icon('out'), 'خروج'], out))), !glasses && lookPanel()),
     !glasses && h('div', null, calendarPanel(H.me.id, H.groups, redraw), bellPanel(api), fingerPanel(api, me), h('section.panel', null, h('h2', null, 'غيّر الباسورد'), passwordForm(api)), appPanel(api.demo)))];
   const cal = !pupil && calendar({ api, me, redraw, go, can: { mark: !glasses }, data: () => ({ events: H.events, groups: H.groups, academies: [...new Map(H.groups.filter(g => g.academy).map(g => [g.academy.id, g.academy])).values()] }) });
   const wordsPage = a => { if (!spoken().length) return gone(); if (a === 'speak') { if (!glasses && !words.busy) words.speak(); history.replaceState(null, '', '#words'); } return words.page(); };

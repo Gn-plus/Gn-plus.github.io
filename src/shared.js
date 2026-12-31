@@ -1,6 +1,6 @@
 /* Pieces used by the office, the instructors and the students alike. */
 import { inkOn } from './picture.js';
-import { h, draw, icon, iso, dayFrom, longDay, mins, mount, nm, say, plus, natural, link, W, pick, field, form, doer, button, toast, ago, count } from './ui.js';
+import { h, draw, icon, iso, dayFrom, longDay, mins, mount, nm, say, plus, natural, link, W, pick, field, form, doer, button, toast, ago, count, copy } from './ui.js';
 import { lessons, num, toMin } from './agenda.js';
 import LOGO from './logo.svg';
 
@@ -191,3 +191,6 @@ export function passwordForm(api) {
   if (!api.demo) f.append(h('p.hint', null, h('a', { href: '#forgot' }, 'مش فاكر الباسورد الحالي؟')));
   return f;
 }
+
+/* a student's own number: four digits, given by the database once (people.code), the same everywhere */
+export const codeTag = p => p?.code ? h('button.codetag', { type: 'button', title: 'انسخ الكود', 'aria-label': `كود الطالب ${p.code}، انسخه`, onclick: () => copy(p.code, 'الكود اتنسخ') }, h('small', null, 'كود الطالب'), h('b', { dir: 'ltr' }, p.code)) : null;

@@ -63,7 +63,8 @@ create table public.people (
   created_at timestamptz not null default now(),
   academy_id uuid not null default '00000000-0000-4000-8000-000000000001' references public.academies (id) on delete set default,
   seen_at timestamptz,                                               -- when this person was last here
-  forgot_at timestamptz                                              -- asked the office for a new password, and has no link yet
+  forgot_at timestamptz,                                             -- asked the office for a new password, and has no link yet
+  code text unique check (code ~ '^[0-9]{4}$')                       -- a student's own number (012), given by app.give_code()
 );
 create index on public.people (academy_id);
 
@@ -320,6 +321,30 @@ begin
   return new;
 end $$;
 create trigger keep_an_admin before update or delete on public.people for each row execute function app.keep_an_admin();
+
+-- a free number from 1000 to 9999
+create or replace function app.new_code() returns text
+language plpgsql volatile set search_path = '' as $$
+declare c text;
+begin
+  if (select count(*) from public.people where code is not null) >= 8900 then raise exception 'no codes left' using errcode = 'P0001'; end if;
+  loop
+    c := (1000 + floor(random() * 9000))::int::text;
+    exit when not exists (select 1 from public.people where code = c);
+  end loop;
+  return c;
+end $$;
+
+-- a student gets one when added, and keeps it for good
+create or replace function app.give_code() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'UPDATE' and old.code is not null then new.code := old.code; end if;
+  if new.kind = 'student' and new.code is null then new.code := app.new_code(); end if;
+  return new;
+end $$;
+create trigger give_code before insert or update on public.people for each row execute function app.give_code();
+
 
 create or replace function app.fill_session() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -962,3 +987,12 @@ alter default privileges in schema public revoke all on tables from anon, authen
 alter default privileges in schema public revoke all on sequences from anon, authenticated;
 alter default privileges in schema public revoke all on functions from anon, authenticated;
 alter default privileges revoke execute on functions from public;
+
+-- a student reads their own code (012)
+create or replace function public.my_code() returns text
+language sql stable security definer set search_path = '' as $$
+  select p.code from public.people p where p.user_id = (select auth.uid())
+$$;
+revoke execute on function app.new_code(), app.give_code() from public, anon, authenticated;
+revoke execute on function public.my_code() from public, anon;
+grant execute on function public.my_code() to authenticated;

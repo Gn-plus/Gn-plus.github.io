@@ -66,7 +66,7 @@ function wait() {
 /* the office puts on the glasses of one person: the same screens, but nothing can be changed */
 async function lookAs(p) {
   const only = () => no('انت بتتفرج بس. ارجع للإدارة عشان تعدّل.'), mine = ++run;
-  const v = await desk({ api: { ...api, home: () => api.peek(p.id), markDone: async () => only(), saveSession: async () => only(), put: async () => only(), del: async () => only(), many: async () => only(), track: async () => {} }, me: { id: p.id }, openFile, out: () => {}, redraw: () => draw(false), glasses: true });
+  const v = await desk({ api: { ...api, home: () => api.peek(p.id), myCode: async () => p.code || null, markDone: async () => only(), saveSession: async () => only(), put: async () => only(), del: async () => only(), many: async () => only(), track: async () => {} }, me: { id: p.id }, openFile, out: () => {}, redraw: () => draw(false), glasses: true });
   if (mine !== run) return;
   mask = { role: p.kind, id: p.id, name: p.name, academy: v.academy }; view = v; if (hash()) location.hash = ''; else draw(true);
 }

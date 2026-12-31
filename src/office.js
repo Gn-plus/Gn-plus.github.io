@@ -19,7 +19,8 @@ import { signs, byNeed, followRow } from './follow.js';
 import { certify, reportOn } from './paper.js';
 import { lookPanel } from './people.js';
 import { newNotice } from './fresh.js';
-import { stats } from './stats.js';
+import { stats, profileStats } from './stats.js';
+import { codeTag } from './shared.js';
 
 const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'], SIGN = 'Meneer Mahmoud Alaswany';
 
@@ -150,17 +151,17 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
     const tick = (id, yes) => { yes ? ticked.add(id) : ticked.delete(id); paint(); }, bar = h('div.stick.bulk');
     const paint = () => { const n = ticked.size, l = [...ticked].map(P); mount(bar, h('p', null, n ? `متحدد ${W.student(n)}` : 'علّم على الطلبة'), n > 0 && h('div.row', null, button('pri sm', 'غيّر النوع', () => setKind(l)), S.groups.some(g => g.open) && button('sm', 'ضيف لمجموعة', () => intoGroup(l)), button('sm', [icon('more'), 'أكتر'], () => actions(`متحدد ${W.student(n)}`, [S.courses.some(c => c.audience === 'groups') && ['book', 'افتح كورس', () => openCourse(l)], acc.batch(l).length > 0 && ['key', `ابعت لينكات الدخول (${acc.batch(l).length})`, () => acc.sendAll(acc.batch(l))], l.some(p => p.status !== 'active') && ['check', 'رجّع الحسابات', () => setStatus(l, 'active')], l.some(p => p.status === 'active') && ['lock', 'وقّف الحسابات', () => setStatus(l, 'paused'), 'bad']])))); };
     const fill = () => {
-      const q = find.trim().toLowerCase(), n = phoneOf(q), rows = here.filter(p => !q || p.name.toLowerCase().includes(q) || (n.length > 3 && p.phone?.includes(n)));
+      const q = find.trim().toLowerCase(), n = phoneOf(q), rows = here.filter(p => !q || p.name.toLowerCase().includes(q) || (n.length > 3 && p.phone?.includes(n)) || (p.code && /^\d{1,4}$/.test(n) && p.code.startsWith(n)));
       mount(list, rows.length ? rows.map(p => {
-        const r = rate(marksOf(p.id), p.id), o = owes(p.id), kind = A(p.academy_id), face = [avatar(p.name), h('span.grow', null, h('b', null, p.name), h('small', null, [!a && !kind.plain && kind.name, groupsOf(p.id).filter(g => g.open).map(g => g.name).join('، ') || 'من غير مجموعة'].filter(Boolean).map((x, i) => [i ? '، ' : '', nm(x)])))];
+        const r = rate(marksOf(p.id), p.id), o = owes(p.id), kind = A(p.academy_id), face = [avatar(p.name), h('span.grow', null, h('b', null, p.name, p.code && h('span.code', { 'aria-label': 'كود ' + p.code }, '#' + p.code)), h('small', null, [!a && !kind.plain && kind.name, groupsOf(p.id).filter(g => g.open).map(g => g.name).join('، ') || 'من غير مجموعة'].filter(Boolean).map((x, i) => [i ? '، ' : '', nm(x)])))];
         if (ticked) return h('li', null, h('label.item', null, h('input', { type: 'checkbox', checked: ticked.has(p.id), onchange: e => tick(p.id, e.target.checked) }), face));
         return h('li', null, h('a.item.person', { href: '#student/' + p.id }, face,
           h('span.lv', null, p.level), h('span.att', null, r.all ? `الحضور ${r.came} من ${r.all}` : ''), h('span.end', null, p.status !== 'active' ? tag(p.status === 'left' ? 'ساب الكورس' : 'موقوف', 'bad') : o > 0 ? tag(`باقي ${money(o)}`, 'wait') : !p.login ? tag('من غير حساب') : null)));
-      }) : h('li', null, h('p.pad', null, q ? 'مفيش حد بالاسم أو الرقم ده.' : 'مفيش طلبة هنا.')));
+      }) : h('li', null, h('p.pad', null, q ? 'مفيش حد بالاسم أو الرقم أو الكود ده.' : 'مفيش طلبة هنا.')));
     };
     fill(); if (ticked) paint();
     const chip = (slug, t, n) => h('a.chip', { href: '#' + to(slug, on), 'aria-current': (a?.slug || '') === slug ? 'true' : null }, t, h('small', null, n));
-    const search = field('دوّر', { type: 'search', sign: 'search', value: find, placeholder: 'اسم أو رقم', oninput: e => { find = e.target.value; fill(); } });
+    const search = field('دوّر', { type: 'search', sign: 'search', value: find, placeholder: 'اسم أو موبايل أو كود', oninput: e => { find = e.target.value; fill(); } });
     const show = field('اعرض', { tag: 'select', options: [['', 'الكل'], ...S.groups.filter(g => g.open).sort(az).map(g => [g.id, g.name]), ['none', 'من غير مجموعة'], ['off', 'من غير حساب دخول'], ['quiet', 'مدخلوش من أسبوعين'], ['debt', 'عليهم فلوس'], ['stopped', 'موقوفين أو سابوا']], value: on, onchange: e => go(to(a?.slug, e.target.value)) });
     return [h('div.head', null, h('h1', null, 'الطلبة'), button('pri', [icon('plus'), 'ضيف طالب'], () => editPerson('student', null, G(on) ? [on] : [], a?.id)), !all.length && h('a.btn', { href: '#import' }, icon('sheet'), 'استورد من Excel')),
       !all.length ? empty('لسه مفيش طلبة. ابعت لينك التسجيل من «الحسابات»، أو ضيفهم هنا، أو استورد الشيت بتاعك مرة واحدة.') : [
@@ -257,7 +258,8 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
   function student(id) {
     const p = P(id); if (!p) return gone();
     const gs = groupsOf(id), marks = marksOf(id), r = rate(marks, id), o = owes(id), st = S.study.filter(s => s.person_id === id).sort((a, b) => b.last_at.localeCompare(a.last_at)), wrong = mistakes(st), cs = coursesOf(id);
-    return [back('students', 'الطلبة'), h('div.hero', null, avatar(p.name, 'big'), h('div.grow', null, h('h1', null, p.name), h('p.under', null, gs.length ? gs.map((g, i) => [i ? '، ' : '', h('a', { href: '#group/' + g.id }, nm(g.name))]) : 'من غير مجموعة'), p.status !== 'active' && tag('الحساب موقوف', 'bad')), crest(A(p.academy_id))), contact(p),
+    return [back('students', 'الطلبة'), h('div.hero', null, avatar(p.name, 'big'), h('div.grow', null, h('h1', null, p.name), codeTag(p), h('p.under', null, gs.length ? gs.map((g, i) => [i ? '، ' : '', h('a', { href: '#group/' + g.id }, nm(g.name))]) : 'من غير مجموعة'), p.status !== 'active' && tag('الحساب موقوف', 'bad')), crest(A(p.academy_id))), contact(p),
+      profileStats(S, p, [...new Set(gs.filter(g => g.open).flatMap(g => g.members))]),
       h('div.duo', null,
         h('div', null, h('section.panel', null, h('h2', null, 'البيانات'), facts(p)),
           h('section.panel', null, h('h2', null, 'الحضور'), r.all ? [h('p', null, `الحضور ${r.came} من ${r.all}`), strip(marks.slice(-24).map(s => [s.day, s.att[id]]))] : h('p', null, 'لسه مفيش حصص متسجلة.')),
@@ -457,7 +459,7 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
       { r: 'groups', t: 'المجموعات', i: 'wall', side: true }, { r: 'follow', t: 'المتابعة', i: 'follow', side: true }, { r: 'stats', t: 'الإحصائيات', i: 'chart', side: true }, { r: 'instructors', t: 'الانستراكتورز', i: 'teacher', side: true }, { r: 'accounts', t: 'الحسابات', i: 'key', n: S.requests.length + acc.stuck().length, side: true }, { r: 'money', t: 'الفلوس', i: 'wallet', side: true }, { r: 'settings', t: 'التحكم', i: 'gear', side: true }];
   /* everything the box above can find; what is done often comes first */
   const index = () => [...nav().map(x => ({ t: x.t, i: x.i, to: x.r, top: true })), ['people', 'ضيف طالب', () => editPerson('student')], ['wall', 'مجموعة جديدة', () => editGroup()], ['calendar', 'ميعاد جديد', () => cal.edit({ day: iso() })], ['horn', 'نزّل إعلان', () => writeNews()]].map(x => Array.isArray(x) ? { t: x[1], i: x[0], run: x[2], top: true } : x)
-    .concat(S.people.filter(p => p.kind !== 'admin').map(p => ({ t: p.name, s: p.kind === 'student' ? groupsOf(p.id).map(g => g.name).join('، ') || 'طالب من غير مجموعة' : 'انستراكتور', k: `${p.phone || ''} ${(p.phone || '').replace(/^20/, '0')} ${p.level}`, face: avatar(p.name), to: `${p.kind}/${p.id}` })),
+    .concat(S.people.filter(p => p.kind !== 'admin').map(p => ({ t: p.name, s: p.kind === 'student' ? groupsOf(p.id).map(g => g.name).join('، ') || 'طالب من غير مجموعة' : 'انستراكتور', k: `${p.phone || ''} ${(p.phone || '').replace(/^20/, '0')} ${p.level} ${p.code || ''}`, face: avatar(p.name), to: `${p.kind}/${p.id}` })),
       S.groups.map(g => ({ t: g.name, s: `مجموعة، ${when(g.slots)}`, k: `${g.level} ${P(g.instructor_id)?.name || ''}`, face: tile(g.level), to: 'group/' + g.id })), S.courses.map(c => ({ t: c.title, s: 'كورس', k: `${LANG[c.lang]} ${c.level}`, face: tile(c.level), to: 'course/' + c.id })), S.files.map(f => ({ t: f.title, s: [S.courses.find(c => c.id === f.course_id)?.title, kindOf(f)].filter(Boolean).join('، '), k: f.name, face: sign(f), to: 'file/' + f.id })));
   return {
     me: 'settings', nav, index,

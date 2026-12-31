@@ -4,12 +4,12 @@ import { rmSync } from 'node:fs';
 globalThis.window = globalThis; globalThis.matchMedia = () => ({ matches: false, addEventListener() {} }); globalThis.document = { documentElement: { dataset: {} }, createElement: () => ({ content: {} }) }; globalThis.localStorage = { getItem: () => null, setItem() {} };
 const out = new URL('./.stats.mjs', import.meta.url).pathname;
 await build({ entryPoints: [new URL('../src/stats.js', import.meta.url).pathname], outfile: out, bundle: true, format: 'esm', loader: { '.svg': 'text', '.txt': 'text' }, logLevel: 'error' });
-const { figures, sheetOf } = await import(out); rmSync(out);
+const { figures, sheetOf, standing } = await import(out); rmSync(out);
 let n = 0, bad = 0; const check = (what, ok, more = '') => { n++; if (!ok) { bad++; console.log('FAIL', what, more); } };
 const day = k => { const d = new Date(); d.setHours(12); d.setDate(d.getDate() + k); return d.toISOString().slice(0, 10); }, hour = 36e5;
 const S = {
   people: [
-    { id: 'a', name: 'Amal, "A"', kind: 'student', status: 'active', seen_at: new Date(Date.now() - hour).toISOString(), level: 'A1' },
+    { id: 'a', code: '4821', name: 'Amal, "A"', kind: 'student', status: 'active', seen_at: new Date(Date.now() - hour).toISOString(), level: 'A1' },
     { id: 'b', name: 'Bassem', kind: 'student', status: 'active', seen_at: new Date(Date.now() - 10 * 24 * hour).toISOString() },
     { id: 'c', name: 'Camilia', kind: 'student', status: 'active', seen_at: null },
     { id: 'd', name: 'Dina', kind: 'student', status: 'left', seen_at: null },
@@ -40,4 +40,12 @@ const csv = sheetOf(f, p => p.id === 'a' ? 'هولندي مسائي' : '');
 check('the sheet: a header and a line per student', csv.startsWith('\ufeff') && csv.split('\r\n').length === 5);
 check('the sheet: a name with a comma and quotes stays one cell', csv.includes('"Amal, ""A"""'));
 check('the sheet: minutes, results, attendance', csv.split('\r\n')[1].endsWith(',50,1,80,50'), csv.split('\r\n')[1]);
+check('the sheet: the code first', csv.split('\r\n')[1].startsWith('4821,'), csv.split('\r\n')[1]);
+const me = standing(S, 'a', ['a', 'b', 'c']);
+check('one student: study this week, this month, lessons', me.week === 30 && me.month === 50 && me.done === 1 && me.opened === 2, JSON.stringify([me.week, me.month, me.done, me.opened]));
+check('one student: days in a row, today included', me.streak === 2, me.streak);
+check('one student: first in study among the group', me.place === 1 && me.of === 3, [me.place, me.of]);
+check('one student: the group\'s quiz average without them', Math.abs(me.peers - .4) < 1e-9 && Math.abs(me.score - .8) < 1e-9, [me.peers, me.score]);
+check('one student: attendance', me.came === .5, me.came);
+check('alone, no place', standing(S, 'b', ['b']).place === 0);
 console.log(`${n - bad} of ${n} statistics checks passed`); if (bad) process.exit(1);

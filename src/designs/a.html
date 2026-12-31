@@ -48,7 +48,7 @@ h2{font-size:18px;font-weight:700}
 .go .pic{position:relative;aspect-ratio:16/8.4;overflow:hidden}
 .go .pic::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(10,20,50,.55),transparent 55%)}
 .go .play{position:absolute;z-index:2;inset-inline-start:16px;bottom:14px;width:54px;height:54px;border-radius:50%;background:#fff;color:var(--brand);display:grid;place-items:center;box-shadow:0 10px 24px -6px rgba(0,0,0,.4)}
-.go .play .i{width:22px;height:22px;margin-inline-start:-3px;transform:scaleX(-1)}
+.go .play .i{width:22px;height:22px;margin-inline-start:-3px}
 .go .on{position:absolute;z-index:2;inset-inline-end:14px;bottom:16px;color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
 .go .txt{padding:16px 18px 18px;display:grid;gap:10px}
 .go .kicker{font-size:12.5px;font-weight:700;color:var(--acc);letter-spacing:.02em}
@@ -208,8 +208,8 @@ function home() {
   return `<div class="app">${side(0, 'home')}<div>${topbar()}<main>
   <div class="hello"><div><div class="date">الخميس، 31 ديسمبر</div><h1>صباح الخير يا ${D.me.name}</h1><p class="sub">فاضلك 7 دقايق وتكمّل هدف النهارده.</p></div></div>
   <div class="home-grid"><div>
-   <a class="go card" href="#course"><div class="pic">${cover(c.key, c.c[0], c.c[1], c.c[2])}<span class="play">${ic('play')}</span><span class="on">${ic('clock')}${D.cont.left} وتخلص</span></div>
-    <div class="txt"><span class="kicker">كمّل من مكان ما وقفت</span><h3>${D.cont.lesson}</h3><span class="sub">${D.cont.course}، ${D.cont.unit}، ${D.cont.kind}</span><div class="bar"><i style="width:${D.cont.pct}%"></i></div><div class="meta"><span>وصلت ${D.cont.pct}%</span><span>درس 4 من 7</span></div><div><a class="btn pri" href="#course">${ic('play')}كمّل الدرس</a></div></div></a>
+   <div class="go card"><div class="pic">${cover(c.key, c.c[0], c.c[1], c.c[2])}<span class="play">${ic('play')}</span><span class="on">${ic('clock')}${D.cont.left} وتخلص</span></div>
+    <div class="txt"><span class="kicker">كمّل من مكان ما وقفت</span><h3>${D.cont.lesson}</h3><span class="sub">${D.cont.course}، ${D.cont.unit}، ${D.cont.kind}</span><div class="bar"><i style="width:${D.cont.pct}%"></i></div><div class="meta"><span>وصلت ${D.cont.pct}%</span><span>درس 4 من 7</span></div><div><a class="btn pri" href="#course">${ic('play')}كمّل الدرس</a></div></div></div>
    <div class="chips">
     <div class="card mini flame"><span class="ico">${ic('flame')}</span><b>${D.me.streak} يوم</b><span>ورا بعض بتذاكر</span></div>
     <div class="card mini goal"><span class="ico">${ic('target')}</span><b>${D.me.goal[0]}/${D.me.goal[1]}</b><span>دقيقة هدف النهارده</span></div>

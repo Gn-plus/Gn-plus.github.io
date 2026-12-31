@@ -165,7 +165,7 @@ h2{font-size:18px}
 </head>
 <body>
 <div id="root"></div>
-<script src="shared.js?v=5"></script>
+<script src="shared.js?v=6"></script>
 <script>
 const NAVS = [['home', 'الطريق'], ['book', 'الكورسات'], ['words', 'الكلمات'], ['trophy', 'الترتيب'], ['user', 'حسابي']];
 const NAVO = [['home', 'النهارده'], ['cal', 'التقويم'], ['users', 'الطلبة'], ['book', 'الكورسات'], ['chart', 'الإحصائيات']];
@@ -188,7 +188,7 @@ function home() {
   <div class="unitban"><div><small>هولندي A1، التيمة 3</small><h2>${u.t}</h2></div><a class="btn" href="#course">${ic('book')}الدليل</a></div>
   <div class="path">${nodes.map((n, k) => `<div style="transform:translateX(${X[k]}px)"><a class="node ${n.s === 'done' ? 'done' : n.s === 'now' ? 'now' : 'lock'}" href="#">${n.s === 'done' ? ic('check') : n.s === 'now' ? ic(n.k) : ic(n.k)}${n.s === 'now' ? `<span class="bubble"><b>${n.t}</b><span class="sub">${KIND[n.k]}، ${n.m}</span><span class="btn or">ابدأ +20 ${ic('bolt')}</span></span>` : ''}</a></div>`).join('')}
    <div style="transform:translateX(56px)"><span class="node chest">${ic('trophy')}</span></div>
-   <span class="deco" style="top:40px;left:0"><svg viewBox="0 0 320 180">${ART.mill('#F2C9A8')}</svg></span><span class="deco" style="bottom:120px;right:0"><svg viewBox="0 0 320 180">${ART.canal('#F2C9A8')}</svg></span></div>
+   <span class="deco" style="top:40px;left:0"><svg viewBox="0 0 320 180" style="direction:ltr">${ART.mill('#F2C9A8')}</svg></span><span class="deco" style="bottom:120px;right:0"><svg viewBox="0 0 320 180" style="direction:ltr">${ART.canal('#F2C9A8')}</svg></span></div>
   <div class="unitban lock"><div><small>التيمة 4</small><h2>Thema 4: Eten en drinken</h2></div>${ic('lock')}</div>
   <div class="mobile-only" style="display:grid;gap:18px">${live()}${quests()}${word()}</div>
   </main>${dock(0)}</div><aside class="rail"><div class="row" style="justify-content:flex-end;gap:8px">${stats()}</div>${goal()}${live()}${quests()}${board()}${word()}</aside></div>`;

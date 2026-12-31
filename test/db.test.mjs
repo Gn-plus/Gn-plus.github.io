@@ -113,6 +113,7 @@ const ghost = (await db.query("insert into people(name) values ('راحت') retu
 await db.query('update people set forgot_at=null'); await db.query('delete from fingers');
 
 /* ---- what an instructor and a student see ---- */
+await yes('sara', 'a file is for reading only unless the office says so', 'select home() h', [], r => r[0].h.files.length > 0 && r[0].h.files.every(f => f.free === false)); await no('sara', 'set a file free', 'update files set free = true returning id');
 const hs = (await yes('sara', 'home', 'select home() h', [], r => r[0].h.groups.length === 1))[0].h;
 check('student files', hs.files.map(f => f.title).sort().join() === 'a1,all,c-a1,c-all', hs.files.map(f => f.title)); check('student courses', hs.courses.map(c => c.title).sort().join() === 'a1,all' && hs.courses[0].units[0].t === 'Thema 1', hs.courses.map(c => c.title)); check('a file knows its place', hs.files.find(f => f.title === 'c-a1').course_id === C.a1 && hs.files.find(f => f.title === 'c-a1').unit === 'u1'); check('student is not told what is for instructors', !hs.files.some(f => f.staff) && !hs.courses.some(c => c.staff)); check('student sees no money, notes or numbers', !/1500|secret|20100000|rate|phone/.test(JSON.stringify(hs)));
 check('student sees no classmates', !JSON.stringify(hs).includes('ندى') && !('members' in hs.groups[0])); check('student sees the instructor', hs.groups[0].instructor === 'ريهام');

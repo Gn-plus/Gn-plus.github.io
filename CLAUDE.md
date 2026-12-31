@@ -23,7 +23,7 @@ Owner: Mahmoud (not a developer; speaks Egyptian Arabic; works from his phone). 
 - `finger.js` the fingerprint (a passkey) on the own device: signing in, and a new password for who forgot it. The server's half is in `db/accounts.js`.
 - `picture.js` makes a logo ready. `crest()` in `shared.js` draws the sign of an academy.
 - `office.js` admin · `library.js` courses, units, files, bulk upload · `intake.js` zips, folders, titles, which unit · `accounts.js` kinds of accounts, requests and sign-in links. They share the context `X`.
-- `people.js` instructors and students · `lesson.js` + `viewer.js` HTML lessons, played at another address by `stage.txt` (see Lessons) · `player.js` sound, video, pictures, YouTube, Drive · `sheet.js` Excel/CSV import.
+- `people.js` instructors and students · `lesson.js` + `viewer.js` HTML lessons, played at another address by `stage.txt` (see Lessons) · `player.js` sound, video, pictures, PDF, YouTube, Drive · `sheet.js` Excel/CSV import.
 - `api.js` the only file that talks to Supabase · `demo.js` same functions, made-up people · `shared.js`, `ui.js` building blocks.
 - The first GN+ lesson, published in the open before the platform existed, stays at the old address: `gn-a1-a2/` in `Mahmoudsparrow1/mahmoudsparrow1.github.io`.
 
@@ -49,6 +49,8 @@ The names and logos of real academies are in the live database only. In this rep
 A course has units (`units`, a list of `{id, t}` in order) and files (`files.course_id`, `files.unit`, `files.pos`). A file without a course still works on its own.
 Who may open it: `courses.audience` is `all`, `groups` (with `course_groups` and `courses.academies`) or `staff`; `course_people` opens it for one student, with or without a last day. A new course is closed until somebody gets it. Inside a course a file is `all` (everybody in the course) or `staff`; both have to allow it: `app.sees_course()` and `app.sees()`.
 A unit may carry `on`, the day it opens for students ("مواعيد الفتح" on the page of a course). `app.may()` keeps its files shut until then, `app.begun()` is the rule; instructors see them already.
+**A PDF is read inside the platform** (`012`): `reader.js` draws it page by page with pdf.js, in a file of its own (`assets/reader.js`, `assets/reader.work.js`) that only loads when a PDF is opened and is not part of the shell. It fetches parts of the file with the person's own pass (`api.part`), never through a signed address. Over every page stands the name and number of who reads; the office reads it clean. `files.free` says whether students may keep a copy: no, unless the office says yes on the page of the file. This keeps honest people honest and names whoever leaks a photo; it is not a lock (`gn_read` still lets whoever may read a file fetch it), so never promise that.
+
 **Written courses** (`011`): a lesson can be data instead of an uploaded page. It stands in `lessons`, its file has a `path` that begins with `gn/` (nothing is in storage), `lesson()` hands it out and `src/les.txt` draws it, through `built.js`: one look for every course, a change there changes them all. They are written with `app.put_unit()` and `app.put_exam()`, only through the connector. The index, the format and the rules are in `tools/COURSE.md`; `tools/course.mjs` checks one. A written course starts closed: only the owner opens it. Never put its content in this repository.
 "Finished" is `study.finished`: a tick by the student, the end of a sound or video, or a lesson that reports `pct: 1`.
 

@@ -105,6 +105,8 @@ async function storage(req, res, url, c, raw, body) {
   }
   if (p === 'list/files') return send(res, 200, (await run(c, t => t.query("select name from storage.objects where bucket_id='files'"))).rows);
   const n = p.replace(/^(authenticated\/)?files\//, '');
+  const part = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range || '');
+  if (req.method === 'GET' && part && await visible(n)) { const b = blobs.get(n), d = b.data.subarray(+part[1], +part[2] + 1); res.writeHead(206, { ...CORS, 'content-type': b.type, 'content-range': `bytes ${part[1]}-${+part[1] + d.length - 1}/${b.data.length}` }); return res.end(d); }
   if (req.method === 'GET') return await visible(n) ? out(n, null) : err(400, 'Object not found');
   if (req.method === 'DELETE') { const gone = (await run(c, t => t.query("delete from storage.objects where bucket_id='files' and name = any($1) returning name", [body.prefixes]))).rows; gone.forEach(x => blobs.delete(x.name)); return send(res, 200, gone); }
   if (!/^[\w!\-.*'()& $@=;:+,?/]+$/.test(n)) return err(400, 'Invalid key: ' + n);

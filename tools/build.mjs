@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /* npm install && npm run build
-   src/ -> assets/ and index.html. Commit the result: GitHub Pages serves it as it is. */
+   src/ -> assets/ and index.html. Commit the result: GitHub Pages serves it as it is.
+   node tools/build.mjs --preview   the same into preview/: a copy to try at https://gn-plus.github.io/preview/ before it goes live.
+   It works on the real database, with the real accounts, but takes no part in the app on the phone (no sw.js, no manifest). */
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
@@ -9,23 +11,33 @@ import QR from 'qrcode';
 /* where the platform lives: the code for the camera carries this address. What else changes after a move is in CLAUDE.md */
 const SITE = 'https://gn-plus.github.io/';
 
-const at = p => new URL('../' + p, import.meta.url), path = p => at(p).pathname;
-mkdirSync(at('assets/fonts'), { recursive: true });
+const TRY = process.argv.includes('--preview'), OUT = TRY ? 'preview/' : '';
+const at = p => new URL('../' + p, import.meta.url), path = p => at(p).pathname, to = p => at(OUT + p), toPath = p => to(p).pathname;
+mkdirSync(to('assets/fonts'), { recursive: true });
 for (const f of ['el-messiri', 'readex-pro']) for (const s of ['arabic', 'latin'])
-  copyFileSync(at(`node_modules/@fontsource-variable/${f}/files/${f}-${s}-wght-normal.woff2`), at(`assets/fonts/${f}-${s}.woff2`));
+  copyFileSync(at(`node_modules/@fontsource-variable/${f}/files/${f}-${s}-wght-normal.woff2`), to(`assets/fonts/${f}-${s}.woff2`));
+if (TRY) { for (const f of ['icon.svg', 'icon-180.png', 'icon-192.png', 'badge.png']) copyFileSync(at('assets/' + f), to('assets/' + f)); copyFileSync(at('config.js'), to('config.js')); }
 
-await build({ entryPoints: [path('src/main.js')], outfile: path('assets/app.js'), bundle: true, minify: true, format: 'esm', target: ['es2021', 'safari15'], charset: 'utf8', legalComments: 'none', loader: { '.svg': 'text', '.txt': 'text' } });
-await build({ entryPoints: [path('src/early.js')], outfile: path('assets/early.js'), minify: true, target: ['es2021', 'safari15'], legalComments: 'none' });      // before the first paint
-await build({ stdin: { contents: ['style', 'tableau'].map(f => readFileSync(at(`src/${f}.css`), 'utf8')).join('\n'), loader: 'css' }, outfile: path('assets/style.css'), minify: true, target: ['safari15'] });
+await build({ entryPoints: [path('src/main.js')], outfile: toPath('assets/app.js'), bundle: true, minify: true, format: 'esm', target: ['es2021', 'safari15'], charset: 'utf8', legalComments: 'none', loader: { '.svg': 'text', '.txt': 'text' } });
+await build({ entryPoints: [path('src/early.js')], outfile: toPath('assets/early.js'), minify: true, target: ['es2021', 'safari15'], legalComments: 'none' });      // before the first paint
+await build({ stdin: { contents: ['style', 'tableau'].map(f => readFileSync(at(`src/${f}.css`), 'utf8')).join('\n'), loader: 'css' }, outfile: toPath('assets/style.css'), minify: true, target: ['safari15'] });
 
 /* a new name for every version, so phones never mix an old file with a new one */
-const tag = f => createHash('sha256').update(readFileSync(at(f))).digest('hex').slice(0, 8);
+const tag = f => createHash('sha256').update(readFileSync(to(f))).digest('hex').slice(0, 8);
 /* what this page may load, and from where: code only from here, data only from our database. Whatever somebody manages to
    smuggle into it stays a text, and nothing it knows can be sent anywhere else. Outside pages only where lessons are played */
 const conf = readFileSync(at('config.js'), 'utf8'), base = /url: '(https:\/\/[^/']+)/.exec(conf)[1], stage = /stage: '(https:\/\/[^/']+)/.exec(conf)[1];
 const CSP = ["default-src 'none'", "script-src 'self'", "style-src 'self'", "font-src 'self'", `img-src 'self' data: blob: ${base}`, `media-src 'self' blob: ${base}`, `connect-src 'self' ${base}`,
   `frame-src ${stage} https://www.youtube-nocookie.com https://drive.google.com`, "manifest-src 'self'", "worker-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'none'"].join('; ');
-const named = f => `${f}?v=${tag(f)}`, page = readFileSync(at('src/index.html'), 'utf8').replace('{{csp}}', CSP).replace(/\{\{([^}]+)\}\}/g, (_, f) => named(f));
+const named = f => `${f}?v=${tag(f)}`;
+let page = readFileSync(at('src/index.html'), 'utf8').replace('{{csp}}', CSP).replace(/\{\{([^}]+)\}\}/g, (_, f) => named(f));
+if (TRY) {                                                              // the copy to try says so, and leads back
+  page = page.replace(/<link rel="manifest"[^>]*>\n/, '').replace('<title>GN+‎</title>', '<title>GN+‎ تجربة</title>')
+    .replace('<body>\n', '<body>\n<aside class="demo trial" aria-label="نسخة تجربة"><span>دي نسخة التجربة للتحسين الجديد، على نفس حسابك وبياناتك.</span><a href="../">ارجع للمنصة</a></aside>\n');
+  writeFileSync(to('index.html'), page);
+  console.log('preview', (readFileSync(to('assets/app.js')).length / 1024).toFixed(0), 'KB');
+  process.exit(0);
+}
 writeFileSync(at('index.html'), page);
 writeFileSync(at('assets/qr.svg'), await QR.toString(SITE + '#app', { type: 'svg', errorCorrectionLevel: 'M', margin: 2, color: { dark: '#0F2350', light: '#ffffff' } }));
 

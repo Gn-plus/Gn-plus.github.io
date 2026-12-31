@@ -9,6 +9,9 @@ import { DAYS, LANG, tile, tiles, when, clock, lessonsOn, nextLesson, dayWord, M
 import { painting, hello, houses } from './street.js';
 import { weekOf, shift, dow, num } from './agenda.js';
 import { trainer, has, wordCard } from './words.js';
+import { canHear } from './spreek.js';
+import { calendarLine, calendarPanel } from './ical.js';
+import { shelved, arrange } from './shelf.js';
 import { signs, byNeed, followRow } from './follow.js';
 import { chosen, choose } from './theme.js';
 import { cheer } from './cheer.js';
@@ -54,7 +57,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
     const box = h('div'), fill = () => {
       const q = find.trim().toLowerCase();
       if (q) { const l = H.files.filter(f => (f.title + ' ' + (C(f.course_id)?.title || '') + ' ' + (C(f.course_id)?.units.find(u => u.id === f.unit)?.t || '')).toLowerCase().includes(q)); mount(box, l.length ? h('ul.list', null, l.map(f => row(f, C(f.course_id)?.title))) : h('p.empty', null, 'مفيش ملف بالاسم ده.')); return; }
-      mount(box, H.courses.length > 0 && h('ul.courses', null, H.courses.map(card)), loose().length > 0 && h('section', null, H.courses.length > 0 && h('h2', null, 'ملفات تانية'), h('ul.list', null, loose().map(f => row(f)))));
+      mount(box, H.courses.length > 0 && (glasses ? h('ul.courses', null, H.courses.map(card)) : shelved(H.me.id, H.courses, card, redraw)), loose().length > 0 && h('section', null, H.courses.length > 0 && h('h2', null, 'ملفات تانية'), h('ul.list', null, loose().map(f => row(f)))));
     };
     fill();
     return [h('h1', null, 'الكورسات'), !H.files.length && !H.courses.length ? empty(pupil ? 'لسه مفيش كورسات مفتوحة ليك. أول ما الإدارة تفتح كورس هيظهر هنا.' : 'لسه مفيش كورسات لمجموعاتك.') : [H.files.length > 8 && field('دوّر', { type: 'search', sign: 'search', value: find, placeholder: 'اسم الدرس أو الوحدة', oninput: e => { find = e.target.value; fill(); } }), box]];
@@ -106,11 +109,11 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
       H.balance > 0 && h('div.notice', null, icon('wallet'), h('p.grow', null, `باقي ${money(+H.balance)} من حساب الكورس.`)),
       h('div.sides', null, h('div', null,
         !H.show.lessons ? null : !H.groups.length ? h('p.empty', null, 'لسه متحطتش في مجموعة. أول ما الإدارة تضيفك هتلاقي مواعيدك هنا.') :
-          next.length ? next.slice(0, 3).map(ticket) : h('section.next.more', null, h('div.stub', null, h('b', null, H.groups[0].level)), h('div.what', null, h('div.grow', null, h('h2', null, nm(H.groups[0].name)), h('p', null, 'المواعيد لسه متحددتش.')), zoom(H.groups[0]))),
+          next.length ? [next.slice(0, 3).map(ticket), !glasses && calendarLine(H.me.id, H.groups, redraw)] : h('section.next.more', null, h('div.stub', null, h('b', null, H.groups[0].level)), h('div.what', null, h('div.grow', null, h('h2', null, nm(H.groups[0].name)), h('p', null, 'المواعيد لسه متحددتش.')), zoom(H.groups[0]))),
         last && h('section', null, h('h2', null, 'كمّل من مكان ما وقفت'), h('button.resume', { type: 'button', onclick: () => openFile(last) }, sign(last), h('span.grow', null, h('b', null, nm(last.title)), h('small', null, [C(last.course_id)?.title, state(last)].filter(Boolean).map((x, i) => [i ? '، ' : '', nm(x)])), last.study.pct > 0 && houses(last.study.pct * 8, 8, `تقدمك في الدرس ${Math.round(last.study.pct * 100)}%`)), h('span.btn.pri', null, 'كمّل'))),
-        H.courses.length > 0 && h('section', null, h('h2', null, 'كورساتك'), h('ul.courses', null, H.courses.slice(0, 6).map(card))),
+        H.courses.length > 0 && h('section', null, h('h2', null, 'كورساتك'), h('ul.courses', null, (glasses ? H.courses : arrange(H.me.id, H.courses).shown).slice(0, 6).map(card))),
         news.length > 0 && h('section', null, h('h2', null, 'نزل جديد'), h('ul.list', null, news.map(f => row(f, C(f.course_id)?.title))))),
-      h('div', null, learns && h('section', null, h('h2', null, 'كلمة اليوم'), wordCard(words.today(), !glasses && h('a.btn.pri.sm', { href: '#words' }, 'اختبر نفسك'))),
+      h('div', null, learns && h('section', null, h('h2', null, 'كلمة اليوم'), wordCard(words.today(), !glasses && [h('a.btn.pri.sm', { href: '#words' }, 'اختبر نفسك'), canHear && h('a.btn.sm', { href: '#words/speak' }, icon('mic'), 'اتكلم')])),
         H.show.attendance && marks.length > 0 && h('section.panel', null, h('div.head', null, h('h2', null, 'حضورك'), h('a.btn.sm', { href: '#progress' }, 'التفاصيل')), h('p', null, `حضرت ${marks.filter(m => m.mark !== 'a').length} من ${marks.length}`), strip(marks.slice(-14).map(m => [m.day, m.mark])))))] };
   }
   /* five weeks as a wall: a day with study gets a painted tile */
@@ -150,7 +153,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
         h('div.duo', null, h('section', null, h('h2', null, today.length ? `${W.session(today.length)} النهارده` : 'مفيش حصص النهارده'),
           today.length > 0 ? h('ul.list', null, today.map(({ g, t }) => h('li.today', null, tile(g.level), h('span.grow', null, h('b', null, nm(g.name)), h('small', null, clock(t))), h('span.row', null, zoom(g),
             held(g, now) ? h('a.tag.good', { href: `#mark/${g.id}/${now}` }, 'الحضور اتسجل') : h('a.btn.pri', { href: `#mark/${g.id}/${now}` }, 'سجّل الحضور')))))
-            : next && h('p', null, 'الجاية ', nm(next[0].name), `، ${dayWord(next[1].day)} ${clock(next[1].t)}.`)),
+            : next && h('p', null, 'الجاية ', nm(next[0].name), `، ${dayWord(next[1].day)} ${clock(next[1].t)}.`), !glasses && calendarLine(H.me.id, H.groups, redraw)),
         gaps.length > 0 && h('section', null, h('h2', null, 'حصص ناقصها الحضور'), h('ul.list', null, gaps.map(({ g, day, t }) => h('li', null, h('a.item', { href: `#mark/${g.id}/${day}` }, h('span.grow', null, h('b', null, nm(g.name)), h('small', null, `${longDay(day)} ${clock(t)}`)), icon('next')))))),
         call.length > 0 && h('section', null, h('h2', null, 'محتاجين متابعة'), h('ul.list', null, call.slice(0, 5).map(x => followRow(x, `#group/${x.g.id}`))))),
         h('section', null, h('h2', null, 'مجموعاتك'), tiles(H.groups, g => W.student(g.members.length)))],
@@ -184,9 +187,9 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
 
   const account = () => [h('h1', null, 'حسابي'), h('div.duo', null,
     h('div', null, h('section.panel', null, h('div.whois', null, avatar(H.me.name, 'big'), h('div', null, h('h2', null, H.me.name), h('p.under', null, nm(kind))), mine?.slug !== 'gn' && crest(mine)), kv([H.me.level && [pupil ? 'المستوى' : 'بتدرّس', H.me.level], H.groups.length > 0 && ['المجموعات', H.groups.map(g => g.name).join('، ')], H.balance != null && ['الحساب', +H.balance > 0 ? `باقي ${money(+H.balance)}` : 'خالص'], H.pay && ['مستحق ليك', money(+H.pay.left)]]), h('p.note', null, 'لو فيه حاجة غلط، كلم الإدارة تعدلها.'), !glasses && h('div.row', null, button('', [icon('out'), 'خروج'], out))), !glasses && lookPanel()),
-    !glasses && h('div', null, bellPanel(api), fingerPanel(api, me), h('section.panel', null, h('h2', null, 'غيّر الباسورد'), passwordForm(api)), appPanel(api.demo)))];
+    !glasses && h('div', null, calendarPanel(H.me.id, H.groups, redraw), bellPanel(api), fingerPanel(api, me), h('section.panel', null, h('h2', null, 'غيّر الباسورد'), passwordForm(api)), appPanel(api.demo)))];
   const cal = !pupil && calendar({ api, me, redraw, go, can: { mark: !glasses }, data: () => ({ events: H.events, groups: H.groups, academies: [...new Map(H.groups.filter(g => g.academy).map(g => [g.academy.id, g.academy])).values()] }) });
-  const wordsPage = () => spoken().length ? words.page() : gone();
+  const wordsPage = a => { if (!spoken().length) return gone(); if (a === 'speak') { if (!glasses && !words.busy) words.speak(); history.replaceState(null, '', '#words'); } return words.page(); };
 
   const PAGES = pupil ? { '': studentHome, calendar: studentHome, library, files: library, course, words: wordsPage, progress: progressPage, attendance: progressPage, account } : { '': teacherHome, calendar: cal.page, groups, group, mark, library, files: library, course, account };
   const UNDER = { group: 'groups', mark: 'groups', course: 'library', files: 'library', attendance: 'progress', ...(pupil ? { calendar: '' } : {}) };      // the icon's own menu offers the calendar to everybody; a student's is on the first page

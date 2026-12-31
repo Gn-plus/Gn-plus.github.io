@@ -57,7 +57,7 @@ export const appShare = () => h('section', null, h('h2', null, `تطبيق ${PLU
 
 /* a newer version is taken when somebody comes back to the app and is not in the middle of something */
 export function keepFresh(idle) {
-  const sw = navigator.serviceWorker; if (!sw) return; let reg = null, other = false, asked = Date.now();
+  const sw = navigator.serviceWorker; if (!sw || /\/preview\/$/.test(location.pathname)) return; let reg = null, other = false, asked = Date.now();      // the copy to try (tools/build.mjs --preview) leaves the app alone
   const start = () => sw.register('sw.js').then(r => { reg = r; }).catch(e => console.warn(e)); if (document.readyState === 'complete') start(); else addEventListener('load', () => setTimeout(start, 800));      // the page itself goes first
   sw.addEventListener('controllerchange', () => { other = true; });
   document.addEventListener('visibilitychange', async () => {

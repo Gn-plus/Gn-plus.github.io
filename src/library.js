@@ -1,5 +1,6 @@
 /* The library of the office: courses, their units, their files, and bringing in a lot at once. */
 import { $, h, mount, button, doer, field, form, chips, sheet, ask, actions, tag, icon, toast, errText, no, nm, say, W, mins, bytes, ago, meter, natural, iso, longDay } from './ui.js';
+import { shelved } from './shelf.js';
 import { LANG, tile, sign, kindOf, ext, units, locked, inOrder, byLevel, courseCard, best, mistakes, ranked, readCourse, pupilsOf } from './shared.js';
 import { DAY, at as noon } from './ui.js';
 import { gather, dropped, describe, guessCourse, unitKey } from './intake.js';
@@ -94,7 +95,7 @@ export function library(X) {
     const fill = () => {
       const q = find.trim().toLowerCase();
       if (q) { const l = S().files.filter(f => [f.title, f.name, C(f.course_id)?.title, unitName(f)].join(' ').toLowerCase().includes(q)).sort((a, b) => natural(a.title, b.title)); mount(box, l.length ? rows(l.slice(0, 80), f => [C(f.course_id)?.title, unitName(f)].filter(Boolean).join('، ')) : h('p.empty', null, 'مفيش ملف بالاسم ده.')); return; }
-      mount(box, list.length > 0 && h('ul.courses', null, list.map(c => { const n = inside(c.id).length; return courseCard(c, [n ? W.file(n) : 'لسه فاضي', c.units.length && W.unit(c.units.length)].filter(Boolean).join('، '), h('span.tags', null, whoTags(c), !c.shown && tag('مخفي', 'wait'))); })),
+      mount(box, list.length > 0 && shelved(X.me.id, list, c => { const n = inside(c.id).length; return courseCard(c, [n ? W.file(n) : 'لسه فاضي', c.units.length && W.unit(c.units.length)].filter(Boolean).join('، '), h('span.tags', null, whoTags(c), !c.shown && tag('مخفي', 'wait'))); }, redraw, { office: true }),
         out.length > 0 && h('section', null, h('div.head', null, h('h2', null, list.length ? 'ملفات بره الكورسات' : 'ملفاتك'), list.length > 0 && button('sm', 'انقلهم لكورس', () => move(out))), rows(out)));
     };
     fill();

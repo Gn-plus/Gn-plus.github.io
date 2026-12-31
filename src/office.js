@@ -19,6 +19,7 @@ import { signs, byNeed, followRow } from './follow.js';
 import { certify, reportOn } from './paper.js';
 import { lookPanel } from './people.js';
 import { newNotice } from './fresh.js';
+import { stats } from './stats.js';
 
 const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'], SIGN = 'Meneer Mahmoud Alaswany';
 
@@ -70,7 +71,7 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
   const kinds = (...keep) => S.academies.filter(a => a.plain || a.slug === 'gn' || a.open || flag('academies') || keep.includes(a.id));
 
   const X = { api, me, redraw, go, openFile, back, gone, put, drop, sum, az, P, G, A, reload: () => load(), editPerson: (...a) => editPerson(...a), editGroup: (...a) => editGroup(...a), kinds, flag: k => flag(k), get S() { return S; } };
-  const lib = library(X), acc = accounts(X);
+  const lib = library(X), acc = accounts(X), st = stats({ S: () => S, P, F, pupils, groupsOf, back, redraw });
   const cal = calendar({ api, me, redraw, go, can: { mark: true, move: true }, data: () => ({ events: S.events, groups: S.groups, academies: S.academies }),
     saveGroup: async (g, moves) => put(S.groups, await api.put('groups', { id: g.id, moves })),
     /* a lesson moved or fell out: the group should hear it */
@@ -107,8 +108,8 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
         h('div', null, todo.length > 0 && h('section', null, h('h2', null, 'محتاج منك'), h('ul.list.todo', null, todo.map(([n, t, r]) => h('li', null, h('a.item', { href: '#' + r }, h('b.num', null, n), h('span.grow', null, t), icon('next')))))),
           call.length > 0 && h('section', null, h('div.head', null, h('h2', null, 'محتاجين متابعة'), h('a.btn.sm', { href: '#follow' }, call.length > 3 ? `الكل (${call.length})` : 'التفاصيل')), h('ul.list', null, call.slice(0, 3).map(x => followRow(x, '#student/' + x.p.id)))))),
       S.study.length > 0 && h('div.duo', null,
-        h('section.panel', null, h('h2', null, 'مذاكرة الطلبة'), activity(days14(active.map(p => p.id)))),
-        wrong.length > 0 && h('section.panel', null, h('h2', null, 'أكتر الأخطاء'), ranked(wrong))),
+        h('section.panel', null, h('div.head', null, h('h2', null, 'مذاكرة الطلبة'), h('a.btn.sm', { href: '#stats' }, 'كل الإحصائيات')), activity(days14(pupils().map(p => p.id)))),
+        wrong.length > 0 && h('section.panel', null, h('div.head', null, h('h2', null, 'أكتر الأخطاء'), h('a.btn.sm', { href: '#stats' }, 'التفاصيل')), ranked(wrong))),
     ] };
   }
   /* minutes of study of seven days, so many days ago */
@@ -450,10 +451,10 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
   }
 
   /* ================================================================ */
-  const PAGES = { '': home, home, calendar: cal.page, gaps: gapsPage, follow: followPage, students, student, instructors, instructor, groups, group: groupPage, mark, accounts: acc.page, requests: acc.page, library: lib.page, files: lib.page, course: lib.course, file: lib.file, money: moneyPage, import: importer, settings };
+  const PAGES = { '': home, home, calendar: cal.page, gaps: gapsPage, follow: followPage, stats: () => st.page(), students, student, instructors, instructor, groups, group: groupPage, mark, accounts: acc.page, requests: acc.page, library: lib.page, files: lib.page, course: lib.course, file: lib.file, money: moneyPage, import: importer, settings };
   const UNDER = { student: 'students', import: 'students', instructor: 'instructors', group: 'groups', mark: 'groups', files: 'library', course: 'library', file: 'library', requests: 'accounts', gaps: '', home: '' };
   const nav = () => [{ r: '', t: 'الرئيسية', i: 'home' }, { r: 'calendar', t: 'التقويم', i: 'calendar' }, { r: 'students', t: 'الطلبة', i: 'people' }, { r: 'library', t: 'المكتبة', i: 'book' },
-      { r: 'groups', t: 'المجموعات', i: 'wall', side: true }, { r: 'follow', t: 'المتابعة', i: 'follow', side: true }, { r: 'instructors', t: 'الانستراكتورز', i: 'teacher', side: true }, { r: 'accounts', t: 'الحسابات', i: 'key', n: S.requests.length + acc.stuck().length, side: true }, { r: 'money', t: 'الفلوس', i: 'wallet', side: true }, { r: 'settings', t: 'التحكم', i: 'gear', side: true }];
+      { r: 'groups', t: 'المجموعات', i: 'wall', side: true }, { r: 'follow', t: 'المتابعة', i: 'follow', side: true }, { r: 'stats', t: 'الإحصائيات', i: 'chart', side: true }, { r: 'instructors', t: 'الانستراكتورز', i: 'teacher', side: true }, { r: 'accounts', t: 'الحسابات', i: 'key', n: S.requests.length + acc.stuck().length, side: true }, { r: 'money', t: 'الفلوس', i: 'wallet', side: true }, { r: 'settings', t: 'التحكم', i: 'gear', side: true }];
   /* everything the box above can find; what is done often comes first */
   const index = () => [...nav().map(x => ({ t: x.t, i: x.i, to: x.r, top: true })), ['people', 'ضيف طالب', () => editPerson('student')], ['wall', 'مجموعة جديدة', () => editGroup()], ['calendar', 'ميعاد جديد', () => cal.edit({ day: iso() })], ['horn', 'نزّل إعلان', () => writeNews()]].map(x => Array.isArray(x) ? { t: x[1], i: x[0], run: x[2], top: true } : x)
     .concat(S.people.filter(p => p.kind !== 'admin').map(p => ({ t: p.name, s: p.kind === 'student' ? groupsOf(p.id).map(g => g.name).join('، ') || 'طالب من غير مجموعة' : 'انستراكتور', k: `${p.phone || ''} ${(p.phone || '').replace(/^20/, '0')} ${p.level}`, face: avatar(p.name), to: `${p.kind}/${p.id}` })),

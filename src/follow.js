@@ -22,7 +22,7 @@ export function letter(name, list, study = []) {
   const me = `أهلًا يا ${first(name)}، `, has = k => list.some(s => s.k === k), hard = mistakes(study).slice(0, 2).map(x => x[0]);
   if (has('away')) return me + 'وحشتنا في الحصص اللي فاتت. كله تمام؟ لو فيه حاجة فاتتك قولّنا وهنعوّضها سوا.';
   if (has('low')) return me + `شفنا نتايجك الأخيرة وحابين نساعدك${hard.length ? ` في ${hard.join(' و')}` : ''}. ينفع نراجع سوا قبل الحصة الجاية؟`;
-  return me + plus('فيه دروس وكلمات جديدة مستنياك على منصة GN+. ربع ساعة النهارده تفرق معاك.') + `\n${location.origin + location.pathname}`;
+  return me + plus('فيه دروس وكلمات جديدة مستنياك على منصة GN+. ربع ساعة النهارده تفرق معاك.') + `\n${location.origin + location.pathname.replace(/\/preview\/$/, '/')}`;
 }
 /* one line of the list; to: the page of this person */
 export const followRow = ({ p, signs: s, study, where }, to, more) => h('li.file', null, avatar(p.name), h(to ? 'a.grow' : 'span.grow', to ? { href: to } : null, h('b', null, p.name), h('small', null, where && [nm(where), '، '], s.map(x => x.t).join('، '))), p.phone && link(wa(p.phone, letter(p.name, s, study)), 'btn sm', icon('chat'), 'كلّم'), more);

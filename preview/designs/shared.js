@@ -52,7 +52,7 @@ const D = {
   week: [['جمعة', 33], ['سبت', 12], ['حد', 0], ['اتنين', 41], ['تلات', 18], ['أربع', 26], ['خميس', 14]],
   courses: [
     { key: 'mill', t: 'هولندي A1', sub: 'Taal Compleet A1، 8 تيمات', tag: 'A1', n: 48, done: 30, hours: '24 ساعة', who: 'Meneer Mahmoud', c: ['#6E9BFF', '#2B59C3', '#123076'] },
-    { key: 'headset', t: 'هولندي للكول سنتر', sub: 'مكالمات وانترفيو، 6 وحدات', tag: 'CC', n: 30, done: 9, hours: '15 ساعة', who: 'Meneer Mahmoud', c: ['#FFA06B', '#F05A2E', '#6E1A0B'] },
+    { key: 'headset', t: 'هولندي للكول سنتر', sub: 'مكالمات وانترفيو، 6 وحدات', tag: '', n: 30, done: 9, hours: '15 ساعة', who: 'Meneer Mahmoud', c: ['#FFA06B', '#F05A2E', '#6E1A0B'] },
     { key: 'talk', t: 'محادثات A1-A2', sub: 'اتكلم من أول يوم، 13 وحدة', tag: 'A2', n: 26, done: 4, hours: '13 ساعة', who: 'ريهام سعيد', c: ['#5EEAD4', '#14B8A6', '#0B4F49'] },
     { key: 'mouth', t: 'النطق الهولندي', sub: 'الأصوات الصعبة خطوة خطوة', tag: '', n: 14, done: 14, hours: '5 ساعات', who: 'Meneer Mahmoud', c: ['#C084FC', '#7C3AED', '#2E0B66'] },
     { key: 'canal', t: 'هولندي A2', sub: 'Taal Compleet A2، 8 تيمات', tag: 'A2', n: 52, done: 0, hours: '28 ساعة', who: 'Meneer Mahmoud', c: ['#FCD34D', '#F59E0B', '#6B3A05'] },

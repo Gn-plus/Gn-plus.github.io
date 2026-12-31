@@ -195,7 +195,7 @@ h2{font-size:18px;font-weight:700}
 </head>
 <body>
 <div id="root"></div>
-<script src="shared.js?v=7"></script>
+<script src="shared.js?v=8"></script>
 <script>
 const NAV = { home: [['home', 'الرئيسية'], ['book', 'كورساتي'], ['words', 'الكلمات'], ['chart', 'تقدمي'], ['user', 'حسابي']], office: [['home', 'الرئيسية'], ['cal', 'التقويم'], ['users', 'الطلبة'], ['book', 'الكورسات'], ['chart', 'الإحصائيات']] };
 const side = (on, who) => `<aside class="side">${LOGO}${NAV[who].map(([i, t], k) => `<a href="${who === 'office' ? '#office' : k === 1 ? '#course' : '#'}"${k === on ? ' aria-current="page"' : ''}>${ic(i)}${t}</a>`).join('')}<a href="#">${ic('gear')}الإعدادات</a>

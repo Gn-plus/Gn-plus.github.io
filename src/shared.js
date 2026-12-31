@@ -3,6 +3,7 @@ import { inkOn } from './picture.js';
 import { h, draw, icon, iso, dayFrom, longDay, mins, mount, nm, say, plus, natural, link, W, pick, field, form, doer, button, toast, ago, count, copy } from './ui.js';
 import { lessons, num, toMin } from './agenda.js';
 import LOGO from './logo.svg';
+import { cover } from './covers.js';
 
 export const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 export const LANG = { nl: 'هولندي', de: 'ألماني', en: 'إنجليزي' };
@@ -171,7 +172,8 @@ export function units(c, files) {
 }
 export const isDone = f => !!f.study && (f.study.finished || f.study.pct >= 1);
 export const byLevel = (a, b) => (a.pos || 0) - (b.pos || 0) || a.lang.localeCompare(b.lang) * -1 || natural(a.level, b.level) || natural(a.title, b.title);
-export const courseCard = (c, sub, ...more) => h('li', null, h('a.course', { href: '#course/' + c.id }, tile(c.level), h('span.grow', null, h('b', null, nm(c.title)), h('small', null, sub), more)));
+/* a course: its cover in the academy look (src/covers.js), its Delft tile in the street of the old one */
+export const courseCard = (c, sub, ...more) => h('li', null, h('a.course', { href: '#course/' + c.id }, document.documentElement.dataset.look ? h('span.cov', null, cover(c)) : tile(c.level), h('span.grow', null, h('b', null, nm(c.title)), h('small', null, sub), more)));
 
 export const tiles = (groups, sub) => h('ul.wall', null, groups.map(g => h('li', null, h('a', { href: '#group/' + g.id }, tile(g.level), h('b', null, nm(g.name)), h('small', null, sub(g))))));
 export const zoom = g => g.link && link(g.link, 'btn', 'افتح Zoom');

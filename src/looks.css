@@ -1,23 +1,23 @@
-/* The calm look (31 Dec 2026), on <html data-look=fresh>: white and indigo, Readex Pro, the owner's pick out of three (calm, vivid, deep).
+/* The calm look (31 Dec 2026), on <html data-look=academy>: white and indigo, Readex Pro, the owner's pick out of three (calm, vivid, deep).
    Without data-look the street along the canal stays exactly as it was. The look gives values to the same words (--vloer, --wit, --kobalt …)
    and a few of its own; the skeleton below is written for any data-look, so a second look would only need its values. */
 
 /* ---------- the values of each look ---------- */
-:root[data-look=fresh]{
+:root[data-look=academy]{
  --disp:"Readex Pro","Segoe UI",Tahoma,sans-serif;--body:"Readex Pro","Segoe UI",Tahoma,sans-serif;
- --vloer:#F4F5FA;--wit:#fff;--glazuur:#EEF0FF;--voeg:#E3E5EE;--inkt:#151A2D;--mist:#5D6580;--kobalt:#4F46E5;
- --knop:#4F46E5;--knop-r:#3730A3;--knop-t:#fff;--kies:#4F46E5;--zij:#fff;--zij-l:#F2F3F9;--zij-t:#4B5268;--zij-h:#151A2D;--zij-on:#EEF0FF;--zij-on-t:#4338CA;
- --lamp:#F59E0B;--lamp-l:#FEF3C7;--lamp-d:#92400E;--rood:#DC2626;--rood-v:#DC2626;--rood-r:#991B1B;--fout-l:#FEE2E2;--goed:#047857;--goed-v:#10B981;--goed-l:#D1FAE5;--oranje:#818CF8;
- --hero:linear-gradient(135deg,#4F46E5 0%,#7C3AED 58%,#A855F7 100%);--soft:#EEF0FF;--acc:#4F46E5;
- --sch:0 0 0 1px #E6E8F1,0 1px 2px rgba(21,26,45,.04);--sch-h:0 12px 32px -12px rgba(21,26,45,.28),0 0 0 1px #E6E8F1;--lift:0 0 0 1px #DCDFEB,0 10px 24px -14px rgba(79,70,229,.35);
- --R:16px;--r:12px;--rb:12px;--edge:inset 0 0 0 1.5px var(--voeg);--edge-pri:0 8px 18px -8px rgba(79,70,229,.6);--press:none;
+ --vloer:#F6F7FB;--wit:#fff;--glazuur:#EEF2FF;--voeg:#E7EAF3;--inkt:#0E1630;--mist:#667091;--kobalt:#1F4BB8;
+ --knop:#1F4BB8;--knop-r:#14347F;--knop-t:#fff;--kies:#0E1630;--zij:#fff;--zij-l:#F3F5FA;--zij-t:#5A6380;--zij-h:#0E1630;--zij-on:#1F4BB8;--zij-on-t:#fff;
+ --lamp:#F59E0B;--lamp-l:#FEF3C7;--lamp-d:#92400E;--rood:#DC2626;--rood-v:#EF4444;--rood-r:#991B1B;--fout-l:#FEE2E2;--goed:#0E8A5F;--goed-v:#10B981;--goed-l:#E3F7EF;--oranje:#FF6A3D;
+ --hero:linear-gradient(135deg,#1F4BB8 0%,#2D5BD3 55%,#4F7BFF 100%);--soft:#EAF0FF;--acc:#FF6A3D;
+ --sch:0 1px 2px rgba(14,22,48,.05),0 0 0 1px #E7EAF3;--sch-h:0 18px 40px -18px rgba(14,22,48,.35),0 0 0 1px #E7EAF3;--lift:0 18px 40px -22px rgba(20,52,127,.45),0 0 0 1px #DCE2F0;
+ --R:20px;--r:14px;--rb:14px;--edge:inset 0 0 0 1.5px var(--voeg);--edge-pri:0 10px 20px -10px rgba(31,75,184,.75);--press:none;
 }
-:root[data-look=fresh][data-theme=night]{
- --vloer:#0D0F17;--wit:#161925;--glazuur:#1F2233;--voeg:#2A2E42;--inkt:#E8EAF4;--mist:#9AA1BC;--kobalt:#A5B4FC;
- --knop:#6366F1;--knop-r:#4338CA;--knop-t:#fff;--kies:#6366F1;--zij:#11131D;--zij-l:#1C1F2D;--zij-t:#B4BAD3;--zij-h:#fff;--zij-on:#262A45;--zij-on-t:#C7D2FE;
- --lamp:#FBBF24;--lamp-l:#3A2E12;--lamp-d:#FCD34D;--rood:#FCA5A5;--rood-v:#DC2626;--fout-l:#3F1A1F;--goed:#6EE7B7;--goed-v:#10B981;--goed-l:#0E3B2E;
- --hero:linear-gradient(135deg,#3730A3 0%,#6D28D9 60%,#7E22CE 100%);--soft:#23264A;--acc:#818CF8;
- --sch:0 0 0 1px #232738;--sch-h:0 12px 32px -10px rgba(0,0,0,.6),0 0 0 1px #232738;--lift:0 0 0 1px #343a55;
+:root[data-look=academy][data-theme=night]{
+ --vloer:#0B1020;--wit:#141A2E;--glazuur:#1B2340;--voeg:#263052;--inkt:#E9EDF8;--mist:#9AA3C2;--kobalt:#8FB0FF;
+ --knop:#3B6BE6;--knop-r:#244CB8;--knop-t:#fff;--kies:#3B6BE6;--zij:#0F1528;--zij-l:#1A2240;--zij-t:#B3BBD6;--zij-h:#fff;--zij-on:#3B6BE6;--zij-on-t:#fff;
+ --lamp:#FBBF24;--lamp-l:#3A2E12;--lamp-d:#FCD34D;--rood:#FCA5A5;--rood-v:#EF4444;--fout-l:#3F1A1F;--goed:#6EE7B7;--goed-v:#10B981;--goed-l:#0E3B2E;
+ --hero:linear-gradient(135deg,#17378A 0%,#2447A8 55%,#3560D0 100%);--soft:#1D2A55;--acc:#FF8A5F;
+ --sch:0 0 0 1px #222B4A;--sch-h:0 12px 32px -10px rgba(0,0,0,.6),0 0 0 1px #222B4A;--lift:0 0 0 1px #34406A;
 }
 
 /* ---------- the skeleton they share ---------- */
@@ -30,7 +30,7 @@
 :root[data-look] .btn{border-radius:var(--rb);box-shadow:var(--edge)}
 :root[data-look] .btn:active{transform:var(--press);box-shadow:inset 0 0 0 1.5px var(--voeg)}
 :root[data-look] .btn.pri{background:var(--knop);color:var(--knop-t);box-shadow:var(--edge-pri)}
-:root[data-look=fresh] .btn.pri{background:linear-gradient(135deg,#5B52F0,#4F46E5 60%,#4338CA)}
+:root[data-look=academy] .btn.pri{background:var(--knop)}
 :root[data-look] .btn.pri:hover{filter:brightness(1.06)}
 :root[data-look] .btn.sm{border-radius:calc(var(--rb) - 2px)}
 :root[data-look] .btn:is(.text,.quiet){box-shadow:none}
@@ -49,7 +49,7 @@
 /* cards */
 :root[data-look] .panel{border-radius:var(--R);padding:20px;background:var(--wit);box-shadow:var(--sch)}
 :root[data-look] .panel>h2::before,:root[data-look] .panel>.head>h2::before{background:var(--acc)}
-:root[data-look=fresh] .panel>h2::before,:root[data-look=fresh] .panel>.head>h2::before{display:none}
+:root[data-look=academy] .panel>h2::before,:root[data-look=academy] .panel>.head>h2::before{display:none}
 :root[data-look] .head>h1::after,:root[data-look] .head>div>h1::after{display:none}
 :root[data-look] .list{gap:8px}
 :root[data-look] .list>li{border-radius:var(--R);box-shadow:var(--sch);background:var(--wit)}
@@ -59,11 +59,11 @@
 :root[data-look] .panel .list>li:has(>a:hover,>.item:hover){transform:none;box-shadow:inset 0 0 0 1px var(--kobalt)}
 :root[data-look] .item:hover{background:transparent}
 :root[data-look] .av{border-radius:calc(var(--rb) + 2px);background:var(--soft);color:var(--kobalt);box-shadow:none}
-:root[data-look=fresh] .av{border-radius:50%}
+:root[data-look=academy] .av{border-radius:50%}
 :root[data-look] .kv>dt,:root[data-look] .kv>dd{border-color:var(--voeg)}
 :root[data-look] .kpi{border-radius:var(--R);box-shadow:var(--sch)}
 :root[data-look] .kpi::before{background:var(--acc)}
-:root[data-look=fresh] .kpi::before{display:none}
+:root[data-look=academy] .kpi::before{display:none}
 :root[data-look] .kpi-i{border-radius:calc(var(--rb) - 2px);background:var(--soft);color:var(--kobalt)}
 :root[data-look] .kpi b,:root[data-look] .numbers b{font-family:var(--disp);color:var(--inkt)}
 :root[data-look] .me-stats .kpi{background:var(--vloer);box-shadow:none}
@@ -143,9 +143,50 @@
 :root[data-look]{--words:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22520%22 height=%22310%22 viewBox=%220 0 520 310%22%3E%3Cg fill=%22%23fff%22 font-family=%22Segoe UI,Helvetica,Arial,sans-serif%22 font-weight=%22700%22%3E%3Ctext x=%2230%22 y=%2250%22 font-size=%2230%22 fill-opacity=%220.22%22 transform=%22rotate%28-6 30 50%29%22%3EHallo!%3C/text%3E%3Ctext x=%22250%22 y=%2240%22 font-size=%2222%22 fill-opacity=%220.14%22 transform=%22rotate%284 250 40%29%22%3EGoedemorgen%3C/text%3E%3Ctext x=%22420%22 y=%2295%22 font-size=%2220%22 fill-opacity=%220.16%22 transform=%22rotate%28-4 420 95%29%22%3EGuten Tag%3C/text%3E%3Ctext x=%2260%22 y=%22130%22 font-size=%2222%22 fill-opacity=%220.15%22 transform=%22rotate%283 60 130%29%22%3EDank je wel%3C/text%3E%3Ctext x=%22300%22 y=%22140%22 font-size=%2234%22 fill-opacity=%220.2%22 transform=%22rotate%28-8 300 140%29%22%3EHoi%3C/text%3E%3Ctext x=%22150%22 y=%22205%22 font-size=%2220%22 fill-opacity=%220.14%22 transform=%22rotate%28-3 150 205%29%22%3ETot ziens%3C/text%3E%3Ctext x=%22360%22 y=%22215%22 font-size=%2220%22 fill-opacity=%220.15%22 transform=%22rotate%285 360 215%29%22%3EWie geht's?%3C/text%3E%3Ctext x=%2240%22 y=%22270%22 font-size=%2226%22 fill-opacity=%220.18%22 transform=%22rotate%28-5 40 270%29%22%3ELekker!%3C/text%3E%3Ctext x=%22250%22 y=%22285%22 font-size=%2224%22 fill-opacity=%220.16%22 transform=%22rotate%286 250 285%29%22%3EPrima%3C/text%3E%3Ctext x=%22440%22 y=%22280%22 font-size=%2222%22 fill-opacity=%220.15%22 transform=%22rotate%28-6 440 280%29%22%3EDanke%3C/text%3E%3C/g%3E%3C/svg%3E")}
 :root[data-look] .pic,:root[data-look] .pic.night{background:var(--words) 0 0/520px 310px repeat,var(--hero)}
 
+/* ---------- the academy: courses with covers, like the big course platforms ---------- */
+:root[data-look] .courses{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+:root[data-look] .courses.one{grid-template-columns:minmax(0,1fr)}
+:root[data-look] .course{flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:hidden;border-radius:var(--R);box-shadow:var(--sch);transition:transform .2s,box-shadow .2s}
+:root[data-look] .course:hover{transform:translateY(-3px);box-shadow:var(--lift)}
+:root[data-look] .cov{display:block;flex:none;aspect-ratio:16/9;overflow:hidden;background:var(--glazuur)}
+:root[data-look] .cov .cover{display:block;width:100%;height:100%}
+:root[data-look] .course .grow{display:grid;gap:3px;padding:11px 13px 13px}
+:root[data-look] .course b{font-size:1rem;line-height:1.35}
+:root[data-look] .course small{font-size:.84rem}
+:root[data-look] .course .rijtje{height:24px;margin-top:4px}
+:root[data-look] .courses.one .course{flex-direction:row;align-items:center}
+:root[data-look] .courses.one .cov{width:132px;aspect-ratio:16/10;margin:10px;border-radius:12px}
+:root[data-look] .courses.one .course .grow{padding:10px 4px 10px 12px}
+:root[data-look] .shelved>.course{padding-inline-end:0}
+:root[data-look] .pinned>.course{box-shadow:0 0 0 2px var(--acc),var(--sch)}
+
+/* the head of a course: its cover behind the words */
+:root[data-look] .hero.chero{position:relative;overflow:hidden;align-items:flex-end;min-height:230px;padding:0;color:#fff;background:#0E2A6B}
+:root[data-look] .chero>.cov{position:absolute;inset:0;aspect-ratio:auto}
+:root[data-look] .chero::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(9,20,55,.96) 12%,rgba(9,20,55,.6) 58%,rgba(9,20,55,.12));pointer-events:none}
+:root[data-look] .chero>.grow{position:relative;z-index:1;padding:110px 20px 20px}
+:root[data-look] .chero :is(h1,.under){color:#fff}
+:root[data-look] .chero .under{opacity:.9}
+:root[data-look] .chero .meter{background:rgba(255,255,255,.22)}
+:root[data-look] .chero .meter i{background:linear-gradient(90deg,#FFB199,var(--acc))}
+:root[data-look] .chero .rijtje{filter:brightness(1.5)}
+
+/* "carry on where you stopped": a card with the cover of its course */
+:root[data-look] .resume{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:0;overflow:hidden;box-shadow:var(--sch)}
+:root[data-look] .resume:hover{background:var(--wit);box-shadow:var(--lift)}
+:root[data-look] .resume>.cov{aspect-ratio:16/8}
+:root[data-look] .resume>.grow{padding:14px 16px 4px}
+:root[data-look] .resume>.btn{margin:10px 16px 16px;justify-self:start}
+:root[data-look] .resume>.sign{margin:16px 16px 0}
+
+/* sections read like a course platform: a strong title, room around it */
+:root[data-look] main h2{letter-spacing:-.005em}
+:root[data-look] .next .stub{background:var(--hero);color:#fff}
+:root[data-look] .next .stub em{background:#fff;color:var(--kobalt)}
+
 @media (min-width:1000px){
  :root[data-look] .side{background:var(--zij);color:var(--zij-t)}
- :root[data-look=fresh] .side{box-shadow:inset 1px 0 0 var(--voeg)}
+ :root[data-look=academy] .side{box-shadow:inset 1px 0 0 var(--voeg)}
  :root[data-look] .menu a{border-radius:calc(var(--rb) + 1px);color:var(--zij-t)}
  :root[data-look] .menu a:hover{background:var(--zij-l);color:var(--zij-h)}
  :root[data-look] .menu a[aria-current],:root[data-look][data-theme=night] .menu a[aria-current]{background:var(--zij-on);color:var(--zij-on-t);font-weight:700}
@@ -154,7 +195,7 @@
  :root[data-look] .side .mine{border-top-color:var(--zij-l)}
  :root[data-look] .side .icon{color:var(--zij-t)}
  :root[data-look] .side .icon:hover{background:var(--zij-l);color:var(--zij-h)}
- :root[data-look=fresh] .side .logo{box-shadow:0 0 0 1px var(--voeg)}
+ :root[data-look=academy] .side .logo{box-shadow:0 0 0 1px var(--voeg)}
  :root[data-look] .doek{margin:22px 34px 0;border-radius:calc(var(--R) + 10px)}
  :root[data-look] .doek-in{padding:34px 22px 6px}
  :root[data-look] .doek .spr{padding:0 14px 12px}
@@ -162,4 +203,11 @@
  :root[data-look] .dagen{grid-column:auto;max-width:640px}
  :root[data-look] .zin{padding:4px 36px 22px;margin:0}
  :root[data-look] .front .pic{border:0}
+ :root[data-look] .courses{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+ :root[data-look] .courses.one{grid-template-columns:repeat(2,minmax(0,1fr))}
+ :root[data-look] .chero>.grow{padding:120px 32px 28px}
+ :root[data-look] .resume{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+ :root[data-look] .resume>.cov{grid-row:span 2;aspect-ratio:auto;min-height:210px}
+ :root[data-look] .resume>.grow{align-self:end;padding:22px 22px 4px}
+ :root[data-look] .resume>.btn{margin:12px 22px 22px}
 }

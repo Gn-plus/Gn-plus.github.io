@@ -2,6 +2,7 @@
 import { $, h, mount, button, doer, field, form, chips, sheet, ask, actions, tag, icon, toast, errText, no, nm, say, W, mins, bytes, ago, meter, natural, iso, longDay } from './ui.js';
 import { shelved } from './shelf.js';
 import { LANG, tile, sign, kindOf, ext, units, locked, inOrder, byLevel, courseCard, best, mistakes, ranked, readCourse, pupilsOf } from './shared.js';
+import { cover } from './covers.js';
 import { DAY, at as noon } from './ui.js';
 import { gather, dropped, describe, guessCourse, unitKey } from './intake.js';
 
@@ -125,7 +126,7 @@ export function library(X) {
         h('details.unit', { open: folded[key] ?? true, ontoggle: e => { folded[key] = e.target.open; } }, h('summary', null, h('h2', null, nm(u.t)), locked(u) && tag(`هتفتح ${longDay(u.on)}`, 'wait'), h('span.much', null, files.length ? W.file(files.length) : 'فاضية')), body)), at);
     };
     return zone(h('div.drop', null, back('library', 'المكتبة'),
-      h('div.hero', null, tile(c.level), h('div.grow', null, h('h1', null, nm(c.title)), h('p.under', null, [LANG[c.lang], c.units.length && W.unit(c.units.length), W.file(all.length)].filter(Boolean).join('، ')), !shut(c) && h('p.under', null, 'مفتوح لـ: ', nm(openTo(c))), !c.shown && h('p', null, tag('مخفي عن الكل', 'wait')))),
+      h('div.hero', { cls: document.documentElement.dataset.look ? 'chero' : '' }, document.documentElement.dataset.look ? h('span.cov', null, cover(c, { tag: false })) : tile(c.level), h('div.grow', null, h('h1', null, nm(c.title)), h('p.under', null, [LANG[c.lang], c.units.length && W.unit(c.units.length), W.file(all.length)].filter(Boolean).join('، ')), !shut(c) && h('p.under', null, 'مفتوح لـ: ', nm(openTo(c))), !c.shown && h('p', null, tag('مخفي عن الكل', 'wait')))),
       c.about && h('p.under', null, say(c.about)),
       c.shown && shut(c) && h('div.notice', null, icon('lock'), h('p.grow', null, 'الكورس لسه مقفول، ومفيش طالب شايفه.'), button('pri sm', 'اختار مين يفتحه', () => editCourse(c))),
       h('div.row', null, picker('pri', 'ارفع ملفات', { course: id }), folderPicker({ course: id }), button('', [icon('plus'), 'وحدة'], () => editUnit(c)), button('', [icon('link'), 'لينك'], () => editLink({ course: id })), c.units.length > 1 && button('', [icon('calendar'), 'مواعيد الفتح'], () => plan(c)),

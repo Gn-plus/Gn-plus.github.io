@@ -6,6 +6,7 @@ import { calendar } from './calendar.js';
 import { bellPanel } from './remind.js';
 import { fingerNotice, fingerPanel } from './finger.js';
 import { codeTag, DAYS, LANG, tile, tiles, when, clock, lessonsOn, nextLesson, dayWord, MARK, rate, strip, attendance, best, mistakes, ranked, zoom, passwordForm, passNotice, sign, kindOf, units, locked, isDone, byLevel, courseCard, inOrder, crest, newsList, untilText, weekHouses } from './shared.js';
+import { cover } from './covers.js';
 import { painting, hello, houses } from './street.js';
 import { weekOf, shift, dow, num } from './agenda.js';
 import { trainer, has, wordCard } from './words.js';
@@ -66,7 +67,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
   function course(id, only) {
     const c = C(id); if (!c) return gone();
     const every = units(c, H.files), later = pupil ? every.filter(locked) : [], list = every.filter(u => u.files.length && !later.includes(u)), p = progress(c), cur = list.find(u => u.files.some(f => !isDone(f))), next = cur?.files.find(f => !isDone(f));
-    return [!only && back('library', 'الكورسات'), h('div.hero', null, tile(c.level), h('div.grow', null, h('h1', null, nm(c.title)), c.about && h('p.under', null, say(c.about)), c.until && h('p.under', null, `مفتوح لحد ${longDay(c.until)}`), pupil && p.of > 0 ? [h('p.under', null, p.n === p.of ? 'خلصت الكورس كله' : `خلصت ${p.n} من ${p.of}`), p.bar] : h('p.under', null, W.file(p.of)))),
+    return [!only && back('library', 'الكورسات'), h('div.hero', { cls: document.documentElement.dataset.look ? 'chero' : '' }, document.documentElement.dataset.look ? h('span.cov', null, cover(c, { tag: false })) : tile(c.level), h('div.grow', null, h('h1', null, nm(c.title)), c.about && h('p.under', null, say(c.about)), c.until && h('p.under', null, `مفتوح لحد ${longDay(c.until)}`), pupil && p.of > 0 ? [h('p.under', null, p.n === p.of ? 'خلصت الكورس كله' : `خلصت ${p.n} من ${p.of}`), p.bar] : h('p.under', null, W.file(p.of)))),
       pupil && next && h('div.row', null, h('button.btn.pri', { type: 'button', onclick: () => openFile(next) }, p.n || next.study ? 'كمّل: ' : 'ابدأ: ', nm(next.title))),
       !list.length && !later.length ? empty('الكورس لسه بيتجهز.') : list.map(u => {
         const n = u.files.filter(isDone).length, key = c.id + u.id, files = h('ul.list', null, u.files.map(f => row(f)));
@@ -110,7 +111,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
       h('div.sides', null, h('div', null,
         !H.show.lessons ? null : !H.groups.length ? h('p.empty', null, 'لسه متحطتش في مجموعة. أول ما الإدارة تضيفك هتلاقي مواعيدك هنا.') :
           next.length ? [next.slice(0, 3).map(ticket), !glasses && calendarLine(H.me.id, H.groups, redraw)] : h('section.next.more', null, h('div.stub', null, h('b', null, H.groups[0].level)), h('div.what', null, h('div.grow', null, h('h2', null, nm(H.groups[0].name)), h('p', null, 'المواعيد لسه متحددتش.')), zoom(H.groups[0]))),
-        last && h('section', null, h('h2', null, 'كمّل من مكان ما وقفت'), h('button.resume', { type: 'button', onclick: () => openFile(last) }, sign(last), h('span.grow', null, h('b', null, nm(last.title)), h('small', null, [C(last.course_id)?.title, state(last)].filter(Boolean).map((x, i) => [i ? '، ' : '', nm(x)])), last.study.pct > 0 && houses(last.study.pct * 8, 8, `تقدمك في الدرس ${Math.round(last.study.pct * 100)}%`)), h('span.btn.pri', null, 'كمّل'))),
+        last && h('section', null, h('h2', null, 'كمّل من مكان ما وقفت'), h('button.resume', { type: 'button', onclick: () => openFile(last) }, document.documentElement.dataset.look && C(last.course_id) ? h('span.cov', null, cover(C(last.course_id))) : sign(last), h('span.grow', null, h('b', null, nm(last.title)), h('small', null, [C(last.course_id)?.title, state(last)].filter(Boolean).map((x, i) => [i ? '، ' : '', nm(x)])), last.study.pct > 0 && houses(last.study.pct * 8, 8, `تقدمك في الدرس ${Math.round(last.study.pct * 100)}%`)), h('span.btn.pri', null, 'كمّل'))),
         H.courses.length > 0 && h('section', null, h('h2', null, 'كورساتك'), h('ul.courses', null, (glasses ? H.courses : arrange(H.me.id, H.courses).shown).slice(0, 6).map(card))),
         news.length > 0 && h('section', null, h('h2', null, 'نزل جديد'), h('ul.list', null, news.map(f => row(f, C(f.course_id)?.title))))),
       h('div', null, learns && h('section', null, h('h2', null, 'كلمة اليوم'), wordCard(words.today(), !glasses && [h('a.btn.pri.sm', { href: '#words' }, 'اختبر نفسك'), canHear && h('a.btn.sm', { href: '#words/speak' }, icon('mic'), 'اتكلم')])),

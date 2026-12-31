@@ -84,6 +84,7 @@ h2{font-size:18px;font-weight:700}
 .course .by{font-size:12.5px;color:var(--mute);display:flex;gap:6px;align-items:center}
 .course .meta{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute);margin-top:2px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid>:nth-child(3){display:none}
 .grid .course .txt{padding:10px 12px 12px}.grid .course h3{font-size:14.5px}
 /* word */
 .word{padding:16px 18px;display:grid;gap:8px;background:linear-gradient(140deg,#FFF6EC,#FFE7DA);box-shadow:none}
@@ -179,7 +180,7 @@ h2{font-size:18px;font-weight:700}
  .go .pic{aspect-ratio:auto;min-height:280px}
  .go .txt{padding:28px;align-content:center;gap:14px}.go h3{font-size:26px}
  .shelf{display:grid;grid-template-columns:repeat(3,1fr);overflow:visible;margin:0;padding:0}
- .grid{grid-template-columns:repeat(3,1fr);gap:16px}
+ .grid{grid-template-columns:repeat(3,1fr);gap:16px}.grid>:nth-child(3){display:grid}
  .chero{margin:-28px -34px 0;border-radius:0 0 32px 32px}
  .chero .in{padding:130px 34px 34px;max-width:760px}
  .chero h1{font-size:38px}
@@ -194,7 +195,7 @@ h2{font-size:18px;font-weight:700}
 </head>
 <body>
 <div id="root"></div>
-<script src="shared.js?v=5"></script>
+<script src="shared.js?v=6"></script>
 <script>
 const NAV = { home: [['home', 'الرئيسية'], ['book', 'كورساتي'], ['words', 'الكلمات'], ['chart', 'تقدمي'], ['user', 'حسابي']], office: [['home', 'الرئيسية'], ['cal', 'التقويم'], ['users', 'الطلبة'], ['book', 'الكورسات'], ['chart', 'الإحصائيات']] };
 const side = (on, who) => `<aside class="side">${LOGO}${NAV[who].map(([i, t], k) => `<a href="${who === 'office' ? '#office' : k === 1 ? '#course' : '#'}"${k === on ? ' aria-current="page"' : ''}>${ic(i)}${t}</a>`).join('')}<a href="#">${ic('gear')}الإعدادات</a>

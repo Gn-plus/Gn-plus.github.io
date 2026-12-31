@@ -51,12 +51,12 @@ const D = {
   word: { nl: 'de trein', ar: 'القطر', ex: 'De trein vertrekt om acht uur.' },
   week: [['جمعة', 33], ['سبت', 12], ['حد', 0], ['اتنين', 41], ['تلات', 18], ['أربع', 26], ['خميس', 14]],
   courses: [
-    { key: 'mill', t: 'هولندي A1', sub: 'Taal Compleet A1، 8 تيمات', tag: 'A1', n: 48, done: 30, hours: '24 ساعة', who: 'Meneer Mahmoud', c: ['#2B59C3', '#163A8C', '#0E2A6B'] },
-    { key: 'headset', t: 'هولندي للكول سنتر', sub: 'مكالمات وانترفيو، 6 وحدات', tag: 'CC', n: 30, done: 9, hours: '15 ساعة', who: 'Meneer Mahmoud', c: ['#FF7A45', '#E8462B', '#7A1D0E'] },
-    { key: 'talk', t: 'محادثات A1-A2', sub: 'اتكلم من أول يوم، 13 وحدة', tag: 'A2', n: 26, done: 4, hours: '13 ساعة', who: 'ريهام سعيد', c: ['#14B8A6', '#0F766E', '#0B4F49'] },
-    { key: 'mouth', t: 'النطق الهولندي', sub: 'الأصوات الصعبة خطوة خطوة', tag: '', n: 14, done: 14, hours: '5 ساعات', who: 'Meneer Mahmoud', c: ['#A855F7', '#6D28D9', '#3B0F7A'] },
-    { key: 'canal', t: 'هولندي A2', sub: 'Taal Compleet A2، 8 تيمات', tag: 'A2', n: 52, done: 0, hours: '28 ساعة', who: 'Meneer Mahmoud', c: ['#F59E0B', '#D97706', '#6B3A05'] },
-    { key: 'gate', t: 'ألماني A1', sub: 'Hallo! أول خطوة في الألماني', tag: 'A1', n: 40, done: 0, hours: '20 ساعة', who: 'هبة يسري', c: ['#334155', '#0F172A', '#020617'] },
+    { key: 'mill', t: 'هولندي A1', sub: 'Taal Compleet A1، 8 تيمات', tag: 'A1', n: 48, done: 30, hours: '24 ساعة', who: 'Meneer Mahmoud', c: ['#6E9BFF', '#2B59C3', '#123076'] },
+    { key: 'headset', t: 'هولندي للكول سنتر', sub: 'مكالمات وانترفيو، 6 وحدات', tag: 'CC', n: 30, done: 9, hours: '15 ساعة', who: 'Meneer Mahmoud', c: ['#FFA06B', '#F05A2E', '#6E1A0B'] },
+    { key: 'talk', t: 'محادثات A1-A2', sub: 'اتكلم من أول يوم، 13 وحدة', tag: 'A2', n: 26, done: 4, hours: '13 ساعة', who: 'ريهام سعيد', c: ['#5EEAD4', '#14B8A6', '#0B4F49'] },
+    { key: 'mouth', t: 'النطق الهولندي', sub: 'الأصوات الصعبة خطوة خطوة', tag: '', n: 14, done: 14, hours: '5 ساعات', who: 'Meneer Mahmoud', c: ['#C084FC', '#7C3AED', '#2E0B66'] },
+    { key: 'canal', t: 'هولندي A2', sub: 'Taal Compleet A2، 8 تيمات', tag: 'A2', n: 52, done: 0, hours: '28 ساعة', who: 'Meneer Mahmoud', c: ['#FCD34D', '#F59E0B', '#6B3A05'] },
+    { key: 'gate', t: 'ألماني A1', sub: 'Hallo! أول خطوة في الألماني', tag: 'A1', n: 40, done: 0, hours: '20 ساعة', who: 'هبة يسري', c: ['#64748B', '#1E293B', '#020617'] },
   ],
   units: [
     { t: 'Thema 1: Hallo!', n: 8, done: 8, mins: 95 },
@@ -85,3 +85,6 @@ const strip = (name, on) => SHOT ? '' : `<nav class="strip"><b>${name}</b>${[[''
 const route = draw => { const go = () => { const s = location.hash.slice(1) || 'home'; document.body.dataset.s = s; draw(s); scrollTo(0, 0); }; addEventListener('hashchange', go); go(); };
 const ring = (v, max, r = 26, w = 7) => { const c = 2 * Math.PI * r, f = Math.min(1, v / max); return `<svg class="ring" viewBox="0 0 ${2 * r + w} ${2 * r + w}"><circle cx="${r + w / 2}" cy="${r + w / 2}" r="${r}" fill="none" stroke-width="${w}" class="ring-bg"/><circle cx="${r + w / 2}" cy="${r + w / 2}" r="${r}" fill="none" stroke-width="${w}" stroke-linecap="round" class="ring-fg" stroke-dasharray="${c * f} ${c}" transform="rotate(-90 ${r + w / 2} ${r + w / 2})"/></svg>`; };
 const $ = s => document.querySelector(s);
+/* Dutch titles keep their own direction inside the Arabic page */
+const L = s => /[\u0600-\u06FF]/.test(s) ? s : `<bdi>${s}</bdi>`;
+D.cont.lesson = L(D.cont.lesson); D.word.ex = L(D.word.ex); D.units.forEach(u => { u.t = L(u.t); (u.lessons || []).forEach(l => { l[1] = L(l[1]); }); });

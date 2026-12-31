@@ -14,13 +14,13 @@ const SITE = 'https://gn-plus.github.io/';
 const TRY = process.argv.includes('--preview'), OUT = TRY ? 'preview/' : '';
 const at = p => new URL('../' + p, import.meta.url), path = p => at(p).pathname, to = p => at(OUT + p), toPath = p => to(p).pathname;
 mkdirSync(to('assets/fonts'), { recursive: true });
-for (const f of ['el-messiri', 'readex-pro']) for (const s of ['arabic', 'latin'])
+for (const f of ['el-messiri', 'readex-pro', 'cairo', 'noto-kufi-arabic']) for (const s of ['arabic', 'latin'])
   copyFileSync(at(`node_modules/@fontsource-variable/${f}/files/${f}-${s}-wght-normal.woff2`), to(`assets/fonts/${f}-${s}.woff2`));
 if (TRY) { for (const f of ['icon.svg', 'icon-180.png', 'icon-192.png', 'badge.png']) copyFileSync(at('assets/' + f), to('assets/' + f)); copyFileSync(at('config.js'), to('config.js')); }
 
 await build({ entryPoints: [path('src/main.js')], outfile: toPath('assets/app.js'), bundle: true, minify: true, format: 'esm', target: ['es2021', 'safari15'], charset: 'utf8', legalComments: 'none', loader: { '.svg': 'text', '.txt': 'text' } });
 await build({ entryPoints: [path('src/early.js')], outfile: toPath('assets/early.js'), minify: true, target: ['es2021', 'safari15'], legalComments: 'none' });      // before the first paint
-await build({ stdin: { contents: ['style', 'tableau'].map(f => readFileSync(at(`src/${f}.css`), 'utf8')).join('\n'), loader: 'css' }, outfile: toPath('assets/style.css'), minify: true, target: ['safari15'] });
+await build({ stdin: { contents: ['style', 'tableau', 'looks'].map(f => readFileSync(at(`src/${f}.css`), 'utf8')).join('\n'), loader: 'css' }, outfile: toPath('assets/style.css'), minify: true, target: ['safari15'] });
 
 /* a new name for every version, so phones never mix an old file with a new one */
 const tag = f => createHash('sha256').update(readFileSync(to(f))).digest('hex').slice(0, 8);
@@ -33,7 +33,8 @@ const named = f => `${f}?v=${tag(f)}`;
 let page = readFileSync(at('src/index.html'), 'utf8').replace('{{csp}}', CSP).replace(/\{\{([^}]+)\}\}/g, (_, f) => named(f));
 if (TRY) {                                                              // the copy to try says so, and leads back
   page = page.replace(/<link rel="manifest"[^>]*>\n/, '').replace('<title>GN+‎</title>', '<title>GN+‎ تجربة</title>')
-    .replace('<body>\n', '<body>\n<aside class="demo trial" aria-label="نسخة تجربة"><span>دي نسخة التجربة للتحسين الجديد، على نفس حسابك وبياناتك.</span><a href="../">ارجع للمنصة</a></aside>\n');
+    .replace('<body>\n', '<body>\n<aside class="demo trial" aria-label="نسخة تجربة"><span>دي نسخة التجربة للتحسين الجديد، على نفس حسابك وبياناتك.</span><span class="looks">اختار الشكل: <a href="?look=fresh" data-pick-look="fresh">1. هادي</a> <a href="?look=vivid" data-pick-look="vivid">2. ملوّن</a> <a href="?look=deep" data-pick-look="deep">3. فخم</a> <a href="?look=old" data-pick-look="old">القديم</a></span><a href="../">ارجع للمنصة</a></aside>\n')
+    .replace('<html lang="ar" dir="rtl">', '<html lang="ar" dir="rtl" data-look-default="fresh">');
   writeFileSync(to('index.html'), page);
   console.log('preview', (readFileSync(to('assets/app.js')).length / 1024).toFixed(0), 'KB');
   process.exit(0);

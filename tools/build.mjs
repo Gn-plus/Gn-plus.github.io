@@ -5,7 +5,7 @@
    It works on the real database, with the real accounts, but takes no part in the app on the phone (no sw.js, no manifest). */
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, cpSync } from 'node:fs';
 import QR from 'qrcode';
 
 /* where the platform lives: the code for the camera carries this address. What else changes after a move is in CLAUDE.md */
@@ -35,6 +35,7 @@ if (TRY) {                                                              // the c
   page = page.replace(/<link rel="manifest"[^>]*>\n/, '').replace('<title>GN+‎</title>', '<title>GN+‎ تجربة</title>')
     .replace('<body>\n', '<body>\n<aside class="demo trial" aria-label="نسخة تجربة"><span>دي نسخة التجربة للتحسين الجديد، على نفس حسابك وبياناتك.</span><a href="../">ارجع للمنصة</a></aside>\n');
   writeFileSync(to('index.html'), page);
+  cpSync(at('src/designs'), to('designs'), { recursive: true }); cpSync(at('src/logo.svg'), to('designs/logo.svg'));   // design studies to look at
   console.log('preview', (readFileSync(to('assets/app.js')).length / 1024).toFixed(0), 'KB');
   process.exit(0);
 }

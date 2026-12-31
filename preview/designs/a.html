@@ -199,13 +199,13 @@ h2{font-size:18px;font-weight:700}
 const NAV = { home: [['home', 'الرئيسية'], ['book', 'كورساتي'], ['words', 'الكلمات'], ['chart', 'تقدمي'], ['user', 'حسابي']], office: [['home', 'الرئيسية'], ['cal', 'التقويم'], ['users', 'الطلبة'], ['book', 'الكورسات'], ['chart', 'الإحصائيات']] };
 const side = (on, who) => `<aside class="side">${LOGO}${NAV[who].map(([i, t], k) => `<a href="${who === 'office' ? '#office' : k === 1 ? '#course' : '#'}"${k === on ? ' aria-current="page"' : ''}>${ic(i)}${t}</a>`).join('')}<a href="#">${ic('gear')}الإعدادات</a>
   ${who === 'office' ? `<div class="tip"><b>3 طلبة محتاجين متابعة</b><span>رسالة واتساب جاهزة لكل واحد.</span><a class="btn" href="#office">افتح المتابعة</a></div>` : `<div class="tip"><b>كودك: ${D.me.code}</b><span>كود الطالب بتاعك، قوله للمستر لو سألك.</span></div>`}</aside>`;
-const top = who => `<header class="top">${LOGO}<div class="find">${ic('search')}${who === 'office' ? 'دوّر على طالب أو كورس أو كود' : 'دوّر في الكورسات والكلمات'}</div><a class="btn-i" href="#">${ic('bell')}<span class="dot"></span></a><span class="av">${who === 'office' ? 'م‌أ' : 'س‌ع'}</span></header>`;
+const topbar = who => `<header class="top">${LOGO}<div class="find">${ic('search')}${who === 'office' ? 'دوّر على طالب أو كورس أو كود' : 'دوّر في الكورسات والكلمات'}</div><a class="btn-i" href="#">${ic('bell')}<span class="dot"></span></a><span class="av">${who === 'office' ? 'م‌أ' : 'س‌ع'}</span></header>`;
 const dock = on => `<nav class="dock">${NAV.home.map(([i, t], k) => `<a href="${k === 1 ? '#course' : '#'}"${k === on ? ' aria-current="page"' : ''}>${ic(i)}${t}</a>`).join('')}</nav>`;
 const cc = (c, small) => `<a class="course card" href="#course"><div class="pic">${cover(c.key, c.c[0], c.c[1], c.c[2], c.tag)}${c.done === c.n ? `<span class="pill ok">${ic('check')}خلصته</span>` : ''}</div><div class="txt"><h3>${c.t}</h3><span class="by">${c.who}</span>${c.done ? `<div class="bar${c.done === c.n ? ' done' : ''}"><i style="width:${pct(c)}%"></i></div><div class="meta"><span>${c.done} من ${c.n} درس</span><b>${pct(c)}%</b></div>` : `<div class="meta"><span>${c.n} درس، ${c.hours}</span><span class="pill">جديد</span></div>`}</div></a>`;
 
 function home() {
   const c = D.courses[0], max = Math.max(...D.week.map(w => w[1]));
-  return `<div class="app">${side(0, 'home')}<div>${top()}<main>
+  return `<div class="app">${side(0, 'home')}<div>${topbar()}<main>
   <div class="hello"><div><div class="date">الخميس، 31 ديسمبر</div><h1>صباح الخير يا ${D.me.name}</h1><p class="sub">فاضلك 7 دقايق وتكمّل هدف النهارده.</p></div></div>
   <div class="home-grid"><div>
    <a class="go card" href="#course"><div class="pic">${cover(c.key, c.c[0], c.c[1], c.c[2])}<span class="play">${ic('play')}</span><span class="on">${ic('clock')}${D.cont.left} وتخلص</span></div>
@@ -231,7 +231,7 @@ function home() {
 
 function course() {
   const c = D.courses[0];
-  return `<div class="app">${side(1, 'home')}<div>${top()}<main>
+  return `<div class="app">${side(1, 'home')}<div>${topbar()}<main>
   <section class="chero"><div class="pic">${cover(c.key, c.c[0], c.c[1], c.c[2])}</div><a class="back" href="#">${ic('arrow')}</a><div class="in">
    <span class="pill" style="background:rgba(255,255,255,.18);color:#fff;width:max-content">هولندي، مستوى A1</span>
    <h1>${c.t}: من الصفر لأول محادثة</h1><p>منهج Taal Compleet A1 كامل، فيديو ودروس تفاعلية واختبارات، وكل تيمة بتخلص بمحادثة.</p>
@@ -253,7 +253,7 @@ function course() {
 
 function office() {
   const O = D.office, max = Math.max(...O.days);
-  return `<div class="app">${side(0, 'office')}<div>${top('office')}<main>
+  return `<div class="app">${side(0, 'office')}<div>${topbar('office')}<main>
   <div class="office-head"><div><div class="sub">الخميس، 31 ديسمبر</div><h1>أهلًا يا Meneer Mahmoud</h1><p class="sub">النهارده 4 حصص، و3 طلبة محتاجين متابعة.</p></div><div class="row"><a class="btn soft" href="#">${ic('file')}تقرير Excel</a><a class="btn pri" href="#">${ic('plus')}حصة جديدة</a></div></div>
   <div class="kpis">${O.kpi.map(([i, b, t, e, d]) => `<div class="card kpi"><div class="h"><span>${t}</span><span class="ico">${ic(i)}</span></div><b>${b}</b><em class="${d}">${e}</em></div>`).join('')}</div>
   <div class="office-grid"><div>

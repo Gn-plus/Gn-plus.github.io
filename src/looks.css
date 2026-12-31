@@ -149,7 +149,7 @@
 :root[data-look] .course{flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:hidden;border-radius:var(--R);box-shadow:var(--sch);transition:transform .2s,box-shadow .2s}
 :root[data-look] .course:hover{transform:translateY(-3px);box-shadow:var(--lift)}
 :root[data-look] .cov{display:block;flex:none;aspect-ratio:16/9;overflow:hidden;background:var(--glazuur)}
-:root[data-look] .cov .cover{display:block;width:100%;height:100%}
+:root[data-look] .cov .cover{display:block;width:100%;height:100%;direction:ltr}
 :root[data-look] .course .grow{display:grid;gap:3px;padding:11px 13px 13px}
 :root[data-look] .course b{font-size:1rem;line-height:1.35}
 :root[data-look] .course small{font-size:.84rem}
@@ -174,7 +174,7 @@
 /* "carry on where you stopped": a card with the cover of its course */
 :root[data-look] .resume{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:0;overflow:hidden;box-shadow:var(--sch)}
 :root[data-look] .resume:hover{background:var(--wit);box-shadow:var(--lift)}
-:root[data-look] .resume>.cov{aspect-ratio:16/8}
+:root[data-look] .resume>.cov{aspect-ratio:16/7}
 :root[data-look] .resume>.grow{padding:14px 16px 4px}
 :root[data-look] .resume>.btn{margin:10px 16px 16px;justify-self:start}
 :root[data-look] .resume>.sign{margin:16px 16px 0}

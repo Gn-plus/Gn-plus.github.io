@@ -16,7 +16,7 @@ const PAINT = { mill: ['#6E9BFF', '#2B59C3', '#123076'], canal: ['#FCD34D', '#F5
 
 /* which drawing a course gets */
 export function kindOfCover(c) {
-  const t = `${c.title || ''} ${c.about || ''}`;
+  const t = c.title || '';
   if (/كول|call|سنتر|klant/i.test(t)) return 'headset';
   if (/محادث|كلام|gesprek|spreken|conversation/i.test(t)) return 'talk';
   if (/نطق|uitspraak|aussprache/i.test(t)) return 'mouth';
@@ -26,5 +26,5 @@ export function kindOfCover(c) {
 let n = 0;
 export function cover(c, { tag = true } = {}) {
   const k = kindOfCover(c), [a, b, ink] = PAINT[k], id = 'cv' + ++n, level = tag && /^[ABC][0-2]$/.test(c.level || '') ? c.level : '';
-  return draw(`<svg class="cover" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" style="direction:ltr" font-family="Segoe UI,Helvetica,Arial,sans-serif" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="320" height="180" fill="url(#${id})"/><circle cx="290" cy="20" r="70" fill="#fff" opacity=".07"/><circle cx="30" cy="190" r="60" fill="#fff" opacity=".06"/>${ART[k](ink)}${level ? `<text x="300" y="40" text-anchor="end" font-size="26" font-weight="900" fill="#fff" opacity=".95">${level}</text>` : ''}</svg>`);
+  return draw(`<svg class="cover" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" direction="ltr" font-family="Segoe UI,Helvetica,Arial,sans-serif" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="320" height="180" fill="url(#${id})"/><circle cx="290" cy="20" r="70" fill="#fff" opacity=".07"/><circle cx="30" cy="190" r="60" fill="#fff" opacity=".06"/>${ART[k](ink)}${level ? `<text x="300" y="40" text-anchor="end" font-size="26" font-weight="900" fill="#fff" opacity=".95">${level}</text>` : ''}</svg>`);
 }

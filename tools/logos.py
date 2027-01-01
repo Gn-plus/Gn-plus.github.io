@@ -2,7 +2,7 @@
 """Three ways to draw the GN+ icon and word mark, from the letters of src/logo.svg.   python3 tools/logos.py   (pip install cairosvg)"""
 import re, cairosvg, sys
 from pathlib import Path
-OUT=Path(sys.argv[1]) if len(sys.argv)>1 else Path(__file__).resolve().parent.parent / 'src/designs/logo'; OUT.mkdir(parents=True, exist_ok=True)
+OUT=Path(sys.argv[1]) if len(sys.argv)>1 and sys.argv[1] != 'apply' else Path(__file__).resolve().parent.parent / 'src/designs/logo'; OUT.mkdir(parents=True, exist_ok=True)
 s=open(Path(__file__).resolve().parent.parent / 'src/logo.svg').read()
 d=re.search(r'<clipPath id="lg"><path d="([^"]+)"',s).group(1)
 G,N,P=re.findall(r'M[^M]+',d)
@@ -51,3 +51,16 @@ for n in 'abc':
     for dk in (False,True):
         w=wordmark(n,dk); (OUT/f'{n}-logo{"-dark" if dk else ""}.svg').write_text(w); cairosvg.svg2png(bytestring=w.encode(), write_to=str(OUT/f'{n}-logo{"-dark" if dk else ""}.png'), output_width=300)
 print('ok')
+
+# python3 tools/logos.py apply a   puts the chosen one in place: the app's icons, the notification badge, the word mark on top of the platform
+if len(sys.argv) > 2 and sys.argv[1] == 'apply':
+    pick = sys.argv[2]; ROOT = Path(__file__).resolve().parent.parent; AS = ROOT / 'assets'; L = ROOT / 'src/designs/logo'
+    f = {'a': A, 'b': B, 'c': C}[pick]
+    icon, cut, mono = f(), f(cut=True), f(mono=True)
+    (AS / 'icon.svg').write_text(icon)
+    for s in (180, 192, 512): cairosvg.svg2png(bytestring=icon.encode(), write_to=str(AS / f'icon-{s}.png'), output_width=s, output_height=s)
+    for s in (192, 512): cairosvg.svg2png(bytestring=cut.encode(), write_to=str(AS / f'icon-cut-{s}.png'), output_width=s, output_height=s)
+    cairosvg.svg2png(bytestring=mono.encode(), write_to=str(AS / 'icon-mono.png'), output_width=512, output_height=512)
+    cairosvg.svg2png(bytestring=mono.encode(), write_to=str(AS / 'badge.png'), output_width=96, output_height=96)
+    (ROOT / 'src/logo.svg').write_text(wordmark(pick))
+    print('applied', pick)

@@ -8,12 +8,13 @@ from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parent.parent; OUT = ROOT / 'assets'; BASE = 'http://127.0.0.1:8124/'
 svg = (OUT / 'icon.svg').read_text()
-word = re.search(r'<svg x="9".*?</svg>', svg, re.S).group(0); band = svg[svg.index('<g transform="translate(0 78.500)'):-len('</svg>')]
+OLD = '<svg x="9"' in svg                                             # the icons are drawn by tools/logos.py now; this only makes the screens
+if OLD: word = re.search(r'<svg x="9".*?</svg>', svg, re.S).group(0); band = svg[svg.index('<g transform="translate(0 78.500)'):-len('</svg>')]
 put = lambda x, y, w: re.sub(r'x="9" y="22" width="82" height="32.300"', f'x="{x}" y="{y}" width="{w}" height="{w * 87.4 / 221.8:.3f}"', word)
 # a phone may cut the icon into a circle: what matters stays within the middle 80%
-CUT = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#fff"/>{put(18.5, 27, 63)}<rect y="69" width="100" height="31" fill="#21468B"/>{band.replace("translate(0 78.500)", "translate(0 75)")}</svg>'
-shape = re.search(r'<clipPath id="lg"><path d="([^"]+)"', svg).group(1)
-MONO = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><svg x="17" y="37" width="66" height="26" viewBox="-3.2 -78.9 221.8 87.4"><path d="{shape}" fill="#fff"/></svg></svg>'
+CUT = OLD and f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#fff"/>{put(18.5, 27, 63)}<rect y="69" width="100" height="31" fill="#21468B"/>{band.replace("translate(0 78.500)", "translate(0 75)")}</svg>'
+shape = OLD and re.search(r'<clipPath id="lg"><path d="([^"]+)"', svg).group(1)
+MONO = OLD and f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><svg x="17" y="37" width="66" height="26" viewBox="-3.2 -78.9 221.8 87.4"><path d="{shape}" fill="#fff"/></svg></svg>'
 
 async def main():
     async with async_playwright() as p:
@@ -23,8 +24,9 @@ async def main():
             im = Image.open(io.BytesIO(await g.screenshot(omit_background=not flat))); await g.close()
             if not flat: im = Image.merge('RGBA', [Image.new('L', im.size, 255)] * 3 + [im.getchannel('A')])
             (im.convert('RGB') if flat else im).save(OUT / name, optimize=True)
-        for s in (192, 512): await draw(svg, s, f'icon-{s}.png'); await draw(CUT, s, f'icon-cut-{s}.png')
-        await draw(svg, 180, 'icon-180.png'); await draw(MONO, 512, 'icon-mono.png', False)
+        if OLD:
+            for s in (192, 512): await draw(svg, s, f'icon-{s}.png'); await draw(CUT, s, f'icon-cut-{s}.png')
+            await draw(svg, 180, 'icon-180.png'); await draw(MONO, 512, 'icon-mono.png', False)
 
         async def screen(name, role, route, w, h, before=None, scale=2, theme='day'):
             c = await b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=scale, locale='ar-EG', timezone_id='Africa/Cairo', is_mobile=w < 700, has_touch=w < 700); await c.add_init_script(f"localStorage.setItem('gn:theme', '{theme}')"); g = await c.new_page()

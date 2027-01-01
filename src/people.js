@@ -51,7 +51,12 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
   /* how far a file is, for the light in its house */
   const far = f => isDone(f) ? 1 : f.study?.pct > 0 ? Math.max(.15, +f.study.pct) : f.study ? .15 : 0;
   const progress = c => { const fs = inside(c), n = fs.filter(isDone).length; return { n, of: fs.length, bar: pupil && fs.length > 0 && houses(fs.reduce((a, f) => a + far(f), 0), fs.length, `خلصت ${n} من ${fs.length}`) }; };
-  const card = c => { const p = progress(c); return courseCard(c, !p.of ? 'لسه مفيش ملفات' : pupil ? p.n === p.of ? 'خلصت الكورس' : `خلصت ${p.n} من ${p.of}` : W.file(p.of), p.bar, c.until && h('small', null, `مفتوح لحد ${longDay(c.until)}`)); };
+  const card = c => {
+    const p = progress(c), el = courseCard(c, !p.of ? 'لسه مفيش ملفات' : pupil ? p.n === p.of ? 'خلصت الكورس' : `خلصت ${p.n} من ${p.of}` : W.file(p.of), p.bar, c.until && h('small', null, `مفتوح لحد ${longDay(c.until)}`));
+    const cov = el.querySelector('.cov');                                                     // on the cover: how far, like the big course platforms
+    if (pupil && cov && p.n > 0) cov.append(h('span.cov-tag', { cls: p.n === p.of ? 'done' : '', 'aria-hidden': 'true' }, p.n === p.of ? [icon('check'), 'خلصته'] : `${Math.round(p.n / p.of * 100)}%`));
+    return el;
+  };
   let find = '';
   function library() {
     if (H.courses.length === 1 && !loose().length) return course(H.courses[0].id, true);

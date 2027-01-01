@@ -150,6 +150,10 @@
 :root[data-look] .course:hover{transform:translateY(-3px);box-shadow:var(--lift)}
 :root[data-look] .cov{display:block;flex:none;aspect-ratio:16/9;overflow:hidden;background:var(--glazuur)}
 :root[data-look] .cov .cover{display:block;width:100%;height:100%;direction:ltr}
+:root[data-look] .cov{position:relative}
+:root[data-look] .cov-tag{position:absolute;top:10px;inset-inline-start:10px;display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border-radius:99px;background:rgba(255,255,255,.94);color:var(--kobalt);font-size:.8rem;font-weight:700;box-shadow:0 4px 10px -4px rgba(0,0,0,.35)}
+:root[data-look] .cov-tag.done{background:var(--goed-v);color:#fff}
+:root[data-look] .cov-tag .ic{width:14px;height:14px}
 :root[data-look] .course .grow{display:grid;gap:3px;padding:11px 13px 13px}
 :root[data-look] .course b{font-size:1rem;line-height:1.35}
 :root[data-look] .course small{font-size:.84rem}

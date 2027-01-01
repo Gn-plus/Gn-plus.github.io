@@ -182,7 +182,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
   function readSheet(p, r) {
     const sc = r.early != null && r.late != null ? `${Math.round(r.early * 100)}% ← ${Math.round(r.late * 100)}%` : r.score != null ? `${Math.round(r.score * 100)}%` : 'لسه';
     sheet(p.name, h('div.read-head', null, avatar(p.name), h('div.grow', null, stateTag(r), r.warn.length > 0 && h('p.under', null, r.warn.join('، ')), r.good.length > 0 && h('p.under.read-good', null, r.good.join('، ')))),
-      r.daily && [h('h3', null, 'مذاكرته آخر 14 يوم'), bars(r.daily, 'مذاكرة آخر 14 يوم'), h('p.bars-l', null, h('span', null, 'من أسبوعين'), h('span', null, 'النهارده'))],
+      r.daily && [h('h3', null, 'مذاكرته آخر 14 يوم'), bars(r.daily, 'مذاكرة آخر 14 يوم'), h('p.bars-l', null, h('span', null, 'النهارده'), h('span', null, 'من أسبوعين'))],
       kv([r.week != null && ['آخر 7 أيام', `${r.week ? mins(r.week) : 'مذاكرش'}${r.before != null ? `، وقبلها ${r.before ? mins(r.before) : 'مذاكرش'}` : ''}`], r.on7 != null && ['أيام مذاكرة', `${r.on7} من آخر 7`], ['آخر مرة ذاكر', r.idle == null ? 'لسه' : r.idle === 0 ? 'النهارده' : r.idle === 1 ? 'امبارح' : `من ${r.idle} يوم`],
         ['الاختبارات', `${sc}${r.quizzes ? `، ${W.quiz(r.quizzes)}` : ''}`], ['دروس خلصها', String(r.done)], ['مذاكرة على الدروس', r.minutes ? mins(r.minutes) : 'لسه'], r.came != null && ['الحضور', `${Math.round(r.came * 100)}% من ${W.session(r.marks)}`]]),
       r.misses.length > 0 && [h('h3', null, 'أكتر غلطاته'), ranked(r.misses)],
@@ -220,7 +220,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
       (j.then || j.scores) && h('div.then-now', null,
         j.then && h('div', null, h('small', null, 'مذاكرة في الشهر'), h('span', null, h('em', null, mins(j.then.minutes)), ' ← ', h('b', null, mins(j.now.minutes)))),
         j.scores && h('div', null, h('small', null, 'نتايج الاختبارات'), h('span', null, h('em', null, `${Math.round(j.scores.then * 100)}%`), ' ← ', h('b', null, `${Math.round(j.scores.now * 100)}%`)))),
-      j.weeks.some(x => x > 0) && [h('h3', null, 'مذاكرتك آخر 12 أسبوع'), bars(j.weeks, 'مذاكرة آخر 12 أسبوع'), h('p.bars-l', null, h('span', null, 'من 3 شهور'), h('span', null, 'الأسبوع ده'))],
+      j.weeks.some(x => x > 0) && [h('h3', null, 'مذاكرتك آخر 12 أسبوع'), bars(j.weeks, 'مذاكرة آخر 12 أسبوع'), h('p.bars-l', null, h('span', null, 'الأسبوع ده'), h('span', null, 'من 3 شهور'))],
       j.ahead.length > 0 && [h('h3', null, 'رايح فين'), h('ul.ahead', null, j.ahead.map(c => h('li', null, h('b', null, nm(c.title)),
         h('span', null, `فاضلك ${W.lesson(c.left)}. `, c.by ? ['بالسرعة دي تخلّصه حوالي ', h('b', null, longDay(c.by))] : 'خلّص درس الأسبوع ده، ونحسبلك إمتى هتخلّصه.'))))]);
   }

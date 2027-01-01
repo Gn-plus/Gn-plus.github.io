@@ -61,7 +61,7 @@ pupils.forEach((p, i) => {
     study.push({ file_id: f.id, person_id: p.id, opens: int(1, 8), minutes: html ? int(6, 70) : int(0, 12), last_at: new Date(Date.now() - int(0, 8) * DAY).toISOString(), pct, finished: html ? pct >= 1 : rnd() < .6,
       items: f.course_id ? [] : [{ k: 't', label: 'مواضيع حضّرها', v: int(1, 14), of: 16 }, { k: 's', label: 'جمل نطقها صح', v: int(0, 50) }], quizzes: html ? Array.from({ length: int(0, 3) }, (_, j) => ({ s: int(9, 20), n: 20, t: Date.now() - (6 - j) * DAY })) : [], misses: html ? Object.fromEntries(Array.from({ length: int(1, 3) }, () => [pick(MISS), int(1, 4)])) : {} }); });
   for (let d = 0; d < 14; d++) if (rnd() < .4 && i) days.push({ person_id: p.id, day: day(d), minutes: int(5, 45) });
-  if (!i) [[1, 26], [2, 18], [3, 41], [5, 12], [6, 33], [8, 20], [10, 15]].forEach(([d, minutes]) => days.push({ person_id: p.id, day: day(d), minutes }));      // the one whose screens are shown to everybody
+  if (!i) [[1, 26], [2, 18], [3, 41], [5, 12], [6, 33], [8, 20], [10, 15], [16, 20], [23, 12], [31, 9], [44, 10], [58, 6], [66, 8], [73, 5]].forEach(([d, minutes]) => days.push({ person_id: p.id, day: day(d), minutes }));      // the one whose screens are shown to everybody
 });
 courses[1].academies = [TULP.id]; courses[0].people = [{ id: pupils[20].id, until: dayFrom(12) }];
 /* a week of somebody who teaches in many places */
@@ -115,6 +115,7 @@ function homeOf(me) {
     news: S.news.filter(n => (!n.until || n.until >= iso()) && (n.audience === 'all' || (n.audience === 'staff' && !pupil) || (n.audience === 'groups' && (n.academies.some(a => ac.includes(a)) || n.groups.some(g => ids.includes(g)))))).map(({ id, text, created_at }) => ({ id, text, created_at })),
     taught: pupil ? null : taught.sort(last).map(s => ({ day: s.day, minutes: s.minutes, group_id: s.group_id })),
     days: pupil ? S.days.filter(d => d.person_id === me.id).map(d => ({ day: d.day, minutes: d.minutes })) : null,
+    pdays: pupil ? null : results ? S.days.filter(d => crew.includes(d.person_id)) : [],
     study: pupil ? null : results ? S.study.filter(s => crew.includes(s.person_id)) : [],
     events: pupil ? null : me.id === office.id ? S.events : S.mine ||= [], push: false,
   };

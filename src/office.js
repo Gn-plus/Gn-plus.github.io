@@ -90,7 +90,7 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
     return h('section.panel.stars', null, h('div.head', null, h('h2', null, 'نجوم الأسبوع'), h('small.under', null, 'أكتر الطلبة مذاكرة آخر 7 أيام')),
       h('ol.star-list', null, top.map((x, i) => h('li', { cls: 'r' + (i + 1) }, h('span.rank', { 'aria-label': `المركز ${i + 1}` }, i < 3 ? icon('medal') : i + 1),
         h('a.grow', { href: '#student/' + x.p.id }, h('b', null, nm(x.p.name)), h('small', null, [mins(x.m), `${W.day(x.d)} من 7`, x.p.code && `كود ${x.p.code}`].filter(Boolean).join('، '))),
-        x.p.phone && link(wa(x.p.phone, `برافو يا ${first(x.p.name)}! انت من أكتر الطلبة مذاكرة على GN+ الأسبوع ده. كمّل كده.`), 'btn sm', icon('chat'), 'هنّيه')))));
+        x.p.phone && link(wa(x.p.phone, `برافو يا ${first(x.p.name)}! اسمك في نجوم الأسبوع على GN+، من أكتر الطلبة مذاكرة آخر 7 أيام. استمرار جميل.`), 'btn sm', icon('chat'), 'تهنئة')))));
   }
   function home() {
     const now = iso(), today = cal.today(), clockNow = new Date().toTimeString().slice(0, 5);

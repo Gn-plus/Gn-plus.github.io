@@ -1,5 +1,5 @@
 -- An instructor sees how many minutes each student of their open groups studied per day, the last 90 days (the owner's wish of 1 Jan 2027:
--- instructors follow their students' study day by day). Only when the office lets instructors see results (i_results). Only changes home(); no data.
+-- instructors follow their students' study day by day). Only when the office lets instructors see results (i_results). Only changes home() and peek(); no data.
 create or replace function public.home() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare me public.people;

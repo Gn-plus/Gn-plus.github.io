@@ -1,6 +1,6 @@
 /* What instructors and students see. All of it comes from home() in the database,
    which only ever returns their own groups, courses and files. */
-import { h, mount, button, field, kv, tag, icon, nm, say, first, W, mins, money, iso, dayFrom, DAY, longDay, shortDay, monthName, ago, limit, empty, link, wa, avatar, busy, pick, toast, count } from './ui.js';
+import { h, draw, mount, button, field, kv, tag, icon, nm, say, first, W, mins, money, iso, dayFrom, DAY, longDay, shortDay, monthName, ago, limit, empty, link, wa, avatar, busy, pick, toast, count } from './ui.js';
 import { appNotice, appPanel } from './phone.js';
 import { calendar } from './calendar.js';
 import { bellPanel } from './remind.js';
@@ -17,6 +17,7 @@ import { signs, byNeed, followRow } from './follow.js';
 import { chosen, choose } from './theme.js';
 import { cheer } from './cheer.js';
 import { newNotice } from './fresh.js';
+import { medals, fresh as freshMedals, seen as seenMedals, goal, setGoal, GOALS } from './badges.js';
 
 /* how the platform looks on this phone */
 export const lookPanel = () => h('section.panel', null, h('h2', null, 'شكل المنصة'), h('p', null, 'النهاري فاتح، والليلي أهدى للعين في الضلمة. «تلقائي» بيمشي مع موبايلك.'), h('div.row', null, (() => { const p = pick('', [['auto', 'تلقائي'], ['day', 'نهاري'], ['night', 'ليلي']], chosen(), choose); p.setAttribute('aria-label', 'شكل المنصة'); return p; })()));
@@ -108,10 +109,33 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
   /* the languages somebody learns here, each with the level of the group, the course or the person */
   function spoken() { return langs().filter(has).map(lang => ({ lang, level: H.groups.find(g => g.lang === lang)?.level || H.me.level || H.courses.find(c => c.lang === lang)?.level || 'A1' })); }
 
+  /* ---- student: medals and the goal of the week, worked out on this phone ---- */
+  const studied = () => Math.max(H.files.reduce((a, f) => a + (f.study?.minutes || 0), 0), H.days.reduce((a, d) => a + d.minutes, 0));
+  const myMedals = () => { const files = H.files.filter(f => C(f.course_id)); return medals({ studyDays: [...lit().keys()], minutes: studied(), done: files.filter(isDone).length, quizzes: H.files.flatMap(f => f.study?.quizzes || []),
+    marks: H.show.attendance ? H.groups.flatMap(g => g.sessions.map(s => s.mark)) : [], coursesDone: H.courses.filter(c => { const p = progress(c); return p.of > 0 && p.n === p.of; }).length }); };
+  const medal = b => h('span.medal', { cls: `m-${b.tone} ${b.got ? 'got' : ''}`, 'aria-hidden': 'true' }, icon(b.ic));
+  const medalWall = list => { const got = list.filter(b => b.got); return h('section.panel.medals-p', null, h('div.head', null, h('h2', null, 'أوسمتك'), h('span.much', null, `${got.length} من ${list.length}`)),
+    h('ul.medals', null, [...got, ...list.filter(b => !b.got)].map(b => h('li', { cls: b.got ? 'got' : '', 'aria-label': `${b.t}: ${b.got ? 'كسبته' : `${b.how}، وصلت ${b.have} من ${b.need}`}` }, medal(b), h('b', null, b.t),
+      b.got ? h('small', null, 'كسبته') : [h('small', null, b.how), h('span.mbar', { 'aria-hidden': 'true' }, h('i', { cls: 'w' + Math.round(b.have / b.need * 10) }))])))); };
+  function newMedals() {
+    if (glasses) return null; const list = myMedals(), nu = freshMedals(H.me.id, list); if (!nu.length) return null;
+    const box = h('section.win', { role: 'status' }, h('div.win-m', null, nu.slice(0, 3).map(medal)), h('div.grow', null, h('h2', null, nu.length > 1 ? `${nu.length} أوسمة جديدة!` : 'وسام جديد!'), h('p', null, nu.map(b => b.t).join('، '))),
+      h('a.btn.pri.sm', { href: '#progress' }, 'شوف أوسمتك'), button('icon', icon('x'), () => { seenMedals(H.me.id, list); box.remove(); }, { 'aria-label': 'تمام' }));
+    return box;
+  }
+  function weekGoal() {
+    const from = weekOf(now), done = H.days.filter(d => d.day >= from && d.day <= now).reduce((a, d) => a + d.minutes, 0), want = goal(H.me.id), part = Math.min(1, done / want), R = 50, C2 = 2 * Math.PI * R;
+    const ring = draw(`<svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${R}" class="ring-bg"/><circle cx="60" cy="60" r="${R}" class="ring-on" stroke-dasharray="${(C2 * part).toFixed(1)} ${C2.toFixed(1)}" transform="rotate(-90 60 60)"/></svg>`);
+    const left = want - done, days = 7 - ((dow(now) + 1) % 7);
+    return h('section.panel.goal', null, h('div.head', null, h('h2', null, 'هدف الأسبوع'), h('span.much', { cls: part >= 1 ? 'full' : '' }, part >= 1 ? [icon('check'), 'حققته'] : `${Math.round(part * 100)}%`)),
+      h('div.goal-in', null, h('div.ring-box', null, ring, h('div.ring-t', null, h('b', null, done), h('small', null, `من ${want} د`))),
+        h('p.grow', null, part >= 1 ? 'حققت هدفك الأسبوع ده. كمّل عشان تكسب أوسمة الأيام ورا بعض.' : done === 0 ? `ابدأ النهارده. ${mins(Math.ceil(want / days))} في اليوم يوصّلوك لهدفك.` : `فاضلك ${mins(left)}، يعني حوالي ${mins(Math.ceil(left / days))} في اليوم لحد آخر الأسبوع.`)),
+      !glasses && h('div.goal-pick', null, h('small', null, 'هدفك في الأسبوع'), pick('', GOALS.map(v => [v, v < 60 ? `${v} د` : `${v / 60} ${v === 60 ? 'ساعة' : v === 120 ? 'ساعتين' : 'ساعات'}`]), want, v => { setGoal(H.me.id, +v); redraw(); })));
+  }
   function studentHome() {
     const next = coming(), last = H.files.filter(f => f.study && f.study.last_at && !isDone(f) && f.kind === 'html').sort((a, b) => b.study.last_at.localeCompare(a.study.last_at))[0], news = H.files.filter(f => fresh(f)).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 4);
     const marks = H.groups.flatMap(g => g.sessions).sort((a, b) => a.day.localeCompare(b.day)), learns = spoken().length > 0;
-    return { hero: street(), body: [notices(),
+    return { hero: street(), body: [notices(), newMedals(),
       H.balance > 0 && h('div.notice', null, icon('wallet'), h('p.grow', null, `باقي ${money(+H.balance)} من حساب الكورس.`)),
       h('div.sides', null, h('div', null,
         !H.show.lessons ? null : !H.groups.length ? h('p.empty', null, 'لسه متحطتش في مجموعة. أول ما الإدارة تضيفك هتلاقي مواعيدك هنا.') :
@@ -119,7 +143,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
         last && h('section', null, h('h2', null, 'كمّل من مكان ما وقفت'), h('button.resume', { type: 'button', onclick: () => openFile(last) }, document.documentElement.dataset.look && C(last.course_id) ? h('span.cov', null, cover(C(last.course_id))) : sign(last), h('span.grow', null, h('b', null, nm(last.title)), h('small', null, [C(last.course_id)?.title, state(last)].filter(Boolean).map((x, i) => [i ? '، ' : '', nm(x)])), last.study.pct > 0 && houses(last.study.pct * 8, 8, `تقدمك في الدرس ${Math.round(last.study.pct * 100)}%`)), h('span.btn.pri', null, 'كمّل'))),
         H.courses.length > 0 && h('section', null, h('h2', null, 'كورساتك'), h('ul.courses', null, (glasses ? H.courses : arrange(H.me.id, H.courses).shown).slice(0, 6).map(card))),
         news.length > 0 && h('section', null, h('h2', null, 'نزل جديد'), h('ul.list', null, news.map(f => row(f, C(f.course_id)?.title))))),
-      h('div', null, learns && h('section', null, h('h2', null, 'كلمة اليوم'), wordCard(words.today(), !glasses && [h('a.btn.pri.sm', { href: '#words' }, 'اختبر نفسك'), canHear && h('a.btn.sm', { href: '#words/speak' }, icon('mic'), 'اتكلم')])),
+      h('div', null, weekGoal(), learns && h('section', null, h('h2', null, 'كلمة اليوم'), wordCard(words.today(), !glasses && [h('a.btn.pri.sm', { href: '#words' }, 'اختبر نفسك'), canHear && h('a.btn.sm', { href: '#words/speak' }, icon('mic'), 'اتكلم')])),
         H.show.attendance && marks.length > 0 && h('section.panel', null, h('div.head', null, h('h2', null, 'حضورك'), h('a.btn.sm', { href: '#progress' }, 'التفاصيل')), h('p', null, `حضرت ${marks.filter(m => m.mark !== 'a').length} من ${marks.length}`), strip(marks.slice(-14).map(m => [m.day, m.mark])))))] };
   }
   /* five weeks as a wall: a day with study gets a painted tile */
@@ -135,6 +159,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
     const n = [...m.keys()].filter(d => num(now) - num(d) < 30).length, stat = (v, unit, t) => h('div', null, h('b', null, v, unit && h('small', null, ' ' + unit)), h('span', null, t));
     return [h('h1', null, 'تقدمي'),
       h('div.numbers', null, stat(n, null, 'أيام مذاكرة في آخر 30 يوم'), stat(time < 60 ? time : Math.round(time / 6) / 10, time < 60 ? 'دقيقة' : 'ساعة', 'مذاكرة على المنصة'), files.length > 0 && stat(done, `من ${files.length}`, 'دروس خلصتها'), H.show.attendance && marks.length > 0 && stat(Math.round(marks.filter(x => x.mark !== 'a').length / marks.length * 100) + '%', null, 'نسبة حضورك')),
+      (() => { const list = myMedals(); if (!glasses) seenMedals(H.me.id, list); return medalWall(list); })(),
       h('div.duo', null, h('section.panel', null, h('h2', null, 'أيامك'), wall(m)),
         H.courses.length > 0 && h('section', null, h('h2', null, 'الكورسات'), h('ul.courses.one', null, H.courses.map(card)))),
       tried.length > 0 && h('div.duo', null, h('section', null, h('h2', null, 'نتايجك'), h('ul.list', null, tried.map(f => { const b = best(f.study.quizzes), z = f.study.quizzes.at(-1); return h('li', null, h('button.item', { type: 'button', onclick: () => openFile(f) }, sign(f), h('span.grow', null, h('b', null, nm(f.title)), h('small', null, `${W.quiz(f.study.quizzes.length)}، آخر نتيجة ${z.s} من ${z.n}`)), h('span.score', null, `${b.s}/${b.n}`))); }))), wrong.length > 0 && h('section.panel', null, h('h2', null, 'محتاج تراجع'), ranked(wrong))),

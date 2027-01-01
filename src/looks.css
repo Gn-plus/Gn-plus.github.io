@@ -225,3 +225,38 @@
  :root[data-look] .resume>.grow{align-self:end;padding:22px 22px 4px}
  :root[data-look] .resume>.btn{margin:12px 22px 22px}
 }
+
+/* ---- medals and the goal of the week (student) ---- */
+.medal{--m1:#4F7BFF;--m2:#1F4BB8;display:inline-grid;place-items:center;flex:none;width:52px;height:52px;border-radius:50%;color:#fff;background:linear-gradient(145deg,var(--m1),var(--m2));box-shadow:0 6px 14px -6px var(--m2),inset 0 -3px 0 rgba(0,0,0,.14),inset 0 2px 0 rgba(255,255,255,.35);position:relative}
+.medal::after{content:"";position:absolute;inset:4px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.45)}
+.medal .ic{width:24px;height:24px;stroke-width:2.1}
+.m-orange{--m1:#FF9A6B;--m2:#F2541B}.m-gold{--m1:#FFD766;--m2:#E0A100}.m-teal{--m1:#3ED3B3;--m2:#0F9A7E}.m-purple{--m1:#A78BFA;--m2:#6D3FD9}
+.medal:not(.got){--m1:#DDE3EE;--m2:#B9C3D4;box-shadow:none;color:#fff}
+:root[data-theme="night"] .medal:not(.got){--m1:#334066;--m2:#263256;color:#8794B8}
+.medals-p .head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.medals{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.medals li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:14px 8px 12px;border-radius:16px;background:var(--vloer);border:1px solid var(--voeg)}
+.medals li.got{background:var(--soft)}
+.medals li b{font-size:.92rem;line-height:1.35}
+.medals li small{color:var(--mist);font-size:.78rem;line-height:1.4}
+.medals li:not(.got) b{color:var(--mist)}
+.mbar{display:block;width:80%;height:6px;border-radius:9px;background:var(--voeg);overflow:hidden}
+.mbar i{display:block;height:100%;border-radius:9px;background:var(--acc);width:0}
+.mbar .w1{width:10%}.mbar .w2{width:20%}.mbar .w3{width:30%}.mbar .w4{width:40%}.mbar .w5{width:50%}.mbar .w6{width:60%}.mbar .w7{width:70%}.mbar .w8{width:80%}.mbar .w9{width:90%}.mbar .w10{width:100%}
+.win{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 18px;border-radius:var(--R,20px);color:#fff;background:linear-gradient(120deg,#FF8A4C,#F2541B 60%,#E0421A);box-shadow:0 14px 30px -18px #F2541B;margin-block-end:16px}
+.win h2{margin:0;color:#fff;font-size:1.15rem}.win p{margin:2px 0 0;color:#FFF3EC}
+.win .win-m{display:flex}.win .win-m .medal{width:46px;height:46px;border:3px solid #fff;margin-inline-start:-12px}.win .win-m .medal:first-child{margin-inline-start:0}
+.win .btn.pri{background:#fff;color:#E0421A;border-color:#fff}
+.win .btn.icon{color:#fff;background:transparent;border-color:rgba(255,255,255,.5)}
+.goal .head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.goal .much.full{color:var(--goed-v);display:inline-flex;align-items:center;gap:4px}
+.goal-in{display:flex;align-items:center;gap:16px;margin:6px 0 12px}
+.goal-in p{margin:0;color:var(--mist);line-height:1.6}
+.ring-box{position:relative;flex:none;width:104px;height:104px}
+.ring{width:100%;height:100%}
+.ring circle{fill:none;stroke-width:12;stroke-linecap:round}
+.ring-bg{stroke:var(--voeg)}.ring-on{stroke:var(--acc)}
+.ring-t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.ring-t b{font-size:1.6rem;color:var(--inkt)}.ring-t small{color:var(--mist);font-size:.78rem}
+.goal-pick{display:flex;flex-direction:column;gap:6px}.goal-pick small{color:var(--mist)}
+.goal-pick .seg{flex-wrap:wrap}

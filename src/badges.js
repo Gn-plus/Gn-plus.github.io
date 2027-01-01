@@ -13,9 +13,9 @@ export function longest(days) {
 /* each medal: what it is, how it is earned, how far the student is */
 const LIST = [
   { id: 'start', t: 'أول خطوة', how: 'ذاكر أول يوم على المنصة', ic: 'lesson', tone: 'blue', of: x => [x.days, 1] },
-  { id: 'row3', t: '3 أيام ورا بعض', how: 'ذاكر 3 أيام ورا بعض', ic: 'day', tone: 'orange', of: x => [x.run, 3] },
-  { id: 'row7', t: 'أسبوع كامل', how: 'ذاكر 7 أيام ورا بعض', ic: 'day', tone: 'orange', of: x => [x.run, 7] },
-  { id: 'row30', t: 'شهر من غير ما تقطع', how: 'ذاكر 30 يوم ورا بعض', ic: 'day', tone: 'gold', of: x => [x.run, 30] },
+  { id: 'row3', t: '3 أيام ورا بعض', how: 'ذاكر 3 أيام ورا بعض', ic: 'calendar', tone: 'orange', of: x => [x.run, 3] },
+  { id: 'row7', t: 'أسبوع كامل', how: 'ذاكر 7 أيام ورا بعض', ic: 'calendar', tone: 'orange', of: x => [x.run, 7] },
+  { id: 'row30', t: 'شهر من غير ما تقطع', how: 'ذاكر 30 يوم ورا بعض', ic: 'calendar', tone: 'gold', of: x => [x.run, 30] },
   { id: 'hour1', t: 'أول ساعة', how: 'ذاكر ساعة على المنصة', ic: 'clock', tone: 'blue', of: x => [x.minutes, 60] },
   { id: 'hour10', t: '10 ساعات', how: 'ذاكر 10 ساعات على المنصة', ic: 'clock', tone: 'teal', of: x => [x.minutes, 600] },
   { id: 'hour50', t: '50 ساعة', how: 'ذاكر 50 ساعة على المنصة', ic: 'clock', tone: 'gold', of: x => [x.minutes, 3000] },

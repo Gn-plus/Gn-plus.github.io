@@ -81,6 +81,17 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
     } });
 
   /* ================================================================ home */
+  /* the five students who studied most in the last 7 days: a reason to say well done */
+  function stars() {
+    const from = dayFrom(-7), by = new Map(), days = new Map(), on = new Set(pupils().filter(p => p.status === 'active').map(p => p.id));
+    for (const d of S.days) if (d.day > from && d.minutes > 0 && on.has(d.person_id)) { by.set(d.person_id, (by.get(d.person_id) || 0) + d.minutes); days.set(d.person_id, (days.get(d.person_id) || 0) + 1); }
+    const top = [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, m]) => ({ p: P(id), m, d: days.get(id) })).filter(x => x.p);
+    if (top.length < 2) return null;
+    return h('section.panel.stars', null, h('div.head', null, h('h2', null, 'نجوم الأسبوع'), h('small.under', null, 'أكتر الطلبة مذاكرة آخر 7 أيام')),
+      h('ol.star-list', null, top.map((x, i) => h('li', { cls: 'r' + (i + 1) }, h('span.rank', { 'aria-label': `المركز ${i + 1}` }, i < 3 ? icon('medal') : i + 1),
+        h('a.grow', { href: '#student/' + x.p.id }, h('b', null, nm(x.p.name)), h('small', null, [mins(x.m), `${W.day(x.d)} من 7`, x.p.code && `كود ${x.p.code}`].filter(Boolean).join('، '))),
+        x.p.phone && link(wa(x.p.phone, `برافو يا ${first(x.p.name)}! انت من أكتر الطلبة مذاكرة على GN+ الأسبوع ده. كمّل كده.`), 'btn sm', icon('chat'), 'هنّيه')))));
+  }
   function home() {
     const now = iso(), today = cal.today(), clockNow = new Date().toTimeString().slice(0, 5);
     const gaps = missed(), debt = pupils().filter(p => p.status !== 'left' && owes(p.id) > 0), unpaid = crew().filter(p => left(p.id) > 0), off = acc.batch(acc.lack()), active = pupils().filter(p => p.status === 'active'), wrong = mistakes(S.study);
@@ -108,6 +119,7 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
         h('div', null, (S.groups.length > 0 || S.events.length > 0) && h('section', null, h('div.head', null, h('h2', null, today.length ? `${W.session(today.length)} النهارده` : 'مفيش حصص النهارده'), h('a.btn.sm', { href: '#calendar' }, 'التقويم')), today.length > 0 && h('ul.list', null, today.map(lesson)))),
         h('div', null, todo.length > 0 && h('section', null, h('h2', null, 'محتاج منك'), h('ul.list.todo', null, todo.map(([n, t, r]) => h('li', null, h('a.item', { href: '#' + r }, h('b.num', null, n), h('span.grow', null, t), icon('next')))))),
           call.length > 0 && h('section', null, h('div.head', null, h('h2', null, 'محتاجين متابعة'), h('a.btn.sm', { href: '#follow' }, call.length > 3 ? `الكل (${call.length})` : 'التفاصيل')), h('ul.list', null, call.slice(0, 3).map(x => followRow(x, '#student/' + x.p.id)))))),
+      stars(),
       S.study.length > 0 && h('div.duo', null,
         h('section.panel', null, h('div.head', null, h('h2', null, 'مذاكرة الطلبة'), h('a.btn.sm', { href: '#stats' }, 'كل الإحصائيات')), activity(days14(pupils().map(p => p.id)))),
         wrong.length > 0 && h('section.panel', null, h('div.head', null, h('h2', null, 'أكتر الأخطاء'), h('a.btn.sm', { href: '#stats' }, 'التفاصيل')), ranked(wrong))),

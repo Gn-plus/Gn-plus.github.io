@@ -130,7 +130,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
     return h('section.panel.goal', null, h('div.head', null, h('h2', null, 'هدف الأسبوع'), h('span.much', { cls: part >= 1 ? 'full' : '' }, part >= 1 ? [icon('check'), 'حققته'] : `${Math.round(part * 100)}%`)),
       h('div.goal-in', null, h('div.ring-box', null, ring, h('div.ring-t', null, h('b', null, done), h('small', null, `من ${want} د`))),
         h('p.grow', null, part >= 1 ? 'حققت هدفك الأسبوع ده. كمّل عشان تكسب أوسمة الأيام ورا بعض.' : done === 0 ? `ابدأ النهارده. ${mins(Math.ceil(want / days))} في اليوم يوصّلوك لهدفك.` : `فاضلك ${mins(left)}، يعني حوالي ${mins(Math.ceil(left / days))} في اليوم لحد آخر الأسبوع.`)),
-      !glasses && h('div.goal-pick', null, h('small', null, 'هدفك في الأسبوع'), pick('', GOALS.map(v => [v, v < 60 ? `${v} د` : `${v / 60} ${v === 60 ? 'ساعة' : v === 120 ? 'ساعتين' : 'ساعات'}`]), want, v => { setGoal(H.me.id, +v); redraw(); })));
+      !glasses && h('div.goal-pick', null, h('small', null, 'هدفك في الأسبوع'), pick('', GOALS.map(v => [v, { 60: 'ساعة', 120: 'ساعتين' }[v] || `${v / 60} ساعات`]), want, v => { setGoal(H.me.id, +v); redraw(); })));
   }
   function studentHome() {
     const next = coming(), last = H.files.filter(f => f.study && f.study.last_at && !isDone(f) && f.kind === 'html').sort((a, b) => b.study.last_at.localeCompare(a.study.last_at))[0], news = H.files.filter(f => fresh(f)).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 4);

@@ -260,3 +260,17 @@
 .ring-t b{font-size:1.6rem;color:var(--inkt)}.ring-t small{color:var(--mist);font-size:.78rem}
 .goal-pick{display:flex;flex-direction:column;gap:6px}.goal-pick small{color:var(--mist)}
 .goal-pick .seg{flex-wrap:wrap}
+/* ---- the office: stars of the week ---- */
+.stars .head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.star-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.star-list li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--vloer);border:1px solid var(--voeg)}
+.star-list a.grow{display:flex;flex-direction:column;min-width:0;color:inherit;text-decoration:none}
+.star-list a.grow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.star-list small{color:var(--mist)}
+.star-list .rank{flex:none;display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;font-weight:700;color:var(--mist);background:var(--wit);border:1px solid var(--voeg)}
+.star-list .rank .ic{width:20px;height:20px}
+.star-list .r1 .rank{color:#fff;border:0;background:linear-gradient(145deg,#FFD766,#E0A100)}
+.star-list .r2 .rank{color:#fff;border:0;background:linear-gradient(145deg,#DDE3EE,#9AA6BB)}
+.star-list .r3 .rank{color:#fff;border:0;background:linear-gradient(145deg,#F0B58A,#C0743F)}
+.star-list .r1{background:var(--soft)}
+@media (min-width:900px){.star-list{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}}

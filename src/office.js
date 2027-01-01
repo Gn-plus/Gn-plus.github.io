@@ -19,7 +19,7 @@ import { signs, byNeed, followRow } from './follow.js';
 import { certify, reportOn } from './paper.js';
 import { lookPanel } from './people.js';
 import { newNotice } from './fresh.js';
-import { stats, profileStats } from './stats.js';
+import { stats, profileStats, profileTips } from './stats.js';
 import { codeTag } from './shared.js';
 
 const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'], SIGN = 'Meneer Mahmoud Alaswany';
@@ -271,7 +271,7 @@ export async function office({ api, me, openFile, redraw, lookAs }) {
     const p = P(id); if (!p) return gone();
     const gs = groupsOf(id), marks = marksOf(id), r = rate(marks, id), o = owes(id), st = S.study.filter(s => s.person_id === id).sort((a, b) => b.last_at.localeCompare(a.last_at)), wrong = mistakes(st), cs = coursesOf(id);
     return [back('students', 'الطلبة'), h('div.hero', null, avatar(p.name, 'big'), h('div.grow', null, h('h1', null, p.name), codeTag(p), h('p.under', null, gs.length ? gs.map((g, i) => [i ? '، ' : '', h('a', { href: '#group/' + g.id }, nm(g.name))]) : 'من غير مجموعة'), p.status !== 'active' && tag('الحساب موقوف', 'bad')), crest(A(p.academy_id))), contact(p),
-      profileStats(S, p, [...new Set(gs.filter(g => g.open).flatMap(g => g.members))]),
+      profileStats(S, p, [...new Set(gs.filter(g => g.open).flatMap(g => g.members))]), profileTips(S, p),
       h('div.duo', null,
         h('div', null, h('section.panel', null, h('h2', null, 'البيانات'), facts(p)),
           h('section.panel', null, h('h2', null, 'الحضور'), r.all ? [h('p', null, `الحضور ${r.came} من ${r.all}`), strip(marks.slice(-24).map(s => [s.day, s.att[id]]))] : h('p', null, 'لسه مفيش حصص متسجلة.')),

@@ -1,6 +1,6 @@
 /* What instructors and students see. All of it comes from home() in the database,
    which only ever returns their own groups, courses and files. */
-import { h, draw, mount, button, field, kv, tag, icon, nm, say, first, W, mins, money, iso, dayFrom, DAY, longDay, shortDay, monthName, ago, limit, empty, link, wa, avatar, busy, pick, toast, count } from './ui.js';
+import { h, draw, sheet, mount, button, field, kv, tag, icon, nm, say, first, W, mins, money, iso, dayFrom, DAY, longDay, shortDay, monthName, ago, limit, empty, link, wa, avatar, busy, pick, toast, count } from './ui.js';
 import { appNotice, appPanel } from './phone.js';
 import { calendar } from './calendar.js';
 import { bellPanel } from './remind.js';
@@ -17,6 +17,7 @@ import { signs, byNeed, followRow } from './follow.js';
 import { chosen, choose } from './theme.js';
 import { cheer } from './cheer.js';
 import { newNotice } from './fresh.js';
+import { pupil as readPupil, group as readGroup, journey, STATE } from './insight.js';
 import { medals, fresh as freshMedals, seen as seenMedals, goal, setGoal, GOALS } from './badges.js';
 
 /* how the platform looks on this phone */
@@ -160,6 +161,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
     return [h('h1', null, 'تقدمي'),
       h('div.numbers', null, stat(n, null, 'أيام مذاكرة في آخر 30 يوم'), stat(time < 60 ? time : Math.round(time / 6) / 10, time < 60 ? 'دقيقة' : 'ساعة', 'مذاكرة على المنصة'), files.length > 0 && stat(done, `من ${files.length}`, 'دروس خلصتها'), H.show.attendance && marks.length > 0 && stat(Math.round(marks.filter(x => x.mark !== 'a').length / marks.length * 100) + '%', null, 'نسبة حضورك')),
       (() => { const list = myMedals(); if (!glasses) seenMedals(H.me.id, list); return medalWall(list); })(),
+      road(),
       h('div.duo', null, h('section.panel', null, h('h2', null, 'أيامك'), wall(m)),
         H.courses.length > 0 && h('section', null, h('h2', null, 'الكورسات'), h('ul.courses.one', null, H.courses.map(card)))),
       tried.length > 0 && h('div.duo', null, h('section', null, h('h2', null, 'نتايجك'), h('ul.list', null, tried.map(f => { const b = best(f.study.quizzes), z = f.study.quizzes.at(-1); return h('li', null, h('button.item', { type: 'button', onclick: () => openFile(f) }, sign(f), h('span.grow', null, h('b', null, nm(f.title)), h('small', null, `${W.quiz(f.study.quizzes.length)}، آخر نتيجة ${z.s} من ${z.n}`)), h('span.score', null, `${b.s}/${b.n}`))); }))), wrong.length > 0 && h('section.panel', null, h('h2', null, 'محتاج تراجع'), ranked(wrong))),
@@ -168,6 +170,59 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
         return h('div.att-group', null, h('div.hero', null, tile(g.level), h('div', null, h('h3', null, nm(g.name)), h('p.under', null, [LANG[g.lang], g.instructor, when(g.slots)].filter(Boolean).join('، ')), zoom(g) && h('p', null, zoom(g)))),
           !g.sessions.length ? h('p.empty', null, 'لسه مفيش حصص متسجلة.') : [h('p', null, `حضرت ${came} من ${g.sessions.length}`), h('ul.list', null, g.sessions.map(s => h('li.file', null, h('span.grow', null, h('b', null, longDay(s.day)), h('small', null, s.topic ? nm(s.topic) : mins(s.minutes))), tag(MARK[s.mark], { p: 'good', l: 'wait', a: 'bad' }[s.mark]))))]);
       }))];
+  }
+
+  /* ---- reading a student's numbers (instructor, and the student's own road) ---- */
+  const bars = (l, label) => { const top = Math.max(30, ...l.map(d => d.minutes ?? d)); return h('div.bars14', { role: 'img', 'aria-label': label }, l.map(d => h('i', { vars: { v: (d.minutes ?? d) / top }, cls: (d.minutes ?? d) ? '' : 'zero' }))); };
+  const stateTag = r => tag(STATE[r.state][0], STATE[r.state][1]);
+  function readOf(p, g) {
+    const gs = H.groups.filter(x => x.members.some(m => m.id === p.id)), marks = gs.flatMap(x => x.sessions).filter(s => s.att?.[p.id]).sort((a, b) => a.day.localeCompare(b.day)).map(s => s.att[p.id]);
+    return readPupil({ days: Array.isArray(H.pdays) ? H.pdays.filter(d => d.person_id === p.id) : null, study: H.study.filter(s => s.person_id === p.id), marks, today: now });
+  }
+  function readSheet(p, r) {
+    const sc = r.early != null && r.late != null ? `${Math.round(r.early * 100)}% ← ${Math.round(r.late * 100)}%` : r.score != null ? `${Math.round(r.score * 100)}%` : 'لسه';
+    sheet(p.name, h('div.read-head', null, avatar(p.name), h('div.grow', null, stateTag(r), r.warn.length > 0 && h('p.under', null, r.warn.join('، ')), r.good.length > 0 && h('p.under.read-good', null, r.good.join('، ')))),
+      r.daily && [h('h3', null, 'مذاكرته آخر 14 يوم'), bars(r.daily, 'مذاكرة آخر 14 يوم'), h('p.bars-l', null, h('span', null, 'من أسبوعين'), h('span', null, 'النهارده'))],
+      kv([r.week != null && ['آخر 7 أيام', `${mins(r.week)}${r.before != null ? `، وقبلها ${mins(r.before)}` : ''}`], r.on7 != null && ['أيام مذاكرة', `${r.on7} من آخر 7`], ['آخر مرة ذاكر', r.idle == null ? 'لسه' : r.idle === 0 ? 'النهارده' : r.idle === 1 ? 'امبارح' : `من ${r.idle} يوم`],
+        ['الاختبارات', `${sc}${r.quizzes ? `، ${W.quiz(r.quizzes)}` : ''}`], ['دروس خلصها', String(r.done)], ['مذاكرة على الدروس', r.minutes ? mins(r.minutes) : 'لسه'], r.came != null && ['الحضور', `${Math.round(r.came * 100)}% من ${W.session(r.marks)}`]]),
+      r.misses.length > 0 && [h('h3', null, 'أكتر غلطاته'), ranked(r.misses)],
+      r.tips.length > 0 && [h('h3', null, 'نصايح'), h('ul.tips', null, r.tips.map(t => h('li', null, icon('follow'), h('span', null, t))))],
+      p.phone && h('div.row', null, link(wa(p.phone, `أهلًا يا ${first(p.name)}، `), 'btn pri', icon('chat'), 'كلّمه على واتساب')));
+  }
+  let on = '';
+  function insights() {
+    if (!H.show.results) return [h('h1', null, 'تحليل الطلبة'), empty('الإدارة قافلة نتايج الطلبة عندك، فمش هتظهر هنا.')];
+    const gs = H.groups.filter(g => g.members.length), chosen = gs.find(g => g.id === on);
+    const people = [...new Map((chosen ? [chosen] : gs).flatMap(g => g.members.map(p => [p.id, { p, g }]))).values()];
+    const rows = people.map(x => ({ ...x, r: readOf(x.p, x.g) })).sort((a, b) => ['risk', 'watch', 'good'].indexOf(a.r.state) - ['risk', 'watch', 'good'].indexOf(b.r.state) || a.p.name.localeCompare(b.p.name, 'ar'));
+    const gr = readGroup(rows);
+    return [h('h1', null, 'تحليل الطلبة'), h('p.under', null, 'كل طالب في مجموعاتك: ماشي إزاي، وإيه اللي اتغير، وتعمل معاه إيه.'),
+      gs.length > 1 && h('div.row', null, pick('', [['', 'كل المجموعات'], ...gs.map(g => [g.id, nm(g.name)])], on, v => { on = v; redraw(); })),
+      !rows.length ? empty('لسه مفيش طلبة في مجموعاتك.') : [
+        h('div.numbers', null, h('div', null, h('b', null, gr.good), h('span', null, 'ماشيين تمام')), h('div', null, h('b', null, gr.watch), h('span', null, 'محتاجين متابعة')), h('div', null, h('b', null, gr.risk), h('span', null, 'محتاجين مساعدة'))),
+        (gr.tips.length > 0 || gr.shared.length > 0) && h('section.panel.read-group', null, h('h2', null, 'نصايح للمجموعة'), gr.tips.length > 0 && h('ul.tips', null, gr.tips.map(t => h('li', null, icon('follow'), h('span', null, t)))),
+          gr.shared.length > 0 && h('div.chips', null, gr.shared.map(m => h('span.chip', null, nm(m.k), h('small', null, ` ${m.who} طلبة`))))),
+        h('ul.reads', null, rows.map(({ p, r }) => h('li', null, h('button.read', { type: 'button', onclick: () => readSheet(p, r) }, avatar(p.name),
+          h('span.grow', null, h('span.read-t', null, h('b', null, p.name), stateTag(r)),
+            h('small', null, [r.week != null ? `آخر 7 أيام ${mins(r.week)}` : r.minutes ? `ذاكر ${mins(r.minutes)}` : 'لسه مذاكرش', r.score != null && `اختبارات ${Math.round(r.score * 100)}%`, r.came != null && `حضور ${Math.round(r.came * 100)}%`].filter(Boolean).join('، ')),
+            r.misses.length > 0 && h('small.read-miss', null, 'بيغلط في: ', r.misses.map(m => nm(m[0])).join('، ')),
+            r.tips[0] && h('span.read-tip', null, r.tips[0])),
+          r.daily && bars(r.daily.slice(-7), 'مذاكرة آخر 7 أيام'), icon('next')))))]];
+  }
+  /* the student's own road: where they were, where they are, where this pace leads */
+  function road() {
+    const fin = H.files.filter(f => C(f.course_id) && isDone(f)).map(f => f.study?.last_at).filter(Boolean);
+    const j = journey({ days: H.days, quizzes: H.files.flatMap(f => f.study?.quizzes || []), finished: fin, courses: H.courses.map(c => { const p = progress(c); return { id: c.id, title: c.title, total: p.of, done: p.n }; }), today: now });
+    if (!j.first && !j.ahead.length) return null;
+    const month = d => longDay(d).split('، ').pop();
+    return h('section.panel.road', null, h('div.head', null, h('h2', null, 'رحلتك'), j.first && h('small.under', null, `من ${month(j.first)}`)),
+      j.words.length > 0 && h('ul.tips', null, j.words.map(t => h('li', null, icon('higher'), h('span', null, t)))),
+      (j.then || j.scores) && h('div.then-now', null,
+        j.then && h('div', null, h('small', null, 'مذاكرة في الشهر'), h('span', null, h('em', null, mins(j.then.minutes)), ' ← ', h('b', null, mins(j.now.minutes)))),
+        j.scores && h('div', null, h('small', null, 'نتايج الاختبارات'), h('span', null, h('em', null, `${Math.round(j.scores.then * 100)}%`), ' ← ', h('b', null, `${Math.round(j.scores.now * 100)}%`)))),
+      j.weeks.some(x => x > 0) && [h('h3', null, 'مذاكرتك آخر 12 أسبوع'), bars(j.weeks, 'مذاكرة آخر 12 أسبوع'), h('p.bars-l', null, h('span', null, 'من 3 شهور'), h('span', null, 'الأسبوع ده'))],
+      j.ahead.length > 0 && [h('h3', null, 'رايح فين'), h('ul.ahead', null, j.ahead.map(c => h('li', null, h('b', null, nm(c.title)),
+        h('span', null, `فاضلك ${W.lesson(c.left)}. `, c.by ? ['بالسرعة دي تخلّصه حوالي ', h('b', null, longDay(c.by))] : 'خلّص درس الأسبوع ده، ونحسبلك إمتى هتخلّصه.'))))]);
   }
 
   /* ---- instructor ---- */
@@ -222,10 +277,10 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
   const cal = !pupil && calendar({ api, me, redraw, go, can: { mark: !glasses }, data: () => ({ events: H.events, groups: H.groups, academies: [...new Map(H.groups.filter(g => g.academy).map(g => [g.academy.id, g.academy])).values()] }) });
   const wordsPage = a => { if (!spoken().length) return gone(); if (a === 'speak') { if (!glasses && !words.busy) words.speak(); history.replaceState(null, '', '#words'); } return words.page(); };
 
-  const PAGES = pupil ? { '': studentHome, calendar: studentHome, library, files: library, course, words: wordsPage, progress: progressPage, attendance: progressPage, account } : { '': teacherHome, calendar: cal.page, groups, group, mark, library, files: library, course, account };
+  const PAGES = pupil ? { '': studentHome, calendar: studentHome, library, files: library, course, words: wordsPage, progress: progressPage, attendance: progressPage, account } : { '': teacherHome, calendar: cal.page, groups, group, mark, insights, library, files: library, course, account };
   const UNDER = { group: 'groups', mark: 'groups', course: 'library', files: 'library', attendance: 'progress', ...(pupil ? { calendar: '' } : {}) };      // the icon's own menu offers the calendar to everybody; a student's is on the first page
   const nav = () => pupil ? [{ r: '', t: 'الرئيسية', i: 'home' }, { r: 'library', t: 'الكورسات', i: 'book' }, ...(spoken().length ? [{ r: 'words', t: 'الكلمات', i: 'words' }] : []), { r: 'progress', t: 'تقدمي', i: 'chart' }, { r: 'account', t: 'حسابي', i: 'user' }]
-    : [{ r: '', t: 'الرئيسية', i: 'home' }, { r: 'calendar', t: 'التقويم', i: 'calendar' }, { r: 'groups', t: 'المجموعات', i: 'wall' }, { r: 'library', t: 'الكورسات', i: 'book' }, { r: 'account', t: 'حسابي', i: 'user' }];
+    : [{ r: '', t: 'الرئيسية', i: 'home' }, { r: 'calendar', t: 'التقويم', i: 'calendar' }, { r: 'groups', t: 'المجموعات', i: 'wall' }, { r: 'insights', t: 'تحليل الطلبة', i: 'chart' }, { r: 'library', t: 'الكورسات', i: 'book' }, { r: 'account', t: 'حسابي', i: 'user' }];
   return {
     me: 'account', academy: mine, push: () => H.push, nav, get busy() { return !!words?.busy; },                 // ten questions are not thrown away for a newer version
     page(route) { const [p, ...a] = route.split('/'), r = (Object.hasOwn(PAGES, p) ? PAGES[p] : gone)(...a); if (pupil && p !== 'words') words.stop(); return { tab: UNDER[p] ?? p, ...(r.hero ? r : { body: r }) }; },

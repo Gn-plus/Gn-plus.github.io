@@ -1,7 +1,8 @@
 /* The office's statistics (#stats): how the students use the platform and how their study goes, for everybody or one group.
    Everything comes from what the office has loaded already (api.all()): nothing new is asked of the database.
    study_days reach 15 days back, `spent` 30 and 90; quizzes, mistakes and finished lessons are kept per lesson. */
-import { h, mount, button, icon, nm, iso, dayFrom, longDay, shortDay, mins, ago, W, empty, toast } from './ui.js';
+import { h, mount, button, icon, tag, nm, iso, dayFrom, longDay, shortDay, mins, ago, W, empty, toast } from './ui.js';
+import { pupil as readPupil, STATE } from './insight.js';
 import { lastDays } from './shared.js';
 
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
@@ -131,4 +132,14 @@ export function stats({ S, P, F, pupils, groupsOf, back, redraw }) {
       h('p.note', null, 'الأرقام من نشاط الطلبة على المنصة: الدخول، ودقايق المذاكرة، والدروس التفاعلية اللي بتبعت النتايج والغلطات، والحضور المتسجل.')];
   }
   return { page };
+}
+
+/* what the numbers say about one student, and what to do: the same reading the instructor gets */
+export function profileTips(S, p) {
+  const marks = S.sessions.filter(s => s.att?.[p.id]).sort((a, b) => a.day.localeCompare(b.day)).map(s => s.att[p.id]);
+  const r = readPupil({ days: S.days.filter(d => d.person_id === p.id), study: S.study.filter(s => s.person_id === p.id), marks, today: iso() });
+  if (!r.tips.length && !r.warn.length) return null;
+  return h('section.panel.me-tips', null, h('div.head', null, h('h2', null, 'نصايح'), tag(STATE[r.state][0], STATE[r.state][1])),
+    r.warn.length > 0 && h('p.under', null, r.warn.join('، ')),
+    h('ul.tips', null, r.tips.map(t => h('li', null, icon('follow'), h('span', null, t)))));
 }

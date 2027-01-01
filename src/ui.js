@@ -28,7 +28,7 @@ export const doer = (cls, text, work, more) => { const b = button(cls, text, () 
 /* fixed drawings only, never anything typed by a person */
 export const draw = markup => { const t = document.createElement('template'); t.innerHTML = markup; return t.content.firstElementChild; };
 const I = {
-  back: '<path d="m9 5 7 7-7 7"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+  back: '<path d="m9 5 7 7-7 7"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
   eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>',
   up: '<path d="M12 16V5m-5 5 5-5 5 5M5 19h14"/>', prev: '<path d="m9 5 7 7-7 7"/>', next: '<path d="m15 5-7 7 7 7"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
   higher: '<path d="m6 15 6-6 6 6"/>', lower: '<path d="m6 9 6 6 6-6"/>', more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/>', trash: '<path d="M5 7h14M9.5 7V4h5v3M7 7l1 13h8l1-13"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/>',

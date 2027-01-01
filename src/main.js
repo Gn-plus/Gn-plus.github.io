@@ -93,7 +93,7 @@ async function route() {
   if (!f || (f.kind !== 'html' && !playable(f))) { location.replace('#library'); return; }
   app.replaceChildren(h('div.load', { role: 'status' }, h('p', null, 'بفتح الملف…')));
   try {
-    const ctx = { api, f, who: who.id, track: who.role === 'student', close: () => { location.hash = home; }, lost: () => enter(), live };
+    const ctx = { api, f, who: who.id, track: who.role === 'student', ...paper(f), close: () => { location.hash = home; }, lost: () => enter(), live };
     const o = await (f.kind === 'html' ? lesson(app, ctx) : player(app, ctx));
     if (o) open = o;                                                  // nothing comes back when somebody went elsewhere in the meantime
   } catch (e) {
@@ -101,6 +101,8 @@ async function route() {
     console.error(e); frame('library', [h('h1', null, 'الملف مفتحش'), h('p', null, errText(e)), h('div.row', null, button('pri', 'جرّب تاني', () => route()), h('a.btn', { href: '#' + home }, 'رجوع'))]);
   }
 }
+/* a PDF carries the name and the number of who reads it, and may be kept only when the office said so. The office itself reads a clean one */
+const paper = f => { const boss = who.role === 'admin' && !mask, name = mask ? mask.name : who.name, no = mask ? '' : api.number() && `\u2066${api.number()}\u2069`; return { free: boss || f.free === true, stamp: boss ? null : [name, no].filter(Boolean) }; };
 async function openFile(f) {
   const saw = () => { if (who.role === 'student') api.track(f.id, { open: 1 }).catch(() => {}); };
   if (f.kind === 'html' || playable(f)) { location.hash = 'open/' + f.id; return; }

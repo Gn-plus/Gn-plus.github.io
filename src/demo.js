@@ -75,9 +75,18 @@ const news = [{ id: uid(), text: 'الأسبوع الجاي مراجعة على 
 const requests = [{ id: uid(), kind: 'student', academy_id: TULP.id, name: 'مصطفى حمدي', phone: '201000020001', level: 'A1', note: 'عايز ميعاد بالليل', created_at: new Date(Date.now() - 5e6).toISOString() }, { id: uid(), kind: 'instructor', academy_id: PLAIN.id, name: 'هبة يسري', phone: '201000020002', level: 'هولندي A1-B2', note: '', created_at: new Date(Date.now() - DAY).toISOString() }];
 const S = { people: [office, ...teachers, ...pupils], groups, sessions, ledger, courses, files, requests, study, days, academies, events, news, settings: { academies: true }, push: false };
 
+/* three real pages */
+function paper() {
+  const put = n => `BT /F1 26 Tf 60 760 Td (Thema 1, bladzijde ${n}) Tj ET ` + ['Hallo, ik ben Mayar.', 'Hoe heet jij?', 'Ik kom uit Egypte.', 'Waar woon je?', 'Ik woon in Giza.'].map((t, i) => `BT /F1 17 Tf 60 ${700 - i * 38} Td (${i + 1}. ${t}) Tj ET`).join(' ');
+  const all = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[4 0 R 6 0 R 8 0 R]/Count 3>>', '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>', ...[1, 2, 3].flatMap(n => [`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F1 3 0 R>>>>/Contents ${3 + n * 2} 0 R>>`, `<</Length ${put(n).length}>>stream\n${put(n)}\nendstream`])];
+  let out = '%PDF-1.4\n'; const at = all.map((o, i) => { const p = out.length; out += `${i + 1} 0 obj\n${o}\nendobj\n`; return p; }), x = out.length;
+  out += `xref\n0 ${all.length + 1}\n0000000000 65535 f \n${at.map(p => String(p).padStart(10, '0') + ' 00000 n \n').join('')}trailer<</Size ${all.length + 1}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;
+  return new Blob([out], { type: 'application/pdf' });
+}
 /* something to look at and to hear */
 function sample(f) {
   if (/jpg$/.test(f.name)) return new Blob(['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="800" height="600"><rect width="400" height="300" fill="#E3EDF8"/><path d="M110 270V130l90-80 90 80v140z" fill="#fff" stroke="#21468B" stroke-width="6" stroke-linejoin="round"/><path d="M180 270v-70h40v70M140 150h32v32h-32zM228 150h32v32h-32z" fill="#C6D8ED" stroke="#21468B" stroke-width="5"/><path d="M0 270h400v30H0z" fill="#21468B"/></svg>'], { type: 'image/svg+xml' });
+  if (/pdf$/.test(f.name)) return paper();
   if (!/mp3$/.test(f.name)) return new Blob(['<!doctype html><meta charset="utf-8"><body style="font:20px system-ui;padding:24px" dir="rtl">هنا بيفتح الملف نفسه.'], { type: 'text/html' });
   const rate = 8000, notes = [392, 440, 494, 587], n = rate * 2, b = new DataView(new ArrayBuffer(44 + n)), text = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
   text(0, 'RIFF'); b.setUint32(4, 36 + n, true); text(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, rate, true); b.setUint32(28, rate, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); text(36, 'data'); b.setUint32(40, n, true);
@@ -153,6 +162,7 @@ export function demo(role) {
     async upload(f, path, progress) { for (let i = 1; i <= 5; i++) { await wait(); progress?.(i / 5); } blobs[path] = f; }, unstore: () => wait(),
     async markDone(f, yes) { await wait(); saw(f, s => { s.finished = yes; }); },
     async practise(n) { await wait(); const d = S.days.find(x => x.person_id === me.id && x.day === iso()); if (d) d.minutes += n; else S.days.push({ person_id: me.id, day: iso(), minutes: n }); },
+    number: () => '+201000010001', async part(f) { await wait(); return { data: await (blobs[f.path] || sample(f)).arrayBuffer(), whole: true }; },
     url: f => wait(URL.createObjectURL(blobs[f.path] || sample(f))), async text(f) { await wait(); return blobs[f.path] ? blobs[f.path].text() : PAGE; },
     loadStudy: f => wait(saved[f] || null), async saveStudy(f, data, t) { await wait(); saved[f] = { data, at: t }; }, 
     async track(f, t) { await wait(); if (me.kind === 'student') saw(f, s => { s.opens += t.open ? 1 : 0; s.minutes += t.min || 0; if (t.pct != null) { s.pct = t.pct; s.finished ||= t.pct >= 1; } if (t.quiz) s.quizzes.push(...t.quiz); for (const k in t.miss) s.misses[k] = (s.misses[k] || 0) + t.miss[k]; }); },

@@ -92,8 +92,16 @@ export function real({ url, key }) {
       });
     },
     async unstore(paths) { for (const part of cut(paths.filter(p => !p.startsWith('gn/')), 200)) must(await bucket().remove(part)); },
-    async url(f) {
-      const { data, error } = await bucket().createSignedUrl(f.path, 3600, viewable(f) ? {} : { download: f.name || true });
+    /* a piece of a file, asked for with the own pass: there is no address in it that works for somebody else */
+    async part(f, a, b) {
+      const at = `${url}/storage/v1/object/authenticated/files/${f.path.split('/').map(encodeURIComponent).join('/')}`, head = { apikey: key, authorization: `Bearer ${await token()}` };
+      let r; try { r = await fetch(at, { headers: { ...head, range: `bytes=${a}-${b - 1}` } }); } catch (e) { r = a ? null : await fetch(at, { headers: head }); if (!r) throw e; }      // a browser that may not ask for a part gets all of it
+      if (!r.ok) throw Object.assign(new Error('file'), { code: r.status >= 500 ? r.status : 'missing' });
+      return { data: await r.arrayBuffer(), whole: r.status !== 206 };
+    },
+    number: () => { try { return '+' + JSON.parse(localStorage.getItem(KEPT)).user.email.split('@')[0]; } catch { return ''; } },
+    async url(f, save) {
+      const { data, error } = await bucket().createSignedUrl(f.path, save ? 60 : 3600, viewable(f) && !save ? {} : { download: f.name || true });
       if (error) throw Object.assign(new Error('file'), { code: 'missing' });
       return data.signedUrl;
     },

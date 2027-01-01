@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>تصميم ب: رحلة | GN+</title>
+<style>
+@font-face{font-family:"Readex Pro";font-display:swap;font-weight:160 700;src:url(../assets/fonts/readex-pro-arabic.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"Readex Pro";font-display:swap;font-weight:160 700;src:url(../assets/fonts/readex-pro-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+:root{--bg:#FFF8F1;--card:#fff;--ink:#1B1F3B;--mute:#6F7393;--line:#F0E4D7;--or:#FF6B1A;--or-d:#D9520A;--or-l:#FFE9DA;--navy:#1E2A78;--navy-d:#121A55;--mint:#18B999;--mint-d:#0E8F75;--mint-l:#DDF7F0;--sun:#FFC233;--sun-d:#E09B00;--pink:#FF5C8A;--sky:#3D7CFF;--grey:#E5E1EC;--grey-d:#C9C3D6;--R:24px}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.6 "Readex Pro","Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.i{width:20px;height:20px;flex:none}
+.strip{position:sticky;top:0;z-index:50;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;padding:8px 10px;background:var(--navy-d);color:#fff;font-size:13px}
+.strip b{margin-inline-end:6px}.strip a{padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.12)}.strip a[aria-current]{background:#fff;color:var(--navy-d)}
+.logo{height:28px;display:block}
+.card{background:var(--card);border-radius:var(--R);box-shadow:0 0 0 2px var(--line),0 4px 0 var(--line)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:50px;padding:0 24px;border-radius:16px;font:inherit;font-weight:700;font-size:15.5px;border:0;cursor:pointer;transition:transform .1s}
+.btn:active{transform:translateY(4px)}
+.btn.or{background:var(--or);color:#fff;box-shadow:0 5px 0 var(--or-d)}
+.btn.mint{background:var(--mint);color:#fff;box-shadow:0 5px 0 var(--mint-d)}
+.btn.navy{background:var(--navy);color:#fff;box-shadow:0 5px 0 var(--navy-d)}
+.btn.wh{background:#fff;color:var(--navy);box-shadow:0 0 0 2px var(--line),0 5px 0 var(--line)}
+.app{display:grid;min-height:100vh}
+.side,.rail{display:none}
+/* the bar on top: streak, gems, level */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:12px 16px;background:var(--bg)}
+.top .logo{margin-inline-end:auto}
+.stat{display:inline-flex;align-items:center;gap:5px;height:38px;padding:0 12px;border-radius:14px;font-weight:700;font-size:15px;background:#fff;box-shadow:0 0 0 2px var(--line)}
+.stat.f{color:var(--or)}.stat.g{color:var(--sky)}.stat.l{color:var(--mint-d)}
+.stat .i{width:20px;height:20px}
+.stat.f .i{fill:currentColor}
+main{padding:6px 16px 120px;display:grid;gap:18px;min-width:0}
+h1{font-size:24px;line-height:1.3}
+h2{font-size:18px}
+.sub{color:var(--mute);font-size:14px}
+.row{display:flex;align-items:center;gap:10px}.sp{justify-content:space-between}
+/* goal */
+.goal{display:flex;align-items:center;gap:16px;padding:16px 18px;background:linear-gradient(135deg,var(--navy),#3A3FB8);color:#fff;box-shadow:0 6px 0 var(--navy-d)}
+.goal .ring{width:74px;height:74px;flex:none}.goal .ring-bg{stroke:rgba(255,255,255,.18)}.goal .ring-fg{stroke:var(--sun)}
+.goal .rw{position:relative}.goal .rw b{position:absolute;inset:0;display:grid;place-items:center;font-size:17px}
+.goal h2{font-size:17px}.goal p{opacity:.85;font-size:13.5px}
+/* unit banner */
+.unitban{display:flex;align-items:center;gap:12px;padding:16px 18px;border-radius:var(--R);background:var(--mint);color:#fff;box-shadow:0 5px 0 var(--mint-d)}
+.unitban div{flex:1}.unitban small{opacity:.9;font-weight:600}.unitban h2{font-size:19px}
+.unitban .btn{height:44px;padding:0 14px;background:rgba(255,255,255,.2);box-shadow:none;color:#fff}
+.unitban.done{background:var(--sky);box-shadow:0 5px 0 #2A5BD0}
+.unitban.lock{background:var(--grey);color:var(--mute);box-shadow:0 5px 0 var(--grey-d)}
+/* the path */
+.path{position:relative;display:grid;justify-items:center;gap:30px;padding:26px 0 14px}
+.path>div:has(.now){margin-top:104px}
+.deco{position:absolute;width:150px;pointer-events:none}.deco svg{width:100%;display:block}
+.node{position:relative;width:76px;height:72px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700}
+.node .i{width:32px;height:32px;stroke-width:2.4}
+.node.done{background:var(--sun);box-shadow:0 7px 0 var(--sun-d)}
+.node.now{width:92px;height:88px;background:var(--mint);box-shadow:0 8px 0 var(--mint-d)}
+.node.now::before{content:"";position:absolute;inset:-12px;border-radius:50%;border:4px solid var(--mint-l);animation:pulse 1.8s infinite}
+.node.lock{background:var(--grey);color:#A9A2BA;box-shadow:0 7px 0 var(--grey-d)}
+.node.chest{border-radius:22px;width:84px;background:linear-gradient(160deg,#FFB84D,#FF7A1A);box-shadow:0 7px 0 #C2540A}
+@keyframes pulse{50%{transform:scale(1.08);opacity:.5}}
+.bubble{position:absolute;bottom:calc(100% + 18px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#fff;color:var(--ink);border-radius:16px;padding:10px 14px;box-shadow:0 0 0 2px var(--line),0 4px 0 var(--line);font-size:13.5px;display:grid;gap:6px;text-align:center;z-index:2}
+.bubble b{font-size:15px}
+.bubble::after{content:"";position:absolute;top:100%;left:50%;margin-left:-9px;border:9px solid transparent;border-top-color:#fff}
+.bubble .btn{height:40px;font-size:14px}
+.side-pic{position:absolute;width:120px;opacity:.9}
+/* cards */
+.live{display:flex;gap:14px;align-items:center;padding:14px 16px}
+.live .ic2{width:54px;height:54px;border-radius:18px;background:var(--or-l);color:var(--or);display:grid;place-items:center;flex:none}
+.live .ic2 .i{width:28px;height:28px}
+.live h3{font-size:16px}
+.tagz{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#E5484D}
+.dotlive{width:8px;height:8px;border-radius:50%;background:#E5484D;box-shadow:0 0 0 4px rgba(229,72,77,.18)}
+.quests{padding:16px 18px;display:grid;gap:14px}
+.q{display:flex;gap:12px;align-items:center}
+.q .qi{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none}
+.q div{flex:1;display:grid;gap:6px}
+.q b{font-size:14.5px}
+.meter{height:14px;border-radius:9px;background:var(--grey);position:relative;overflow:hidden}
+.meter i{position:absolute;inset-block:0;inset-inline-start:0;border-radius:9px;background:var(--sun)}
+.meter i::after{content:"";position:absolute;top:3px;inset-inline:6px;height:3px;border-radius:3px;background:rgba(255,255,255,.45)}
+.meter span{position:absolute;inset:0;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:var(--ink)}
+.board{padding:16px 0 8px}
+.board h2{padding:0 18px 8px}
+.board ol{list-style:none;padding:0}
+.board li{display:flex;align-items:center;gap:12px;padding:9px 18px}
+.board li.me{background:var(--or-l)}
+.board .n{width:24px;font-weight:700;color:var(--mute);text-align:center}
+.board li:nth-child(1) .n{color:#E09B00}.board li:nth-child(2) .n{color:#8D93A8}.board li:nth-child(3) .n{color:#C26A2B}
+.board .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff}
+.board .t{flex:1;font-weight:600;font-size:14.5px}
+.board .x{font-weight:700;color:var(--sky);font-size:14px}
+.word{padding:18px;display:grid;gap:10px;background:var(--sun);box-shadow:0 5px 0 var(--sun-d);color:#4A3200}
+.word .nl{font-size:28px;font-weight:700;direction:ltr;text-align:right;color:var(--ink)}
+.word .row .btn{height:42px;font-size:14px}
+/* courses as worlds */
+.worlds{display:grid;gap:14px}
+.world{display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:center;padding:12px}
+.world .pic{aspect-ratio:1;border-radius:18px;overflow:hidden}
+.world .cover-art{height:100%;width:auto;min-width:100%}
+.world h3{font-size:16px}
+.world .row{font-size:13px;color:var(--mute)}
+/* dock */
+.dock{position:fixed;bottom:0;inset-inline:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:#fff;box-shadow:0 -2px 0 var(--line)}
+.dock a{display:grid;justify-items:center;gap:2px;font-size:11.5px;font-weight:700;color:var(--mute);padding:6px 0;border-radius:16px}
+.dock a .i{width:26px;height:26px;stroke-width:2.1}
+.dock a[aria-current]{color:var(--or);background:var(--or-l);box-shadow:inset 0 0 0 2px #FFD2B4}
+/* course page */
+.chead{display:grid;gap:12px;padding:20px;border-radius:var(--R);color:#fff;position:relative;overflow:hidden;background:var(--navy);box-shadow:0 6px 0 var(--navy-d)}
+.chead .pic{position:absolute;inset:0;opacity:.35}
+.chead>*:not(.pic){position:relative}
+.chead h1{font-size:26px}
+.chead .meter{background:rgba(255,255,255,.2)}
+.units{display:grid;gap:12px}
+.ucard{display:flex;align-items:center;gap:14px;padding:14px 16px}
+.ucard .badge{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;flex:none;font-weight:700;font-size:20px;color:#fff}
+.ucard div{flex:1;display:grid;gap:6px}
+.ucard h3{font-size:15.5px}
+.ucard.lock{opacity:.65}
+.lesrow{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:2px}
+.lesrow span{height:10px;border-radius:6px;background:var(--grey)}
+.lesrow span.d{background:var(--sun)}.lesrow span.n{background:var(--mint)}
+/* office */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{padding:16px;border-radius:var(--R);color:#fff;display:grid;gap:4px}
+.tile .i{width:28px;height:28px;margin-bottom:6px}
+.tile b{font-size:28px;line-height:1.1}.tile span{font-size:13.5px;opacity:.92}
+.tile em{font-style:normal;font-size:12px;font-weight:700;background:rgba(255,255,255,.22);border-radius:99px;padding:2px 9px;width:max-content;margin-top:4px}
+.t1{background:var(--or);box-shadow:0 5px 0 var(--or-d)}.t2{background:var(--sky);box-shadow:0 5px 0 #2A5BD0}.t3{background:var(--mint);box-shadow:0 5px 0 var(--mint-d)}.t4{background:var(--navy);box-shadow:0 5px 0 var(--navy-d)}
+.chart{padding:18px;display:grid;gap:12px}
+.bars{display:grid;grid-template-columns:repeat(14,1fr);gap:7px;align-items:end;height:170px}
+.bars i{display:block;border-radius:10px;background:var(--or-l);box-shadow:inset 0 -5px 0 #FFD2B4}
+.bars i.hi{background:var(--or);box-shadow:inset 0 -5px 0 var(--or-d)}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.list{list-style:none;padding:0}
+.list li{display:flex;align-items:center;gap:12px;padding:11px 18px;border-top:2px solid var(--line)}
+.list li:first-child{border-top:0}
+.list .t{flex:1;display:grid}.list .t b{font-size:14.5px}.list .t small{color:var(--mute);font-size:12.5px}
+.list .tm{min-width:62px;height:34px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--or-l);color:var(--or-d)}
+.sec{padding:16px 0 6px}.sec>.row{padding:0 18px 8px}
+.pill{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px;border-radius:99px;font-size:12.5px;font-weight:700;background:var(--or-l);color:var(--or-d)}
+.pill.m{background:var(--mint-l);color:var(--mint-d)}.pill.g{background:var(--grey);color:var(--mute)}
+.wa{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:#E3F9EA;color:#16A34A;box-shadow:0 3px 0 #BDEBCB}
+.mis{display:flex;flex-wrap:wrap;gap:8px;padding:4px 18px 16px}
+.mis span{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:14px;background:var(--bg);box-shadow:0 0 0 2px var(--line);font-weight:600;font-size:14px}
+.mis span b{color:var(--or)}
+@media (min-width:1000px){
+ .app{grid-template-columns:250px minmax(0,1fr) 360px}
+ .app.wide{grid-template-columns:250px minmax(0,1fr)}
+ .side{display:flex;flex-direction:column;gap:8px;position:sticky;top:0;height:100vh;padding:24px 18px;border-inline-end:2px solid var(--line);background:var(--bg)}
+ .side .logo{height:34px;margin:0 10px 22px}
+ .side a{display:flex;align-items:center;gap:12px;height:52px;padding:0 16px;border-radius:16px;font-weight:700;color:var(--mute)}
+ .side a .i{width:26px;height:26px}
+ .side a[aria-current]{color:var(--or);background:var(--or-l);box-shadow:inset 0 0 0 2px #FFD2B4}
+ .rail{display:grid;gap:18px;align-content:start;padding:24px 24px 24px 0;position:sticky;top:0;height:100vh;overflow:auto}
+ .top{display:none}.dock{display:none}
+ .mobile-only{display:none!important}
+ main{padding:28px 30px 60px;max-width:640px;margin:0 auto;width:100%}
+ .app.wide main{max-width:none}
+ .tiles{grid-template-columns:repeat(4,1fr)}
+ .ogrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+ .ogrid>div{display:grid;gap:20px;min-width:0}
+ .bars{height:220px}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="shared.js?v=8"></script>
+<script>
+const NAVS = [['home', 'الطريق'], ['book', 'الكورسات'], ['words', 'الكلمات'], ['trophy', 'الترتيب'], ['user', 'حسابي']];
+const NAVO = [['home', 'النهارده'], ['cal', 'التقويم'], ['users', 'الطلبة'], ['book', 'الكورسات'], ['chart', 'الإحصائيات']];
+const side = (nav, on, hrefs) => `<aside class="side">${LOGO}${nav.map(([i, t], k) => `<a href="${hrefs[k] || '#'}"${k === on ? ' aria-current="page"' : ''}>${ic(i)}${t}</a>`).join('')}</aside>`;
+const stats = () => `<span class="stat f">${ic('flame')}${D.me.streak}</span><span class="stat g">${ic('bolt')}${D.me.xp.toLocaleString('en')}</span><span class="stat l">${D.me.level}</span>`;
+const topbar = () => `<header class="top">${LOGO}${stats()}</header>`;
+const dock = on => `<nav class="dock">${NAVS.map(([i, t], k) => `<a href="${k === 1 ? '#course' : '#'}"${k === on ? ' aria-current="page"' : ''}>${ic(i)}${t}</a>`).join('')}</nav>`;
+const COL = ['#FF6B1A', '#3D7CFF', '#18B999', '#FF5C8A', '#8B5CF6'];
+const goal = () => `<div class="goal card"><div class="rw">${ring(D.me.goal[0], D.me.goal[1], 30, 9)}<b>${Math.round(D.me.goal[0] / D.me.goal[1] * 100)}%</b></div><div><h2>هدف النهارده: ${D.me.goal[1]} دقيقة</h2><p>ذاكرت ${D.me.goal[0]}. فاضلك 7 دقايق وتحافظ على الـ ${D.me.streak} يوم.</p></div></div>`;
+const live = () => `<div class="card live"><span class="ic2">${ic('video')}</span><div style="flex:1;display:grid"><span class="tagz"><span class="dotlive"></span>${D.live.left}</span><h3>${D.live.title}، 7 م</h3><span class="sub">مع ${D.live.who}</span></div></div>`;
+const quests = () => `<div class="card quests"><div class="row sp"><h2>مهام النهارده</h2><span class="pill">+60 ${ic('bolt')}</span></div>${[['target', 'ذاكر 25 دقيقة', 18, 25, '#FFE9DA', '#FF6B1A'], ['mic', 'اتكلم 5 جمل صح', 3, 5, '#DDF7F0', '#0E8F75'], ['words', 'راجع 20 كلمة', 20, 20, '#E3ECFF', '#3D7CFF']].map(([i, t, a, b, bg, fg]) => `<div class="q"><span class="qi" style="background:${bg};color:${fg}">${ic(i)}</span><div><b>${t}</b><div class="meter"><i style="width:${a / b * 100}%${a === b ? ';background:var(--mint)' : ''}"></i><span>${a} / ${b}</span></div></div></div>`).join('')}</div>`;
+const board = () => `<div class="card board"><div class="row sp" style="padding:0 18px 8px"><h2 style="padding:0">ترتيب مجموعتك</h2><span class="pill m">الأسبوع ده</span></div><ol>${[['ندى إبراهيم', 2340], ['كريم فتحي', 2100], ['سارة عادل', 1840, 1], ['محمد رضا', 1610], ['مازن أيمن', 1220]].map(([n, x, me], k) => `<li${me ? ' class="me"' : ''}><span class="n">${k + 1}</span><span class="av" style="background:${COL[k]}">${n.split(' ').map(s => s[0]).join('‌')}</span><span class="t">${me ? 'إنتِ' : n}</span><span class="x">${x.toLocaleString('en')}</span></li>`).join('')}</ol></div>`;
+const word = () => `<div class="card word"><div class="row sp"><b>كلمة النهارده</b>${ic('ear')}</div><div class="nl">de trein</div><span>${D.word.ar}، ${D.word.ex}</span><div class="row"><a class="btn wh" href="#">اختبر نفسك</a><a class="btn navy" href="#">${ic('mic')}قولها</a></div></div>`;
+
+function home() {
+  const u = D.units[2], nodes = u.lessons.map(([k, t, m, s]) => ({ k, t, m, s })), X = [0, 56, 84, 56, 0, -56, -84];
+  return `<div class="app">${side(NAVS, 0, ['#', '#course'])}<div>${topbar()}<main>
+  <div class="mobile-only">${goal()}</div>
+  <div class="unitban done"><div><small>تيمة 1 و 2</small><h2><bdi dir="ltr">Hallo!</bdi> و <bdi dir="ltr">De school</bdi></h2></div><span class="btn">${ic('check')}خلصتهم</span></div>
+  <div class="unitban"><div><small>هولندي A1، التيمة 3</small><h2>${u.t}</h2></div><a class="btn" href="#course">${ic('book')}الدليل</a></div>
+  <div class="path">${nodes.map((n, k) => `<div style="transform:translateX(${X[k]}px)"><a class="node ${n.s === 'done' ? 'done' : n.s === 'now' ? 'now' : 'lock'}" href="#">${n.s === 'done' ? ic('check') : n.s === 'now' ? ic(n.k) : ic(n.k)}${n.s === 'now' ? `<span class="bubble"><b>${n.t}</b><span class="sub">${KIND[n.k]}، ${n.m}</span><span class="btn or">ابدأ +20 ${ic('bolt')}</span></span>` : ''}</a></div>`).join('')}
+   <div style="transform:translateX(56px)"><span class="node chest">${ic('trophy')}</span></div>
+   <span class="deco" style="top:40px;left:0"><svg viewBox="0 0 320 180" style="direction:ltr">${ART.mill('#F2C9A8')}</svg></span><span class="deco" style="bottom:120px;right:0"><svg viewBox="0 0 320 180" style="direction:ltr">${ART.canal('#F2C9A8')}</svg></span></div>
+  <div class="unitban lock"><div><small>التيمة 4</small><h2>Thema 4: Eten en drinken</h2></div>${ic('lock')}</div>
+  <div class="mobile-only" style="display:grid;gap:18px">${live()}${quests()}${word()}</div>
+  </main>${dock(0)}</div><aside class="rail"><div class="row" style="justify-content:flex-end;gap:8px">${stats()}</div>${goal()}${live()}${quests()}${board()}${word()}</aside></div>`;
+}
+
+function course() {
+  const c = D.courses[0];
+  return `<div class="app">${side(NAVS, 1, ['#', '#course'])}<div>${topbar()}<main>
+  <section class="chead"><div class="pic">${cover(c.key, c.c[0], c.c[1], c.c[2])}</div><span class="pill" style="background:rgba(255,255,255,.2);color:#fff;width:max-content">كورسك الأساسي</span><h1>${c.t}</h1><p style="opacity:.9">${c.sub}، ${c.n} درس، ${c.hours}</p>
+   <div class="meter" style="height:18px"><i style="width:${pct(c)}%"></i><span style="color:#fff">${c.done} من ${c.n}</span></div><div class="row"><a class="btn or" href="#">${ic('play')}كمّل الطريق</a><span class="pill" style="background:rgba(255,255,255,.2);color:#fff">${ic('trophy')}شهادة في الآخر</span></div></section>
+  <h2>التيمات</h2>
+  <div class="units">${D.units.map((u, k) => `<div class="card ucard${u.lock ? ' lock' : ''}"><span class="badge" style="background:${u.lock ? 'var(--grey-d)' : u.done === u.n ? 'var(--sun)' : COL[k % 5]}">${u.done === u.n ? ic('check') : u.lock ? ic('lock') : k + 1}</span><div><h3>${u.t}</h3><div class="lesrow" style="grid-template-columns:repeat(${u.n},1fr)">${Array.from({ length: u.n }, (_, j) => `<span class="${j < u.done ? 'd' : j === u.done && u.open ? 'n' : ''}"></span>`).join('')}</div><span class="sub" style="font-size:12.5px">${u.done === u.n ? 'خلصتها كلها' : u.lock ? 'تفتح لما تخلص اللي قبلها' : `خلصت ${u.done} من ${u.n}`}</span></div>${u.open ? `<a class="btn mint" style="height:44px;padding:0 16px" href="#">كمّل</a>` : ''}</div>`).join('')}</div>
+  <h2>كورسات تانية</h2>
+  <div class="worlds">${D.courses.slice(1, 5).map(c => `<a class="card world" href="#course"><div class="pic">${cover(c.key, c.c[0], c.c[1], c.c[2], c.tag)}</div><div style="display:grid;gap:6px"><h3>${c.t}</h3><span class="sub" style="font-size:13px">${c.sub}</span>${c.done ? `<div class="meter"><i style="width:${pct(c)}%${c.done === c.n ? ';background:var(--mint)' : ''}"></i></div>` : `<div class="row"><span class="pill m">جديد</span><span>${c.n} درس</span></div>`}</div></a>`).join('')}</div>
+  </main>${dock(1)}</div><aside class="rail"><div class="row" style="justify-content:flex-end;gap:8px">${stats()}</div>${board()}${quests()}</aside></div>`;
+}
+
+function office() {
+  const O = D.office, max = Math.max(...O.days);
+  return `<div class="app wide">${side(NAVO, 0, ['#office'])}<div><header class="top">${LOGO}<span class="pill">3 محتاجين منك</span></header><main>
+  <div class="row sp" style="flex-wrap:wrap"><div><span class="sub">الخميس، 31 ديسمبر</span><h1>صباح الخير يا Meneer Mahmoud</h1></div><div class="row"><a class="btn wh" href="#">${ic('file')}Excel</a><a class="btn or" href="#">${ic('plus')}حصة جديدة</a></div></div>
+  <div class="tiles">${O.kpi.map(([i, b, t, e], k) => `<div class="tile t${k + 1}">${ic(i)}<b>${b}</b><span>${t}</span><em>${e}</em></div>`).join('')}</div>
+  <div class="ogrid"><div>
+   <div class="card chart"><div class="row sp"><h2>المذاكرة كل يوم</h2><span class="pill m">35 س 53 د في أسبوعين</span></div><div class="bars">${O.days.map((v, k) => `<i class="${v === max ? 'hi' : ''}" style="height:${v / max * 100}%"></i>`).join('')}</div><div class="axis"><span>18 ديسمبر</span><span>النهارده</span></div></div>
+   <div class="card sec"><div class="row sp"><h2>الأكتر مذاكرة</h2><span class="pill">آخر 30 يوم</span></div><ol class="list">${O.best.map(([n, t], k) => `<li><span style="width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-weight:700;background:${['#FFC233', '#E5E1EC', '#FFD2B4', '#F3EEF8'][k]}">${k + 1}</span><div class="t"><b>${n}</b></div><b style="color:var(--sky)">${t}</b></li>`).join('')}</ol></div>
+   <div class="card sec"><div class="row sp"><h2>الغلطات المتكررة</h2><span class="sub">ابدأ بيها الحصة الجاية</span></div><div class="mis">${O.mistakes.map(([t, n]) => `<span>${t}<b>${n}</b></span>`).join('')}</div></div>
+  </div><div>
+   <div class="card sec"><div class="row sp"><h2>حصص النهارده</h2><span class="pill m">4</span></div><ul class="list">${O.today.map(([tm, t, s, st]) => `<li><span class="tm"${st === 'done' ? ' style="background:var(--grey);color:var(--mute)"' : ''}>${tm}</span><div class="t"><b>${t}</b><small>${s}</small></div>${st === 'now' ? '<span class="pill"><span class="dotlive"></span>دلوقتي</span>' : st === 'done' ? '<span class="pill g">خلصت</span>' : ''}</li>`).join('')}</ul></div>
+   <div class="card sec"><div class="row sp"><h2>محتاجين متابعة</h2><span class="pill">3</span></div><ul class="list">${O.follow.map(([n, w], k) => `<li><span style="width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;background:${COL[k]}">${n.split(' ').map(s => s[0]).join('‌')}</span><div class="t"><b>${n}</b><small>${w}</small></div><a class="wa" href="#">${ic('wa')}</a></li>`).join('')}</ul></div>
+  </div></div>
+  </main></div></div>`;
+}
+route(s => { $('#root').innerHTML = strip('تصميم ب: رحلة', s) + (s === 'course' ? course() : s === 'office' ? office() : home()); });
+</script>
+</body>
+</html>

@@ -166,6 +166,7 @@ create table public.files (
   unit text not null default '',                                     -- the id of a unit of that course
   pos int not null default 0,
   academies uuid[] not null default '{}',
+  free boolean not null default false,                              -- a PDF: may students keep a copy, or only read it here?
   check ((kind = 'link') = (url is not null) and (kind = 'link') = (path is null))
 );
 create index on public.files (course_id);
@@ -710,7 +711,7 @@ begin
                     and not exists (select 1 from public.course_groups cg join public.members m on m.group_id = cg.group_id where cg.course_id = c.id and m.person_id = me.id))) order by c.pos, c.created_at), '[]')
        from public.courses c where app.may_course(me.id, c.id)),
     'files', (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'kind', f.kind, 'title', f.title, 'folder', f.folder, 'note', f.note, 'path', f.path,
-          'name', f.name, 'size', f.size, 'url', f.url, 'created_at', f.created_at, 'course_id', f.course_id, 'unit', f.unit, 'pos', f.pos,
+          'name', f.name, 'size', f.size, 'url', f.url, 'created_at', f.created_at, 'course_id', f.course_id, 'unit', f.unit, 'pos', f.pos, 'free', f.free,
           'staff', not pupil and f.audience = 'staff',
           'groups', (select coalesce(jsonb_agg(x.group_id), '[]') from public.file_groups x where x.file_id = f.id),
           'study', (select jsonb_build_object('minutes', s.minutes, 'pct', s.pct, 'last_at', s.last_at, 'finished', s.finished, 'quizzes', case when results then s.quizzes else '[]' end, 'misses', case when results then s.misses else '{}' end)

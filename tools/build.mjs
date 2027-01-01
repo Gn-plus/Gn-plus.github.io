@@ -18,7 +18,16 @@ for (const f of ['el-messiri', 'readex-pro']) for (const s of ['arabic', 'latin'
   copyFileSync(at(`node_modules/@fontsource-variable/${f}/files/${f}-${s}-wght-normal.woff2`), to(`assets/fonts/${f}-${s}.woff2`));
 if (TRY) { for (const f of ['icon.svg', 'icon-180.png', 'icon-192.png', 'badge.png']) copyFileSync(at('assets/' + f), to('assets/' + f)); copyFileSync(at('config.js'), to('config.js')); }
 
-await build({ entryPoints: [path('src/main.js')], outfile: toPath('assets/app.js'), bundle: true, minify: true, format: 'esm', target: ['es2021', 'safari15'], charset: 'utf8', legalComments: 'none', loader: { '.svg': 'text', '.txt': 'text' } });
+/* the reader of PDF files: apart, because it is big and few pages need it. Its names carry their version, for main.js does not go through the page */
+const lib = { bundle: true, minify: true, target: ['es2021', 'safari15'], charset: 'utf8', legalComments: 'none' }, ver = f => createHash('sha256').update(readFileSync(to(f))).digest('hex').slice(0, 8);
+/* to reach the last page the library looks at every page before it, and so fetches nearly the whole book. When the list of pages is flat (as many entries as pages) the right entry is known */
+const flat = { name: 'flat', setup: b => b.onLoad({ filter: /pdf\.worker\.mjs$/ }, ({ path: p }) => {
+  const s = readFileSync(p, 'utf8'), at = s.indexOf('if (!Array.isArray(kids)) {', s.indexOf('async getPageDict(')); if (at < 0 || s.indexOf('async getPageDict(') < 0) throw Error('pdfjs-dist changed: look at getPageDict');
+  return { contents: s.slice(0, at) + 'if (Array.isArray(kids) && kids.length === count && kids.every(k => k instanceof Ref)) { nodesToVisit.push(kids[pageIndex - currentPageIndex]); currentPageIndex = pageIndex; continue; }\n      ' + s.slice(at), loader: 'js' };
+}) };
+await build({ ...lib, plugins: [flat], entryPoints: [path('node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs')], outfile: toPath('assets/reader.work.js'), format: 'iife', define: { 'import.meta.url': 'self.location.href' }, external: ['node:*', 'fs', 'path', 'url'] });
+await build({ ...lib, entryPoints: [path('src/reader.js')], outfile: toPath('assets/reader.js'), format: 'esm', define: { WORK: JSON.stringify('./reader.work.js?v=' + ver('assets/reader.work.js')) }, loader: { '.svg': 'text', '.txt': 'text' }, external: ['node:*', 'fs', 'path', 'url'] });
+await build({ define: { READER: JSON.stringify('./reader.js?v=' + ver('assets/reader.js')) }, external: ['./reader.js*'], entryPoints: [path('src/main.js')], outfile: toPath('assets/app.js'), bundle: true, minify: true, format: 'esm', target: ['es2021', 'safari15'], charset: 'utf8', legalComments: 'none', loader: { '.svg': 'text', '.txt': 'text' } });
 await build({ entryPoints: [path('src/early.js')], outfile: toPath('assets/early.js'), minify: true, target: ['es2021', 'safari15'], legalComments: 'none' });      // before the first paint
 await build({ stdin: { contents: ['style', 'tableau', 'looks'].map(f => readFileSync(at(`src/${f}.css`), 'utf8')).join('\n'), loader: 'css' }, outfile: toPath('assets/style.css'), minify: true, target: ['safari15'] });
 

@@ -1,3 +1,4 @@
+-- (numbered 013: 012 is the read-only PDF change)
 -- Every student gets a number of four digits, the owner's wish of 31 Dec 2026: the office tells students apart by it.
 -- Only adds: a column, two helpers, a trigger, and one small function for the student's own code. No row loses anything.
 

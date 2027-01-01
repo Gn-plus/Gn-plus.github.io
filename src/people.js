@@ -183,7 +183,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
     const sc = r.early != null && r.late != null ? `${Math.round(r.early * 100)}% ← ${Math.round(r.late * 100)}%` : r.score != null ? `${Math.round(r.score * 100)}%` : 'لسه';
     sheet(p.name, h('div.read-head', null, avatar(p.name), h('div.grow', null, stateTag(r), r.warn.length > 0 && h('p.under', null, r.warn.join('، ')), r.good.length > 0 && h('p.under.read-good', null, r.good.join('، ')))),
       r.daily && [h('h3', null, 'مذاكرته آخر 14 يوم'), bars(r.daily, 'مذاكرة آخر 14 يوم'), h('p.bars-l', null, h('span', null, 'من أسبوعين'), h('span', null, 'النهارده'))],
-      kv([r.week != null && ['آخر 7 أيام', `${mins(r.week)}${r.before != null ? `، وقبلها ${mins(r.before)}` : ''}`], r.on7 != null && ['أيام مذاكرة', `${r.on7} من آخر 7`], ['آخر مرة ذاكر', r.idle == null ? 'لسه' : r.idle === 0 ? 'النهارده' : r.idle === 1 ? 'امبارح' : `من ${r.idle} يوم`],
+      kv([r.week != null && ['آخر 7 أيام', `${r.week ? mins(r.week) : 'مذاكرش'}${r.before != null ? `، وقبلها ${r.before ? mins(r.before) : 'مذاكرش'}` : ''}`], r.on7 != null && ['أيام مذاكرة', `${r.on7} من آخر 7`], ['آخر مرة ذاكر', r.idle == null ? 'لسه' : r.idle === 0 ? 'النهارده' : r.idle === 1 ? 'امبارح' : `من ${r.idle} يوم`],
         ['الاختبارات', `${sc}${r.quizzes ? `، ${W.quiz(r.quizzes)}` : ''}`], ['دروس خلصها', String(r.done)], ['مذاكرة على الدروس', r.minutes ? mins(r.minutes) : 'لسه'], r.came != null && ['الحضور', `${Math.round(r.came * 100)}% من ${W.session(r.marks)}`]]),
       r.misses.length > 0 && [h('h3', null, 'أكتر غلطاته'), ranked(r.misses)],
       r.tips.length > 0 && [h('h3', null, 'نصايح'), h('ul.tips', null, r.tips.map(t => h('li', null, icon('follow'), h('span', null, t))))],
@@ -204,8 +204,8 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
           gr.shared.length > 0 && h('div.chips', null, gr.shared.map(m => h('span.chip', null, nm(m.k), h('small', null, ` ${m.who} طلبة`))))),
         h('ul.reads', null, rows.map(({ p, r }) => h('li', null, h('button.read', { type: 'button', onclick: () => readSheet(p, r) }, avatar(p.name),
           h('span.grow', null, h('span.read-t', null, h('b', null, p.name), stateTag(r)),
-            h('small', null, [r.week != null ? `آخر 7 أيام ${mins(r.week)}` : r.minutes ? `ذاكر ${mins(r.minutes)}` : 'لسه مذاكرش', r.score != null && `اختبارات ${Math.round(r.score * 100)}%`, r.came != null && `حضور ${Math.round(r.came * 100)}%`].filter(Boolean).join('، ')),
-            r.misses.length > 0 && h('small.read-miss', null, 'بيغلط في: ', r.misses.map(m => nm(m[0])).join('، ')),
+            h('small', null, [r.week != null ? (r.week ? `آخر 7 أيام ${mins(r.week)}` : 'مذاكرش آخر 7 أيام') : r.minutes ? `ذاكر ${mins(r.minutes)}` : 'لسه مذاكرش', r.score != null && `اختبارات ${Math.round(r.score * 100)}%`, r.came != null && `حضور ${Math.round(r.came * 100)}%`].filter(Boolean).join('، ')),
+            r.misses.length > 0 && h('small.read-miss', null, 'بيغلط في: ', r.misses.map(m => m[0]).join('، ')),
             r.tips[0] && h('span.read-tip', null, r.tips[0])),
           r.daily && bars(r.daily.slice(-7), 'مذاكرة آخر 7 أيام'), icon('next')))))]];
   }

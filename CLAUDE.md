@@ -102,7 +102,8 @@ node tools/course.mjs dump.json       # a written course, as it came out of the 
 node test/ring.test.mjs               # reminders, with the example of RFC 8291
 python3 test/e2e.py                   # the whole journey in a browser (notifications need Playwright's full Chromium)
 python3 tools/leaks.py .             # is there a key or a number in any version of any file? this repository is public
-python3 tools/pictures.py             # the app's icons and the screens shown before installing, after a change of looks
+python3 tools/logos.py apply a         # the app's icons, the notification badge and the word mark (src/logo.svg), from the GN letters; option a was chosen 1 Jan 2027
+python3 tools/pictures.py             # the screens shown before installing, after a change of looks
 # a fingerprint needs a name, not a number: open http://localhost:8124 for it, not 127.0.0.1
 # test/rehearsal.sql                  # on the real database through the connector: made-up people in every role, and it undoes itself (the "error" is the outcome)
 GN_CODE=… node test/live.mjs          # the real project, as office, instructor, student and stranger; cleans up after itself

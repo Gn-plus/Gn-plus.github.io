@@ -73,6 +73,16 @@ export function mine(r) {
   }
   return out.slice(0, 2);
 }
+/* a ready message from the instructor to the student, fitting how they are doing; the instructor reads it and sends it, or not */
+export function nudge(r, name) {
+  const hi = `أهلًا يا ${name}، `;
+  if (r.idle == null) return hi + 'لسه مشفتكش بتذاكر على المنصة. ابدأ بأول درس النهارده، 10 دقايق بس، ولو فيه حاجة واقفة قدامك قولّي.';
+  if (r.idle >= 7) return hi + `وحشتنا على المنصة من ${r.idle} يوم. خد درس قصير النهارده ترجع بيه، ولو فيه حاجة مانعاك قولّي نحلها سوا.`;
+  if (r.late != null && r.early != null && r.late < r.early - .12) return hi + 'لاحظت إن نتايج آخر اختبارات نزلت شوية. عيد آخر درس على مهلك، ولو فيه نقطة مش واضحة ابعتهالي قبل الحصة.';
+  if (r.misses[0] && r.misses[0][1] >= 3) return hi + `خلينا نركز الأسبوع ده على «${r.misses[0][0]}»، دي أكتر حاجة بتقع فيها. هنعمل عليها تمرين في الحصة الجاية، وراجعها قبلها لو تقدر.`;
+  if (r.good.length) return hi + `شايف تعبك، ${r.good[0]}. كمّل كده، إنت ماشي صح.`;
+  return hi + 'إزيك؟ لو فيه أي حاجة في الدروس محتاج تسأل عليها أنا موجود.';
+}
 export const STATE = { good: ['ماشي تمام', 'good'], watch: ['محتاج متابعة', 'wait'], risk: ['محتاج مساعدة', 'bad'] };
 
 /* a whole group: the mistakes many students share, and one word on where to start */

@@ -17,7 +17,7 @@ import { signs, byNeed, followRow } from './follow.js';
 import { chosen, choose } from './theme.js';
 import { cheer } from './cheer.js';
 import { newNotice } from './fresh.js';
-import { pupil as readPupil, group as readGroup, journey, mine as toMe, STATE } from './insight.js';
+import { pupil as readPupil, group as readGroup, journey, mine as toMe, nudge, STATE } from './insight.js';
 import { medals, fresh as freshMedals, seen as seenMedals, goal, setGoal, GOALS } from './badges.js';
 
 /* how the platform looks on this phone */
@@ -192,7 +192,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
         ['الاختبارات', `${sc}${r.quizzes ? `، ${W.quiz(r.quizzes)}` : ''}`], ['دروس خلصها', String(r.done)], ['مذاكرة على الدروس', r.minutes ? mins(r.minutes) : 'لسه'], r.came != null && ['الحضور', `${Math.round(r.came * 100)}% من ${W.session(r.marks)}`]]),
       r.misses.length > 0 && [h('h3', null, 'أكتر غلطاته'), ranked(r.misses)],
       r.tips.length > 0 && [h('h3', null, 'نصايح'), h('ul.tips', null, r.tips.map(t => h('li', null, icon('follow'), h('span', null, t))))],
-      p.phone && h('div.row', null, link(wa(p.phone, `أهلًا يا ${first(p.name)}، `), 'btn pri', icon('chat'), 'كلّمه على واتساب')));
+      p.phone && [h('h3', null, 'رسالة جاهزة'), h('p.note.read-msg', null, nudge(r, first(p.name))), h('div.row', null, link(wa(p.phone, nudge(r, first(p.name))), 'btn pri', icon('chat'), 'ابعتها على واتساب'), link(wa(p.phone, `أهلًا يا ${first(p.name)}، `), 'btn', 'اكتب رسالة تانية'))]);
   }
   let on = '';
   function insights() {

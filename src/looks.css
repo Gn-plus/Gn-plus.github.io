@@ -304,3 +304,4 @@
 .ahead li{display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:14px;background:var(--soft)}
 
 .for-me .tips li .ic{color:var(--kies)}
+.read-msg{background:var(--soft);padding:10px 12px;border-radius:12px;white-space:pre-wrap}

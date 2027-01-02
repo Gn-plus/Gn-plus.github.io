@@ -234,6 +234,14 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
   const held = (g, day) => g.sessions.some(s => s.day === day);
   /* who of a group needs a word: only what this instructor may see */
   const need = g => byNeed(g.members.map(p => { const study = H.show.results ? H.study.filter(s => s.person_id === p.id) : []; return { p, where: null, study, signs: signs({ marks: [...g.sessions].sort((a, b) => a.day.localeCompare(b.day)).map(s => s.att[p.id]).filter(Boolean), study }) }; }));
+  /* the home's short list: who needs help first, read the same way as the analysis page */
+  function watchList() {
+    const seen = new Map(); for (const g of H.groups) for (const p of g.members) if (!seen.has(p.id)) seen.set(p.id, { p, g });
+    const rank = { risk: 0, watch: 1 }, l = [...seen.values()].map(x => ({ ...x, r: readOf(x.p, x.g) })).filter(x => x.r.state !== 'good').sort((a, b) => rank[a.r.state] - rank[b.r.state]);
+    if (!l.length) return seen.size > 0 && h('section', null, h('h2', null, 'طلبتك'), h('p', null, 'كلهم ماشيين تمام.'), h('a.btn.sm', { href: '#insights' }, 'شوف التحليل'));
+    return h('section', null, h('div.head', null, h('h2', null, 'محتاجين متابعة'), h('a.btn.sm', { href: '#insights' }, l.length > 4 ? `الكل (${l.length})` : 'التحليل')),
+      h('ul.list', null, l.slice(0, 4).map(({ p, g, r }) => h('li', null, h('button.item', { type: 'button', onclick: () => readSheet(p, r) }, avatar(p.name), h('span.grow', null, h('b', null, p.name), h('small', null, [r.warn[0] || r.tips[0], nm(g.name)].filter(Boolean).join('، '))), stateTag(r))))));
+  }
   function teacherHome() {
     const today = H.groups.flatMap(g => lessonsOn(g, now, now).map(l => ({ g, ...l }))).sort((a, b) => a.t.localeCompare(b.t));
     const gaps = H.groups.filter(g => g.members.length && g.sessions.length).flatMap(g => lessonsOn(g, dayFrom(-7), dayFrom(-1)).filter(l => !held(g, l.day) && l.day > g.sessions.at(-1).day).map(l => ({ g, ...l }))).sort((a, b) => b.day.localeCompare(a.day));
@@ -246,7 +254,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
             held(g, now) ? h('a.tag.good', { href: `#mark/${g.id}/${now}` }, 'الحضور اتسجل') : h('a.btn.pri', { href: `#mark/${g.id}/${now}` }, 'سجّل الحضور')))))
             : next && h('p', null, 'الجاية ', nm(next[0].name), `، ${dayWord(next[1].day)} ${clock(next[1].t)}.`), !glasses && calendarLine(H.me.id, H.groups, redraw)),
         gaps.length > 0 && h('section', null, h('h2', null, 'حصص ناقصها الحضور'), h('ul.list', null, gaps.map(({ g, day, t }) => h('li', null, h('a.item', { href: `#mark/${g.id}/${day}` }, h('span.grow', null, h('b', null, nm(g.name)), h('small', null, `${longDay(day)} ${clock(t)}`)), icon('next')))))),
-        call.length > 0 && h('section', null, h('h2', null, 'محتاجين متابعة'), h('ul.list', null, call.slice(0, 5).map(x => followRow(x, `#group/${x.g.id}`))))),
+        H.show.results ? watchList() : call.length > 0 && h('section', null, h('h2', null, 'محتاجين متابعة'), h('ul.list', null, call.slice(0, 5).map(x => followRow(x, `#group/${x.g.id}`))))),
         h('section', null, h('h2', null, 'مجموعاتك'), tiles(H.groups, g => W.student(g.members.length)))],
       H.courses.length > 0 && h('section', null, h('h2', null, 'الكورسات'), h('ul.courses', null, H.courses.slice(0, 6).map(card))),
       month.length > 0 && h('p.note', null, `${monthName(now)}: ${W.session(month.length)}، ${mins(month.reduce((a, s) => a + s.minutes, 0))}${H.pay ? `، ${money(+H.pay.month)}` : ''}.`), H.pay && +H.pay.left > 0 && h('p.note', null, `مستحق ليك لحد دلوقتي ${money(+H.pay.left)}.`)] };

@@ -163,7 +163,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
   function progressPage() {
     const tried = H.files.filter(f => f.study?.quizzes?.length).sort((a, b) => b.study.last_at.localeCompare(a.study.last_at)), wrong = mistakes(H.files.map(f => f.study).filter(Boolean)), time = Math.max(H.files.reduce((a, f) => a + (f.study?.minutes || 0), 0), H.days.reduce((a, d) => a + d.minutes, 0)), m = lit(), marks = H.groups.flatMap(g => g.sessions), files = H.files.filter(f => C(f.course_id)), done = files.filter(isDone).length;
     const n = [...m.keys()].filter(d => num(now) - num(d) < 30).length, stat = (v, unit, t) => h('div', null, h('b', null, v, unit && h('small', null, ' ' + unit)), h('span', null, t));
-    return [h('h1', null, 'تقدمي'),
+    return [h('div.head', null, h('h1', null, 'تقدمي'), !glasses && button('sm', [icon('print'), 'اطبع تقريرك'], printReport)),
       h('div.numbers', null, stat(n, null, 'أيام مذاكرة في آخر 30 يوم'), stat(time < 60 ? time : Math.round(time / 6) / 10, time < 60 ? 'دقيقة' : 'ساعة', 'مذاكرة على المنصة'), files.length > 0 && stat(done, `من ${files.length}`, 'دروس خلصتها'), H.show.attendance && marks.length > 0 && stat(Math.round(marks.filter(x => x.mark !== 'a').length / marks.length * 100) + '%', null, 'نسبة حضورك')),
       (() => { const list = myMedals(); if (!glasses) seenMedals(H.me.id, list); return medalWall(list); })(),
       road(),
@@ -215,9 +215,26 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
           r.daily && bars(r.daily.slice(-7), 'مذاكرة آخر 7 أيام'), icon('next')))))]];
   }
   /* the student's own road: where they were, where they are, where this pace leads */
+  const myJourney = () => journey({ days: H.days, quizzes: H.files.flatMap(f => f.study?.quizzes || []), finished: H.files.filter(f => C(f.course_id) && isDone(f)).map(f => f.study?.last_at).filter(Boolean), courses: H.courses.map(c => { const p = progress(c); return { id: c.id, title: c.title, total: p.of, done: p.n }; }), today: now });
+  /* a one-page report the student can print or save as PDF, for themselves or their family */
+  function printReport() {
+    const marks = H.groups.flatMap(g => g.sessions).sort((a, b) => a.day.localeCompare(b.day)).map(m => m.mark), r = readPupil({ days: H.days, study: H.files.map(f => f.study).filter(Boolean), marks, today: now }), j = myJourney();
+    const d30 = H.days.filter(d => d.minutes > 0 && num(now) - num(d.day) < 30), files = H.files.filter(f => C(f.course_id)), got = myMedals().filter(b => b.got).length;
+    const cell = (t, v) => h('div', null, h('b', null, v), h('span', null, t));
+    const page = h('div', { id: 'print' }, h('article.report', null,
+      h('header', null, h('div', null, h('p.rep-brand', { dir: 'ltr' }, 'GN+'), h('h1', null, 'تقرير مذاكرة'), h('p', null, H.me.name, H.me.code ? ` · كود ${H.me.code}` : '')), h('p.rep-date', null, longDay(now))),
+      h('div.rep-nums', null, cell('أيام مذاكرة آخر 30 يوم', d30.length), cell('مذاكرة آخر 30 يوم', mins(d30.reduce((a, d) => a + d.minutes, 0)) || '0'), files.length > 0 && cell('دروس خلصها', `${files.filter(isDone).length} من ${files.length}`),
+        r.score != null && cell('متوسط الاختبارات', `${Math.round(r.score * 100)}%`), H.show.attendance && r.came != null && cell('الحضور', `${Math.round(r.came * 100)}%`), cell('أوسمة', got)),
+      j.words.length > 0 && [h('h2', null, 'كان فين وبقى فين'), h('ul', null, j.words.map(t => h('li', null, t)))],
+      j.ahead.length > 0 && [h('h2', null, 'رايح فين'), h('ul', null, j.ahead.map(c => h('li', null, h('b', null, c.title), `: فاضل ${W.lesson(c.left)}`, c.by ? `، وبالسرعة دي يخلّص حوالي ${longDay(c.by)}` : '')))],
+      r.misses.length > 0 && [h('h2', null, 'محتاج يراجع'), h('ul', null, r.misses.map(([k, n]) => h('li', null, `${k} (${n} مرات)`)))],
+      toMe(r).length > 0 && [h('h2', null, 'الخطوة الجاية'), h('ul', null, toMe(r).map(([, t]) => h('li', null, t)))],
+      h('footer', null, 'من منصة GN+‎. الأرقام من مذاكرة الطالب على المنصة والحضور المتسجل.')));
+    document.body.append(page); document.body.classList.add('printing'); window.print();
+    setTimeout(() => { document.body.classList.remove('printing'); page.remove(); }, 500);
+  }
   function road() {
-    const fin = H.files.filter(f => C(f.course_id) && isDone(f)).map(f => f.study?.last_at).filter(Boolean);
-    const j = journey({ days: H.days, quizzes: H.files.flatMap(f => f.study?.quizzes || []), finished: fin, courses: H.courses.map(c => { const p = progress(c); return { id: c.id, title: c.title, total: p.of, done: p.n }; }), today: now });
+    const j = myJourney();
     if (!j.first && !j.ahead.length) return null;
     const month = d => longDay(d).split('، ').pop();
     return h('section.panel.road', null, h('div.head', null, h('h2', null, 'رحلتك'), j.first && h('small.under', null, `من ${month(j.first)}`)),

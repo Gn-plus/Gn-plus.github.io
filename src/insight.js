@@ -83,6 +83,13 @@ export function nudge(r, name) {
   if (r.good.length) return hi + `شايف تعبك، ${r.good[0]}. كمّل كده، إنت ماشي صح.`;
   return hi + 'إزيك؟ لو فيه أي حاجة في الدروس محتاج تسأل عليها أنا موجود.';
 }
+/* the analysis as a sheet for Excel or Google Sheets: one row a student, the same reading as the page */
+export function csv(rows) {
+  const q = v => { const t = v == null ? '' : String(v); return /[",;\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; }, p100 = x => x == null ? '' : Math.round(x * 100);
+  const head = ['الطالب', 'الكود', 'المجموعة', 'الحالة', 'دقايق آخر 7 أيام', 'دقايق الـ7 أيام اللي قبلها', 'أيام مذاكرة من آخر 7', 'آخر مذاكرة من كام يوم', 'متوسط الاختبارات %', 'الحضور %', 'دروس خلصها', 'أكتر غلطات', 'النصيحة'];
+  const body = rows.map(({ p, g, r }) => [p.name, p.code, g?.name, STATE[r.state][0], r.week, r.before, r.on7, r.idle, p100(r.score), p100(r.came), r.done, r.misses.map(m => `${m[0]} (${m[1]})`).join('، '), r.tips[0]]);
+  return '\ufeff' + [head, ...body].map(l => l.map(q).join(',')).join('\r\n');
+}
 export const STATE = { good: ['ماشي تمام', 'good'], watch: ['محتاج متابعة', 'wait'], risk: ['محتاج مساعدة', 'bad'] };
 
 /* a whole group: the mistakes many students share, and one word on where to start */

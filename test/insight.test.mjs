@@ -3,7 +3,7 @@ import { build } from 'esbuild';
 import { rmSync } from 'node:fs';
 const out = new URL('./.insight.mjs', import.meta.url).pathname;
 await build({ entryPoints: [new URL('../src/insight.js', import.meta.url).pathname], outfile: out, bundle: true, format: 'esm', logLevel: 'error' });
-const { daily, weekly, pupil, group, journey, mine, nudge } = await import(out); rmSync(out);
+const { daily, weekly, pupil, group, journey, mine, nudge, csv } = await import(out); rmSync(out);
 let n = 0, bad = 0; const check = (what, ok, more = '') => { n++; if (!ok) { bad++; console.log('FAIL', what, more); } };
 const T = '2027-01-10', back = k => new Date(Date.parse(T + 'T00:00:00Z') - k * 864e5).toISOString().slice(0, 10), at = k => back(k) + 'T12:00:00Z', ts = k => Date.parse(at(k));
 check('14 days, today last', daily([{ day: T, minutes: 20 }, { day: back(13), minutes: 5 }], T).map(d => d.minutes).join() === '5,0,0,0,0,0,0,0,0,0,0,0,0,20');
@@ -40,4 +40,6 @@ check('to the student: a kind word when all is well', mine(steady).length === 1 
 check('a ready message: never studied', nudge(fresh, 'سارة').startsWith('أهلًا يا سارة، لسه مشفتكش'));
 check('a ready message: idle says the days', nudge(slipping, 'كريم').includes('من 12 يوم'));
 check('a ready message: praise when all is well', nudge(steady, 'عمر').includes('شايف تعبك'), nudge(steady, 'عمر'));
+const sh = csv([{ p: { name: 'كريم, فتحي', code: '1234' }, g: { name: 'A1' }, r: slipping }]).split('\r\n');
+check('a sheet: header, BOM, one row a student', sh.length === 2 && sh[0].startsWith('\ufeffالطالب') && sh[1].startsWith('"كريم, فتحي",1234,A1,محتاج مساعدة'), sh[1]);
 console.log(bad ? `${bad} of ${n} insight checks FAILED` : `${n} of ${n} insight checks passed`); process.exit(bad ? 1 : 0);

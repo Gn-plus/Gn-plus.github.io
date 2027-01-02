@@ -17,7 +17,7 @@ import { signs, byNeed, followRow } from './follow.js';
 import { chosen, choose } from './theme.js';
 import { cheer } from './cheer.js';
 import { newNotice } from './fresh.js';
-import { pupil as readPupil, group as readGroup, journey, mine as toMe, nudge, STATE } from './insight.js';
+import { pupil as readPupil, group as readGroup, journey, mine as toMe, nudge, csv as readCsv, STATE } from './insight.js';
 import { medals, fresh as freshMedals, seen as seenMedals, goal, setGoal, GOALS } from './badges.js';
 
 /* how the platform looks on this phone */
@@ -201,7 +201,8 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
     const people = [...new Map((chosen ? [chosen] : gs).flatMap(g => g.members.map(p => [p.id, { p, g }]))).values()];
     const rows = people.map(x => ({ ...x, r: readOf(x.p, x.g) })).sort((a, b) => ['risk', 'watch', 'good'].indexOf(a.r.state) - ['risk', 'watch', 'good'].indexOf(b.r.state) || a.p.name.localeCompare(b.p.name, 'ar'));
     const gr = readGroup(rows);
-    return [h('h1', null, 'تحليل الطلبة'), h('p.under', null, 'كل طالب في مجموعاتك: ماشي إزاي، وإيه اللي اتغير، وتعمل معاه إيه.'),
+    const save = () => { const a = h('a', { href: URL.createObjectURL(new Blob([readCsv(rows)], { type: 'text/csv;charset=utf-8' })), download: `GN-Plus-analysis-${chosen ? 'group' : 'all'}-${now}.csv` }); document.body.append(a); a.click(); a.remove(); toast('الملف نزل. افتحه بـ Excel أو Google Sheets.'); };
+    return [h('div.head', null, h('h1', null, 'تحليل الطلبة'), rows.length > 0 && !glasses && button('sm', [icon('save'), 'نزّل Excel'], save)), h('p.under', null, 'كل طالب في مجموعاتك: ماشي إزاي، وإيه اللي اتغير، وتعمل معاه إيه.'),
       gs.length > 1 && h('div.row', null, pick('', [['', 'كل المجموعات'], ...gs.map(g => [g.id, nm(g.name)])], on, v => { on = v; redraw(); })),
       !rows.length ? empty('لسه مفيش طلبة في مجموعاتك.') : [
         h('div.numbers', null, h('div', null, h('b', null, gr.good), h('span', null, 'ماشيين تمام')), h('div', null, h('b', null, gr.watch), h('span', null, 'محتاجين متابعة')), h('div', null, h('b', null, gr.risk), h('span', null, 'محتاجين مساعدة'))),

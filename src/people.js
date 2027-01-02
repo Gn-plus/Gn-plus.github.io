@@ -228,7 +228,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
         r.score != null && cell('متوسط الاختبارات', `${Math.round(r.score * 100)}%`), H.show.attendance && r.came != null && cell('الحضور', `${Math.round(r.came * 100)}%`), cell('أوسمة', got)),
       j.words.length > 0 && [h('h2', null, 'كان فين وبقى فين'), h('ul', null, j.words.map(t => h('li', null, t)))],
       j.ahead.length > 0 && [h('h2', null, 'رايح فين'), h('ul', null, j.ahead.map(c => h('li', null, h('b', null, c.title), `: فاضل ${W.lesson(c.left)}`, c.by ? `، وبالسرعة دي يخلّص حوالي ${longDay(c.by)}` : '')))],
-      r.misses.length > 0 && [h('h2', null, 'محتاج يراجع'), h('ul', null, r.misses.map(([k, n]) => h('li', null, `${k} (${n} مرات)`)))],
+      r.misses.length > 0 && [h('h2', null, 'محتاج يراجع'), h('ul', null, r.misses.map(([k, n]) => h('li', null, `${k} (${n === 1 ? 'مرة' : n === 2 ? 'مرتين' : `${n} مرات`})`)))],
       toMe(r).length > 0 && [h('h2', null, 'الخطوة الجاية'), h('ul', null, toMe(r).map(([, t]) => h('li', null, t)))],
       h('footer', null, 'من منصة GN+‎. الأرقام من مذاكرة الطالب على المنصة والحضور المتسجل.'));
   }

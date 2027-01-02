@@ -1,7 +1,7 @@
 /* The app on the phone. It keeps the shell (the page, its script, style, letters and icons), so it opens at once and also
    without a connection. What people see inside always comes fresh from the database: nothing of that is kept here.
    It also shows reminders, while the platform is closed too. Built by tools/build.mjs, which fills in the two lists. */
-const SHELL = 'gn-06e7caf8cc', FILES = ["assets/app.js?v=ce9b2e67","assets/early.js?v=f6e26744","assets/style.css?v=e1e74519","config.js?v=b7be0f27","assets/fonts/el-messiri-arabic.woff2","assets/fonts/el-messiri-latin.woff2","assets/fonts/readex-pro-arabic.woff2","assets/fonts/readex-pro-latin.woff2","assets/icon.svg","assets/icon-192.png"], MARK = 'assets/app.js?v=ce9b2e67';
+const SHELL = 'gn-cbb10ebc98', FILES = ["assets/app.js?v=de403293","assets/early.js?v=f6e26744","assets/style.css?v=e1e74519","config.js?v=b7be0f27","assets/fonts/el-messiri-arabic.woff2","assets/fonts/el-messiri-latin.woff2","assets/fonts/readex-pro-arabic.woff2","assets/fonts/readex-pro-latin.woff2","assets/icon.svg","assets/icon-192.png"], MARK = 'assets/app.js?v=de403293';
 const root = new URL('./', self.registration.scope), mine = new Set(FILES.map(f => new URL(f, root).href));
 
 self.addEventListener('install', e => e.waitUntil((async () => {

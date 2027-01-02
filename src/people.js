@@ -17,7 +17,7 @@ import { signs, byNeed, followRow } from './follow.js';
 import { chosen, choose } from './theme.js';
 import { cheer } from './cheer.js';
 import { newNotice } from './fresh.js';
-import { pupil as readPupil, group as readGroup, journey, STATE } from './insight.js';
+import { pupil as readPupil, group as readGroup, journey, mine, STATE } from './insight.js';
 import { medals, fresh as freshMedals, seen as seenMedals, goal, setGoal, GOALS } from './badges.js';
 
 /* how the platform looks on this phone */
@@ -124,6 +124,11 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
       h('a.btn.pri.sm', { href: '#progress' }, 'شوف أوسمتك'), button('icon', icon('x'), () => { seenMedals(H.me.id, list); box.remove(); }, { 'aria-label': 'تمام' }));
     return box;
   }
+  /* one or two things to do today, read from the student's own numbers */
+  function forMe(marks) {
+    const r = readPupil({ days: H.days, study: H.files.map(f => f.study).filter(Boolean), marks: marks.map(m => m.mark), today: now }), l = mine(r);
+    return l.length > 0 && h('section.panel.for-me', null, h('h2', null, 'نصيحة ليك'), h('ul.tips', null, l.map(([i, t]) => h('li', null, icon(i), h('span', null, t)))));
+  }
   function weekGoal() {
     const from = weekOf(now), done = H.days.filter(d => d.day >= from && d.day <= now).reduce((a, d) => a + d.minutes, 0), want = goal(H.me.id), part = Math.min(1, done / want), R = 50, C2 = 2 * Math.PI * R;
     const ring = draw(`<svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${R}" class="ring-bg"/><circle cx="60" cy="60" r="${R}" class="ring-on" stroke-dasharray="${(C2 * part).toFixed(1)} ${C2.toFixed(1)}" transform="rotate(-90 60 60)"/></svg>`);
@@ -144,7 +149,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
         last && h('section', null, h('h2', null, 'كمّل من مكان ما وقفت'), h('button.resume', { type: 'button', onclick: () => openFile(last) }, document.documentElement.dataset.look && C(last.course_id) ? h('span.cov', null, cover(C(last.course_id))) : sign(last), h('span.grow', null, h('b', null, nm(last.title)), h('small', null, [C(last.course_id)?.title, state(last)].filter(Boolean).map((x, i) => [i ? '، ' : '', nm(x)])), last.study.pct > 0 && houses(last.study.pct * 8, 8, `تقدمك في الدرس ${Math.round(last.study.pct * 100)}%`)), h('span.btn.pri', null, 'كمّل'))),
         H.courses.length > 0 && h('section', null, h('h2', null, 'كورساتك'), h('ul.courses', null, (glasses ? H.courses : arrange(H.me.id, H.courses).shown).slice(0, 6).map(card))),
         news.length > 0 && h('section', null, h('h2', null, 'نزل جديد'), h('ul.list', null, news.map(f => row(f, C(f.course_id)?.title))))),
-      h('div', null, weekGoal(), learns && h('section', null, h('h2', null, 'كلمة اليوم'), wordCard(words.today(), !glasses && [h('a.btn.pri.sm', { href: '#words' }, 'اختبر نفسك'), canHear && h('a.btn.sm', { href: '#words/speak' }, icon('mic'), 'اتكلم')])),
+      h('div', null, weekGoal(), forMe(marks), learns && h('section', null, h('h2', null, 'كلمة اليوم'), wordCard(words.today(), !glasses && [h('a.btn.pri.sm', { href: '#words' }, 'اختبر نفسك'), canHear && h('a.btn.sm', { href: '#words/speak' }, icon('mic'), 'اتكلم')])),
         H.show.attendance && marks.length > 0 && h('section.panel', null, h('div.head', null, h('h2', null, 'حضورك'), h('a.btn.sm', { href: '#progress' }, 'التفاصيل')), h('p', null, `حضرت ${marks.filter(m => m.mark !== 'a').length} من ${marks.length}`), strip(marks.slice(-14).map(m => [m.day, m.mark])))))] };
   }
   /* five weeks as a wall: a day with study gets a painted tile */

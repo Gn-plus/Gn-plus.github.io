@@ -3,7 +3,7 @@ import { build } from 'esbuild';
 import { rmSync } from 'node:fs';
 const out = new URL('./.insight.mjs', import.meta.url).pathname;
 await build({ entryPoints: [new URL('../src/insight.js', import.meta.url).pathname], outfile: out, bundle: true, format: 'esm', logLevel: 'error' });
-const { daily, weekly, pupil, group, journey } = await import(out); rmSync(out);
+const { daily, weekly, pupil, group, journey, mine } = await import(out); rmSync(out);
 let n = 0, bad = 0; const check = (what, ok, more = '') => { n++; if (!ok) { bad++; console.log('FAIL', what, more); } };
 const T = '2027-01-10', back = k => new Date(Date.parse(T + 'T00:00:00Z') - k * 864e5).toISOString().slice(0, 10), at = k => back(k) + 'T12:00:00Z', ts = k => Date.parse(at(k));
 check('14 days, today last', daily([{ day: T, minutes: 20 }, { day: back(13), minutes: 5 }], T).map(d => d.minutes).join() === '5,0,0,0,0,0,0,0,0,0,0,0,0,20');
@@ -34,4 +34,7 @@ check('a finished course is not ahead', j.ahead.length === 1 && j.ahead[0].left 
 check('a date to finish', j.ahead[0].by === back(-56));
 check('words say what got better', j.words.length === 3, j.words.join(' | '));
 check('no pace: no date', journey({ days: [], courses: [{ id: 'a', total: 3, done: 1 }], today: T }).ahead[0].by === null);
+check('to the student: start when never studied', mine(fresh)[0][1].startsWith('ابدأ بأول درس'));
+check('to the student: at most two, no blame', mine(slipping).length === 2 && mine(slipping).every(t => !t[1].includes('ابعتله')), JSON.stringify(mine(slipping)));
+check('to the student: a kind word when all is well', mine(steady).length === 1 && mine(steady)[0][0] === 'medal', JSON.stringify(mine(steady)));
 console.log(bad ? `${bad} of ${n} insight checks FAILED` : `${n} of ${n} insight checks passed`); process.exit(bad ? 1 : 0);

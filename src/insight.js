@@ -57,6 +57,22 @@ export function pupil({ days, study = [], marks = [], today }) {
   const state = risk ? 'risk' : warn.length ? 'watch' : 'good';
   return { state, week, before, on7, idle, last, score, early, late, misses: misses.slice(0, 3), done, minutes, came, marks: marks.length, quizzes: quizzes.length, tips: tips.slice(0, 3), warn, good, daily: dl };
 }
+/* the same reading, said to the student: one or two things to do today, never a scolding */
+export function mine(r) {
+  const out = [];
+  if (r.idle == null) out.push(['book', 'ابدأ بأول درس النهارده: 10 دقايق بس كفاية تبدأ بيها.']);
+  else if (r.idle >= 3) out.push(['book', `آخر مرة ذاكرت كانت من ${r.idle} يوم: درس قصير النهارده يرجّعك على الطريق.`]);
+  if (r.late != null && r.early != null && r.late < r.early - .12) out.push(['again', `نتايجك نزلت شوية (${Math.round(r.late * 100)}% بعد ${Math.round(r.early * 100)}%): عيد آخر درس قبل ما تكمّل.`]);
+  else if (r.score != null && r.score < .5) out.push(['again', 'عيد الدروس اللي جبت فيها أقل من النص، الإعادة بتفرق.']);
+  if (r.misses[0] && r.misses[0][1] >= 3) out.push(['alert', `أكتر حاجة بتغلط فيها «${r.misses[0][0]}»: راجعها في «تقدمي» تحت «محتاج تراجع».`]);
+  if (r.marks >= 3 && r.came != null && r.came < .6) out.push(['calendar', 'حضور الحصص بيختصر عليك نص المذاكرة: حاول متفوّتش الحصة الجاية.']);
+  if (!out.length) {
+    if (r.on7 != null && r.on7 >= 5) out.push(['medal', `ذاكرت ${r.on7} أيام من آخر 7: كمّل كده.`]);
+    else if (r.late != null && r.early != null && r.late > r.early + .1) out.push(['medal', `نتايجك طلعت من ${Math.round(r.early * 100)}% لـ ${Math.round(r.late * 100)}%: تعبك باين.`]);
+    else if (r.score != null && r.score >= .85) out.push(['medal', `متوسط اختباراتك ${Math.round(r.score * 100)}%: مستواك حلو.`]);
+  }
+  return out.slice(0, 2);
+}
 export const STATE = { good: ['ماشي تمام', 'good'], watch: ['محتاج متابعة', 'wait'], risk: ['محتاج مساعدة', 'bad'] };
 
 /* a whole group: the mistakes many students share, and one word on where to start */

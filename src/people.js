@@ -234,7 +234,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
     const cell = (t, v) => h('div', null, h('b', null, v), h('span', null, t));
     return h('article.report', null,
       h('header', null, h('div', null, h('p.rep-brand', { dir: 'ltr' }, 'GN+'), h('h1', null, 'تقرير مذاكرة'), h('p', null, H.me.name, H.me.code ? ` · كود ${H.me.code}` : '')), h('p.rep-date', null, longDay(now))),
-      h('div.rep-nums', null, cell('أيام مذاكرة آخر 30 يوم', d30.length), cell('مذاكرة آخر 30 يوم', mins(d30.reduce((a, d) => a + d.minutes, 0)) || '0'), files.length > 0 && cell('دروس خلصها', `${files.filter(isDone).length} من ${files.length}`),
+      h('div.rep-nums', null, cell('أيام مذاكرة آخر 30 يوم', [...lit().keys()].filter(d => num(now) - num(d) < 30).length), cell('مذاكرة آخر 30 يوم', mins(d30.reduce((a, d) => a + d.minutes, 0)) || '0'), files.length > 0 && cell('دروس خلصها', `${files.filter(isDone).length} من ${files.length}`),
         r.score != null && cell('متوسط الاختبارات', `${Math.round(r.score * 100)}%`), H.show.attendance && r.came != null && cell('الحضور', `${Math.round(r.came * 100)}%`), cell('أوسمة', got)),
       j.words.length > 0 && [h('h2', null, 'كان فين وبقى فين'), h('ul', null, j.words.map(t => h('li', null, t)))],
       j.ahead.length > 0 && [h('h2', null, 'رايح فين'), h('ul', null, j.ahead.map(c => h('li', null, h('b', null, c.title), `: فاضل ${W.lesson(c.left)}`, c.by ? `، وبالسرعة دي يخلّص حوالي ${longDay(c.by)}` : '')))],

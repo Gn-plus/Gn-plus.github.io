@@ -160,6 +160,15 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
       return h('button', { type: 'button', cls: `v${v} ${d === now ? 'now' : ''}`, 'aria-label': `${longDay(d)}: ${x ? saying(x) : 'مفيش مذاكرة'}`, onclick: () => mount(read, longDay(d), ': ', h('b', null, x ? saying(x) : 'مفيش مذاكرة')) }, +d.slice(8));
     })), h('p.muur-l', { 'aria-hidden': 'true' }, 'أقل', [0, 1, 2, 3].map(v => h('i', { cls: 'v' + v })), 'أكتر'));
   }
+  /* each mistake with the lesson where it happened most, one tap away */
+  function redo(wrong) {
+    const top = wrong[0][1];
+    return h('ol.bars.redo', null, wrong.map(([k, v]) => {
+      const f = H.files.filter(x => x.study?.misses?.[k]).sort((a, b) => b.study.misses[k] - a.study.misses[k])[0];
+      return h('li', null, h('span', null, nm(k)), h('i', { vars: { v: v / top }, 'aria-hidden': 'true' }), h('b', null, v),
+        f && !glasses && h('button.btn.sm', { type: 'button', title: f.title, 'aria-label': `راجع ${k} في ${f.title}`, onclick: () => openFile(f) }, 'راجعها'));
+    }));
+  }
   function progressPage() {
     const tried = H.files.filter(f => f.study?.quizzes?.length).sort((a, b) => b.study.last_at.localeCompare(a.study.last_at)), wrong = mistakes(H.files.map(f => f.study).filter(Boolean)), time = Math.max(H.files.reduce((a, f) => a + (f.study?.minutes || 0), 0), H.days.reduce((a, d) => a + d.minutes, 0)), m = lit(), marks = H.groups.flatMap(g => g.sessions), files = H.files.filter(f => C(f.course_id)), done = files.filter(isDone).length;
     const n = [...m.keys()].filter(d => num(now) - num(d) < 30).length, stat = (v, unit, t) => h('div', null, h('b', null, v, unit && h('small', null, ' ' + unit)), h('span', null, t));
@@ -169,7 +178,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
       road(),
       h('div.duo', null, h('section.panel', null, h('h2', null, 'أيامك'), wall(m)),
         H.courses.length > 0 && h('section', null, h('h2', null, 'الكورسات'), h('ul.courses.one', null, H.courses.map(card)))),
-      tried.length > 0 && h('div.duo', null, h('section', null, h('h2', null, 'نتايجك'), h('ul.list', null, tried.map(f => { const b = best(f.study.quizzes), z = f.study.quizzes.at(-1); return h('li', null, h('button.item', { type: 'button', onclick: () => openFile(f) }, sign(f), h('span.grow', null, h('b', null, nm(f.title)), h('small', null, `${W.quiz(f.study.quizzes.length)}، آخر نتيجة ${z.s} من ${z.n}`)), h('span.score', null, `${b.s}/${b.n}`))); }))), wrong.length > 0 && h('section.panel', null, h('h2', null, 'محتاج تراجع'), ranked(wrong))),
+      tried.length > 0 && h('div.duo', null, h('section', null, h('h2', null, 'نتايجك'), h('ul.list', null, tried.map(f => { const b = best(f.study.quizzes), z = f.study.quizzes.at(-1); return h('li', null, h('button.item', { type: 'button', onclick: () => openFile(f) }, sign(f), h('span.grow', null, h('b', null, nm(f.title)), h('small', null, `${W.quiz(f.study.quizzes.length)}، آخر نتيجة ${z.s} من ${z.n}`)), h('span.score', null, `${b.s}/${b.n}`))); }))), wrong.length > 0 && h('section.panel', null, h('h2', null, 'محتاج تراجع'), h('p.under', null, 'أكتر حاجات بتغلط فيها، ودوسة على «راجعها» تفتحلك الدرس اللي غلطت فيه أكتر.'), redo(wrong))),
       H.show.attendance && h('section', null, h('h2', null, 'الحضور'), !H.groups.length ? empty('لسه متحطتش في مجموعة.') : H.groups.map(g => {
         const came = g.sessions.filter(s => s.mark !== 'a').length;
         return h('div.att-group', null, h('div.hero', null, tile(g.level), h('div', null, h('h3', null, nm(g.name)), h('p.under', null, [LANG[g.lang], g.instructor, when(g.slots)].filter(Boolean).join('، ')), zoom(g) && h('p', null, zoom(g)))),

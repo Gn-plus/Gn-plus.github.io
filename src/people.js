@@ -17,7 +17,7 @@ import { signs, byNeed, followRow } from './follow.js';
 import { chosen, choose } from './theme.js';
 import { cheer } from './cheer.js';
 import { newNotice } from './fresh.js';
-import { pupil as readPupil, group as readGroup, journey, mine, STATE } from './insight.js';
+import { pupil as readPupil, group as readGroup, journey, mine as toMe, STATE } from './insight.js';
 import { medals, fresh as freshMedals, seen as seenMedals, goal, setGoal, GOALS } from './badges.js';
 
 /* how the platform looks on this phone */
@@ -126,7 +126,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
   }
   /* one or two things to do today, read from the student's own numbers */
   function forMe(marks) {
-    const r = readPupil({ days: H.days, study: H.files.map(f => f.study).filter(Boolean), marks: marks.map(m => m.mark), today: now }), l = mine(r);
+    const r = readPupil({ days: H.days, study: H.files.map(f => f.study).filter(Boolean), marks: marks.map(m => m.mark), today: now }), l = toMe(r);
     return l.length > 0 && h('section.panel.for-me', null, h('h2', null, 'نصيحة ليك'), h('ul.tips', null, l.map(([i, t]) => h('li', null, icon(i), h('span', null, t)))));
   }
   function weekGoal() {

@@ -240,7 +240,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
     const rank = { risk: 0, watch: 1 }, l = [...seen.values()].map(x => ({ ...x, r: readOf(x.p, x.g) })).filter(x => x.r.state !== 'good').sort((a, b) => rank[a.r.state] - rank[b.r.state]);
     if (!l.length) return seen.size > 0 && h('section', null, h('h2', null, 'طلبتك'), h('p', null, 'كلهم ماشيين تمام.'), h('a.btn.sm', { href: '#insights' }, 'شوف التحليل'));
     return h('section', null, h('div.head', null, h('h2', null, 'محتاجين متابعة'), h('a.btn.sm', { href: '#insights' }, l.length > 4 ? `الكل (${l.length})` : 'التحليل')),
-      h('ul.list', null, l.slice(0, 4).map(({ p, g, r }) => h('li', null, h('button.item', { type: 'button', onclick: () => readSheet(p, r) }, avatar(p.name), h('span.grow', null, h('b', null, p.name), h('small', null, [r.warn[0] || r.tips[0], nm(g.name)].filter(Boolean).join('، '))), stateTag(r))))));
+      h('ul.list', null, l.slice(0, 4).map(({ p, g, r }) => h('li', null, h('button.item', { type: 'button', onclick: () => readSheet(p, r) }, avatar(p.name), h('span.grow', null, h('b', null, p.name), h('small', null, r.warn[0] || r.tips[0] ? [r.warn[0] || r.tips[0], '، '] : null, nm(g.name))), stateTag(r))))));
   }
   function teacherHome() {
     const today = H.groups.flatMap(g => lessonsOn(g, now, now).map(l => ({ g, ...l }))).sort((a, b) => a.t.localeCompare(b.t));

@@ -1,6 +1,6 @@
 /* What instructors and students see. All of it comes from home() in the database,
    which only ever returns their own groups, courses and files. */
-import { h, draw, sheet, mount, button, field, kv, tag, icon, nm, say, first, W, mins, money, iso, dayFrom, DAY, longDay, shortDay, monthName, ago, limit, empty, link, wa, avatar, busy, pick, toast, count } from './ui.js';
+import { h, draw, sheet, mount, button, field, kv, tag, icon, nm, say, first, W, mins, money, iso, dayFrom, DAY, longDay, shortDay, monthName, ago, limit, empty, link, wa, avatar, busy, pick, toast, count, copy } from './ui.js';
 import { appNotice, appPanel } from './phone.js';
 import { calendar } from './calendar.js';
 import { bellPanel } from './remind.js';
@@ -192,7 +192,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
         ['الاختبارات', `${sc}${r.quizzes ? `، ${W.quiz(r.quizzes)}` : ''}`], ['دروس خلصها', String(r.done)], ['مذاكرة على الدروس', r.minutes ? mins(r.minutes) : 'لسه'], r.came != null && ['الحضور', `${Math.round(r.came * 100)}% من ${W.session(r.marks)}`]]),
       r.misses.length > 0 && [h('h3', null, 'أكتر غلطاته'), ranked(r.misses)],
       r.tips.length > 0 && [h('h3', null, 'نصايح'), h('ul.tips', null, r.tips.map(t => h('li', null, icon('follow'), h('span', null, t))))],
-      p.phone && [h('h3', null, 'رسالة جاهزة'), h('p.note.read-msg', null, nudge(r, first(p.name))), h('div.row', null, link(wa(p.phone, nudge(r, first(p.name))), 'btn pri', icon('chat'), 'ابعتها على واتساب'), link(wa(p.phone, `أهلًا يا ${first(p.name)}، `), 'btn', 'اكتب رسالة تانية'))]);
+      (() => { const m = nudge(r, first(p.name)); return [h('h3', null, 'رسالة جاهزة'), h('p.note.read-msg', null, m), h('div.row', null, p.phone && link(wa(p.phone, m), 'btn pri', icon('chat'), 'ابعتها على واتساب'), button(p.phone ? '' : 'pri', 'انسخ الرسالة', () => copy(m, 'الرسالة اتنسخت')))]; })());
   }
   let on = '';
   function insights() {

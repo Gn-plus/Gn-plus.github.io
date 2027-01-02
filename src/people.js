@@ -203,7 +203,7 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
       r.tips.length > 0 && [h('h3', null, 'نصايح'), h('ul.tips', null, r.tips.map(t => h('li', null, icon('follow'), h('span', null, t))))],
       (() => { const m = nudge(r, first(p.name)); return [h('h3', null, 'رسالة جاهزة'), h('p.note.read-msg', null, m), h('div.row', null, p.phone && link(wa(p.phone, m), 'btn pri', icon('chat'), 'ابعتها على واتساب'), button(p.phone ? '' : 'pri', 'انسخ الرسالة', () => copy(m, 'الرسالة اتنسخت')))]; })());
   }
-  let on = '';
+  let on = '', only = '';
   function insights() {
     if (!H.show.results) return [h('h1', null, 'تحليل الطلبة'), empty('الإدارة قافلة نتايج الطلبة عندك، فمش هتظهر هنا.')];
     const gs = H.groups.filter(g => g.members.length), chosen = gs.find(g => g.id === on);
@@ -214,10 +214,11 @@ export async function desk({ api, me, openFile, out, redraw, glasses }) {
     return [h('div.head', null, h('h1', null, 'تحليل الطلبة'), rows.length > 0 && !glasses && button('sm', [icon('save'), 'نزّل Excel'], save)), h('p.under', null, 'كل طالب في مجموعاتك: ماشي إزاي، وإيه اللي اتغير، وتعمل معاه إيه.'),
       gs.length > 1 && h('div.row', null, pick('', [['', 'كل المجموعات'], ...gs.map(g => [g.id, nm(g.name)])], on, v => { on = v; redraw(); })),
       !rows.length ? empty('لسه مفيش طلبة في مجموعاتك.') : [
-        h('div.numbers', null, h('div', null, h('b', null, gr.good), h('span', null, 'ماشيين تمام')), h('div', null, h('b', null, gr.watch), h('span', null, 'محتاجين متابعة')), h('div', null, h('b', null, gr.risk), h('span', null, 'محتاجين مساعدة'))),
+        h('div.numbers.read-pick', { role: 'group', 'aria-label': 'اعرض بس' }, [['good', gr.good, 'ماشيين تمام'], ['watch', gr.watch, 'محتاجين متابعة'], ['risk', gr.risk, 'محتاجين مساعدة']].map(([k, n, t]) => h('button', { type: 'button', cls: `st-${k}`, 'aria-pressed': String(only === k), onclick: () => { only = only === k ? '' : k; redraw(); } }, h('b', null, n), h('span', null, t)))),
+        only && h('p.under', null, `معروض ${STATE[only][0] === 'ماشي تمام' ? 'اللي ماشيين تمام' : STATE[only][0] === 'محتاج متابعة' ? 'اللي محتاجين متابعة' : 'اللي محتاجين مساعدة'} بس. `, button('sm', 'اعرض الكل', () => { only = ''; redraw(); })),
         (gr.tips.length > 0 || gr.shared.length > 0) && h('section.panel.read-group', null, h('h2', null, 'نصايح للمجموعة'), gr.tips.length > 0 && h('ul.tips', null, gr.tips.map(t => h('li', null, icon('follow'), h('span', null, t)))),
           gr.shared.length > 0 && h('div.chips', null, gr.shared.map(m => h('span.chip', null, nm(m.k), h('small', null, ` ${m.who} طلبة`))))),
-        h('ul.reads', null, rows.map(({ p, r }) => h('li', null, h('button.read', { type: 'button', onclick: () => readSheet(p, r) }, avatar(p.name),
+        h('ul.reads', null, rows.filter(x => !only || x.r.state === only).map(({ p, r }) => h('li', null, h('button.read', { type: 'button', onclick: () => readSheet(p, r) }, avatar(p.name),
           h('span.grow', null, h('span.read-t', null, h('b', null, p.name), stateTag(r)),
             h('small', null, [r.week != null ? (r.week ? `آخر 7 أيام ${mins(r.week)}` : 'مذاكرش آخر 7 أيام') : r.minutes ? `ذاكر ${mins(r.minutes)}` : 'لسه مذاكرش', r.score != null && `اختبارات ${Math.round(r.score * 100)}%`, r.came != null && `حضور ${Math.round(r.came * 100)}%`].filter(Boolean).join('، ')),
             r.misses.length > 0 && h('small.read-miss', null, 'بيغلط في: ', r.misses.map(m => m[0]).join('، ')),

@@ -81,6 +81,21 @@ export function sheetOf(f, name) {
   return '\ufeff' + lines.map(l => l.map(q).join(',')).join('\r\n');
 }
 
+/* who is fine, who needs a look, who needs help: the instructor's reading, for the whole academy or one group */
+function standPanel(S, ids, P) {
+  const today = iso(), l = ids.map(id => P(id)).filter(p => p && p.status === 'active').map(p => {
+    const marks = S.sessions.filter(s => s.att?.[p.id]).sort((a, b) => a.day.localeCompare(b.day)).map(s => s.att[p.id]);
+    return { p, r: readPupil({ days: S.days.filter(d => d.person_id === p.id), study: S.study.filter(s => s.person_id === p.id), marks, today }) };
+  });
+  if (!l.length) return null;
+  const n = k => l.filter(x => x.r.state === k).length, rank = { risk: 0, watch: 1, good: 2 }, need = l.filter(x => x.r.state !== 'good').sort((a, b) => rank[a.r.state] - rank[b.r.state]);
+  return h('section.panel.stand', null, h('div.head', null, h('h2', null, 'حالة الطلبة'), h('span.much', null, 'نفس قراية الانستراكتور')),
+    h('div.stand-bar', { role: 'img', 'aria-label': `${n('good')} ماشيين تمام، ${n('watch')} محتاجين متابعة، ${n('risk')} محتاجين مساعدة` }, ['good', 'watch', 'risk'].map(k => n(k) > 0 && h('i', { cls: k, vars: { v: n(k) / l.length } }))),
+    h('div.stand-key', null, ['good', 'watch', 'risk'].map(k => h('span', null, h('i', { cls: k }), `${STATE[k][0]}: `, h('b', null, n(k))))),
+    need.length > 0 && h('ul.st-quiet', null, need.slice(0, 6).map(({ p, r }) => h('li', null, h('a', { href: '#student/' + p.id }, nm(p.name)), h('small', null, r.warn[0] || r.tips[0] || ''), tag(STATE[r.state][0], STATE[r.state][1])))),
+    need.length > 6 && h('p.under', null, `و${W.student(need.length - 6)} كمان، تلاقيهم في صفحة كل طالب.`));
+}
+
 export function stats({ S, P, F, pupils, groupsOf, back, redraw }) {
   let on = '';                                                          // '' = everybody, or a group's id
   function page() {
@@ -104,6 +119,7 @@ export function stats({ S, P, F, pupils, groupsOf, back, redraw }) {
         kpi('clock', ...hours(f.week), 'مذاكرة آخر 7 أيام', trend == null ? 'مفيش أسبوع قبله للمقارنة' : trend === 0 ? 'زي الأسبوع اللي قبله' : `${trend > 0 ? '+' : ''}${trend}% عن الأسبوع اللي قبله`, trend > 0 ? 'good' : trend < 0 ? 'warn' : ''),
         kpi('medal', f.score == null ? '–' : Math.round(f.score * 100), f.score == null ? null : '%', 'متوسط الاختبارات', f.quizzes ? `${f.quizzes} اختبار آخر 30 يوم` : 'لسه مفيش اختبارات'),
         kpi('check', f.attendance == null ? '–' : Math.round(f.attendance * 100), f.attendance == null ? null : '%', 'الحضور آخر 30 يوم', f.attendance == null ? 'لسه مفيش حضور متسجل' : null)),
+      standPanel(S(), ids, P),
       h('div.duo', null,
         h('section.panel', null, h('h2', null, 'المذاكرة كل يوم'), told,
           h('div.st-cols', { onmouseleave: rest }, f.daily.map(d => h('button', { type: 'button', 'aria-label': `${longDay(d.day)}: ${d.minutes ? mins(d.minutes) : 'مفيش'}`, onmouseenter: () => say(d), onfocus: () => say(d), onclick: () => say(d), onblur: rest }, d.people > 0 && h('small', null, d.people), h('i', { vars: { v: d.minutes / top } })))),
